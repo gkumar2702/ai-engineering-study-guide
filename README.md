@@ -10,7 +10,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | --- | --- | --- | --- |
 | 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | Done: 24 concepts, 21 Q&A, 5 code samples |
 | 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | Done: 22 concepts, 22 Q&A, 7 code samples |
-| 3 | AI agents, memory and MCP | Tool calling, agent loop, ReAct | Planned |
+| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct | Done: 23 concepts, 23 Q&A, 4 code samples |
 | 4 | Evals | Golden datasets, error analysis, LLM as a judge | Planned |
 | 5 | Seven AI engineering design patterns | RAG, caching, guardrails | Planned |
 | 6 | AI system design | Model routing, fallbacks, semantic caching | Planned |
@@ -25,6 +25,9 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 
 ### Topic 2: RAG and retrieval metrics
 [2.1 Pipeline](02-rag-and-retrieval-metrics.md#21-the-rag-pipeline) · [2.2 Key concepts](02-rag-and-retrieval-metrics.md#22-key-concepts) · [2.3 Formulas](02-rag-and-retrieval-metrics.md#23-core-formulas) · [2.4 Metrics worked by hand](02-rag-and-retrieval-metrics.md#24-retrieval-metrics-worked-by-hand) · [2.5 Read and watch](02-rag-and-retrieval-metrics.md#25-read-and-watch) · [2.6 Interview Q&A](02-rag-and-retrieval-metrics.md#26-interview-qa) · [2.7 Code](02-rag-and-retrieval-metrics.md#27-code) · [2.8 Build project](02-rag-and-retrieval-metrics.md#28-build-project)
+
+### Topic 3: AI agents, memory and MCP
+[3.1 Workflows vs agents](03-ai-agents-memory-and-mcp.md#31-workflows-vs-agents) · [3.2 Agent loop](03-ai-agents-memory-and-mcp.md#32-the-agent-loop) · [3.3 Key concepts](03-ai-agents-memory-and-mcp.md#33-key-concepts) · [3.4 MCP on one page](03-ai-agents-memory-and-mcp.md#34-mcp-on-one-page) · [3.5 Memory and state](03-ai-agents-memory-and-mcp.md#35-memory-and-state) · [3.6 Read and watch](03-ai-agents-memory-and-mcp.md#36-read-and-watch) · [3.7 Interview Q&A](03-ai-agents-memory-and-mcp.md#37-interview-qa) · [3.8 Code](03-ai-agents-memory-and-mcp.md#38-code) · [3.9 Build project](03-ai-agents-memory-and-mcp.md#39-build-project)
 
 ## How to use this guide
 
@@ -51,8 +54,10 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── README.md                          this file
 ├── 01-llm-basics.md
 ├── 02-rag-and-retrieval-metrics.md
+├── 03-ai-agents-memory-and-mcp.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
-│   └── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
+│   ├── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
+│   └── 03_agents/                     agent loop with guards, MCP server + client, memory, LangGraph approval
 └── requirements.txt
 ```

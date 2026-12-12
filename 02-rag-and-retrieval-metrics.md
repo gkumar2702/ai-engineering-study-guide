@@ -2,7 +2,7 @@
 
 Retrieval-augmented generation (RAG) fetches relevant text at request time and puts it in the prompt, so the model answers from your documents instead of from memory. Most RAG failures are retrieval failures, so interviews focus on chunking, hybrid search, reranking and the metrics that show whether the right chunk was found.
 
-[← Back to contents](README.md) · Previous: [← 1. LLM basics](01-llm-basics.md) · Next: 3. AI agents (in progress)
+[← Back to contents](README.md) · Previous: [← 1. LLM basics](01-llm-basics.md) · Next: [3. AI agents, memory and MCP →](03-ai-agents-memory-and-mcp.md)
 
 ## Contents
 
@@ -67,7 +67,7 @@ flowchart LR
 | Chunking | Splitting documents into retrievable passages: fixed-size, sentence- or paragraph-based, recursive (by headings, then paragraphs, then sentences), or semantic (split where meaning changes) | Trade-off: small chunks match precisely but lose context; large chunks carry context but dilute the embedding |
 | Chunk overlap | Repeating the end of one chunk at the start of the next (typically 10–20%) | A fact split across a boundary stays retrievable; costs index size |
 | Embedding model | A model that maps text to a dense vector (all-MiniLM-L6-v2: 384 dimensions) | How to choose one: MTEB retrieval scores, domain, language, dimensions, cost, max input length |
-| Cosine similarity | The angle between two vectors, from −1 to 1 | Equal to dot product on normalized vectors; ranking by Euclidean distance is then the same too |
+| Cosine similarity | The cosine of the angle between two vectors, from −1 to 1 | Equal to dot product on normalized vectors; ranking by Euclidean distance is then the same too |
 | Vector database | Stores vectors plus metadata and runs approximate nearest-neighbour search (FAISS, Chroma, Qdrant, Pinecone, Weaviate, pgvector) | When pgvector in your existing Postgres is enough vs a dedicated service |
 | ANN, HNSW | Approximate nearest-neighbour search. HNSW builds a layered graph and searches it greedily from the top layer down. | Parameters M, efConstruction, efSearch; recall vs latency vs memory |
 | IVF, PQ | IVF clusters vectors with k-means and searches only the nearest clusters (nprobe). PQ compresses each vector into short codes. | When memory matters more than recall: billions of vectors |
@@ -305,7 +305,7 @@ Then add the query to the eval set so the fix is tested from then on.
 
 Build a golden set of 100–200 real or realistic questions, each with the relevant chunk ids and a reference answer; include questions that have no answer in the corpus. Score retrieval and generation separately:
 
-- **Retrieval:** Recall@K, MRR and nDCG against the labelled chunks; context precision and context recall (RAGAS) when labels are partial.
+- **Retrieval:** Recall@K, MRR and nDCG against the labelled chunks. When you have reference answers but no chunk labels, use LLM-judged context precision (are the retrieved chunks relevant?) and context recall (do they cover the reference answer?), as in RAGAS.
 - **Generation:** faithfulness (every claim supported by the retrieved context), answer relevance (does it answer the question), correctness against the reference, citation accuracy, and the correct "I don't know" rate on unanswerable questions.
 
 Use an LLM judge for the generation metrics, calibrated against 50–100 human labels. Run the suite in CI on every prompt, chunking or model change, and sample production traffic for online evaluation (topic 4).
@@ -392,7 +392,7 @@ def chunk_text(text: str, max_words: int = 60, overlap_sentences: int = 1):
 ...
 ```
 
-Each chunk starts with the last sentence of the one before it.
+Input: a 7-sentence refund policy, chunked with `max_words=30`. Each chunk starts with the last sentence of the one before it, so "refunds reach the original payment method in 5 to 7 business days" appears in two chunks and is found whichever one matches.
 
 ### 2.7.2 BM25 from scratch
 
@@ -639,4 +639,4 @@ Done when: you can show the results table and explain why each change helped or 
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 1. LLM basics](01-llm-basics.md) · Next: 3. AI agents (in progress)
+[← Back to contents](README.md) · Previous: [← 1. LLM basics](01-llm-basics.md) · Next: [3. AI agents, memory and MCP →](03-ai-agents-memory-and-mcp.md)
