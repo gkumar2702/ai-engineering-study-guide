@@ -1,0 +1,6 @@
+{
+  "baseline": {"system": "hybrid_rerank", "recall@3": 0.917, "mrr": 1.0, "date": "2026-12-12"},
+  "recall@3_min": 0.90,
+  "mrr_min": 0.95,
+  "must_pass": ["what does E1042 mean", "E2210", "error E1044 at checkout", "can I return an ebook"]
+}

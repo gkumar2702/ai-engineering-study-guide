@@ -2,7 +2,7 @@
 
 An agent is an LLM running in a loop: it picks a tool, reads the result, and decides the next step until it reaches an answer or a stop condition. Interviews test four things: when an agent is the right design instead of a fixed workflow, how the loop is controlled (tools, stop conditions, approvals, state), how context and memory are managed, and how MCP connects agents to tools.
 
-[← Back to contents](README.md) · Previous: [← 2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) · Next: 4. Evals (in progress)
+[← Back to contents](README.md) · Previous: [← 2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) · Next: [4. Evals →](04-evals.md)
 
 ## Contents
 
@@ -59,7 +59,7 @@ flowchart TD
 4. **Run the tool** in your code and append the result, or the error as text, to the history. The model never runs tools itself.
 5. **Check stop conditions:** maximum steps, token or cost budget, wall-clock timeout, or no progress. Then loop.
 
-[`agent_loop.py`](code/03_agents/agent_loop.py) implements this loop in about 60 lines.
+[`agent_loop.py`](code/03_agents/agent_loop.py) implements this loop; `run_agent` is about 30 lines.
 
 ## 3.3 Key concepts
 
@@ -86,6 +86,7 @@ flowchart TD
 | Failure recovery | Retries with backoff, error messages the model can act on, fallbacks, escalation to a human | Errors as tool results, not crashes |
 | Computer use | The model sees screenshots and returns mouse and keyboard actions | Slow, needs a sandbox; screen content can carry prompt injection |
 | Tool design | Clear names, descriptions with examples, few well-scoped tools, helpful errors, paginated and truncated output | Tools are a prompt: most agent failures trace back to them |
+| Agent evaluation | Scoring the final outcome, the trajectory (tools, arguments, steps) and single tool calls, over repeated runs | Outcome vs trajectory checks; pass^k for reliability (Q19, [topic 4](04-evals.md)) |
 | Agent frameworks | LangGraph (graphs, state, checkpoints), OpenAI Agents SDK (agents, handoffs, guardrails), CrewAI (role-based crews) | When a framework helps and when a plain loop is clearer (Q22) |
 
 ## 3.4 MCP on one page
@@ -105,7 +106,7 @@ flowchart LR
 - **Server primitives:** **tools** (functions the model can call), **resources** (data the application can read into context, addressed by URI) and **prompts** (reusable templates the user can pick).
 - **Client primitives:** servers can ask the client for **sampling** (an LLM completion), **elicitation** (input from the user) and **roots** (which folders or URIs the server may use).
 - **Protocol:** JSON-RPC 2.0 messages. A session starts with an `initialize` handshake where both sides declare their capabilities; then the client calls `tools/list`, `tools/call`, `resources/read` and so on.
-- **Auth:** remote servers use OAuth-based authorization; local stdio servers inherit the user's environment, so only install ones you trust.
+- **Auth:** authorization is optional in the spec; HTTP servers that support it follow the spec's OAuth 2.1 profile. Local stdio servers take credentials from their environment and run with the user's permissions, so only install ones you trust.
 - **Why it exists:** without a standard, N AI applications × M tools need N × M custom integrations; with MCP each tool is wrapped once as a server and works in every MCP host.
 
 | | Function calling | MCP | A2A |
@@ -317,7 +318,7 @@ The model gets a screenshot and a computer tool; it returns actions (move the mo
 <details>
 <summary><b>Q22. LangGraph, OpenAI Agents SDK, CrewAI, or no framework: how do you choose?</b></summary>
 
-A plain loop (about 60 lines, as in [3.8.1](#381-a-tool-calling-agent-loop-with-guards)) gives full control and is easiest to debug; it is a good choice for one agent with a few tools. LangGraph models the agent as a graph of nodes with typed state, and provides checkpoints, interrupts for human approval, and streaming; choose it for long-running, stateful flows with branches and approvals. The OpenAI Agents SDK centres on agents, handoffs between them, guardrails and tracing; choose it for triage-and-handoff conversations. CrewAI defines role-based agents ("researcher", "writer") working on tasks; it is quick for prototypes of multi-agent pipelines. Whatever you pick, you should still be able to see and change the exact prompt and context sent to the model.
+A plain loop (about 30 lines, as in [3.8.1](#381-a-tool-calling-agent-loop-with-guards)) gives full control and is easiest to debug; it is a good choice for one agent with a few tools. LangGraph models the agent as a graph of nodes with typed state, and provides checkpoints, interrupts for human approval, and streaming; choose it for long-running, stateful flows with branches and approvals. The OpenAI Agents SDK centres on agents, handoffs between them, guardrails and tracing; choose it for triage-and-handoff conversations. CrewAI defines role-based agents ("researcher", "writer") working on tasks; it is quick for prototypes of multi-agent pipelines. Whatever you pick, you should still be able to see and change the exact prompt and context sent to the model.
 
 </details>
 
@@ -542,7 +543,7 @@ recall 'book a restaurant in Kyoto': []
 recall 'user food and diet preferences': [('User is vegetarian and avoids eggs.', 0.46)]
 ```
 
-Three things to point out. Compaction ran on the fifth turn: adding it took the total to 64 tokens, over the budget of 60, so the first three turns were folded into the summary and the total fell to 39. "User is vegetarian and avoids eggs" replaced "User is vegetarian" (similarity 0.74). And recall with the raw task "book a restaurant in Kyoto" found nothing, because the best match scored 0.23; rewriting it as "user food and diet preferences" found the fact at 0.46. That rewrite is an LLM step in a real agent.
+Three things to point out. Compaction ran on the fifth turn: adding it took the total to 64 tokens, over the budget of 60, so the first three turns were folded into the summary and the total fell to 39. "User is vegetarian and avoids eggs" replaced "User is vegetarian" (similarity 0.74). And recall with the raw task "book a restaurant in Kyoto" found nothing, because every fact scored under the 0.3 threshold ("lives in Bengaluru" 0.27, "vegetarian" 0.19); rewriting it as "user food and diet preferences" found the fact at 0.46. That rewrite is an LLM step in a real agent.
 
 ### 3.8.4 Checkpoints and human approval with LangGraph
 
@@ -616,4 +617,4 @@ Done when: 18 or more of the 20 requests succeed in all 3 runs, and no event is 
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) · Next: 4. Evals (in progress)
+[← Back to contents](README.md) · Previous: [← 2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) · Next: [4. Evals →](04-evals.md)

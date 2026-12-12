@@ -181,7 +181,7 @@ Encoder-only (BERT) attends in both directions and is trained to fill in masked 
 <details>
 <summary><b>Q8. With temperature 0, do you get the same answer every time?</b></summary>
 
-Not guaranteed. Temperature 0 means greedy decoding, which is deterministic in theory, but in practice: GPU floating-point addition is not associative, so results depend on the order of operations; the provider batches your request with others, which changes the kernels used; close logits can flip; MoE routing can change; and providers update models. For reproducibility, pin the model version, log the full prompt and parameters, and test with eval sets and scores rather than exact string matches.
+Not guaranteed. Temperature 0 means greedy decoding, which is deterministic in theory, but in practice: GPU floating-point addition is not associative, so results depend on the order of operations; the provider batches your request with others, which changes the kernels used; close logits can flip; MoE routing can change; and providers update models. For reproducibility, pin the model version, log the full prompt and parameters, and test with eval sets and scores rather than exact string matches. Some current models do not accept sampling parameters at all: Claude Sonnet 5.5 returns a 400 error for `temperature`, `top_p` and `top_k` ([migration guide](https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide)), so run each eval case several times and measure the variation instead.
 
 </details>
 

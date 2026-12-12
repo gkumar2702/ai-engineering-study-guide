@@ -11,7 +11,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | Done: 24 concepts, 21 Q&A, 5 code samples |
 | 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | Done: 22 concepts, 22 Q&A, 7 code samples |
 | 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct | Done: 23 concepts, 23 Q&A, 4 code samples |
-| 4 | Evals | Golden datasets, error analysis, LLM as a judge | Planned |
+| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | Done: 27 concepts, 25 Q&A, 4 code samples |
 | 5 | Seven AI engineering design patterns | RAG, caching, guardrails | Planned |
 | 6 | AI system design | Model routing, fallbacks, semantic caching | Planned |
 | 7 | AI security | Prompt injection, indirect injection, jailbreaks | Planned |
@@ -29,6 +29,9 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 ### Topic 3: AI agents, memory and MCP
 [3.1 Workflows vs agents](03-ai-agents-memory-and-mcp.md#31-workflows-vs-agents) · [3.2 Agent loop](03-ai-agents-memory-and-mcp.md#32-the-agent-loop) · [3.3 Key concepts](03-ai-agents-memory-and-mcp.md#33-key-concepts) · [3.4 MCP on one page](03-ai-agents-memory-and-mcp.md#34-mcp-on-one-page) · [3.5 Memory and state](03-ai-agents-memory-and-mcp.md#35-memory-and-state) · [3.6 Read and watch](03-ai-agents-memory-and-mcp.md#36-read-and-watch) · [3.7 Interview Q&A](03-ai-agents-memory-and-mcp.md#37-interview-qa) · [3.8 Code](03-ai-agents-memory-and-mcp.md#38-code) · [3.9 Build project](03-ai-agents-memory-and-mcp.md#39-build-project)
 
+### Topic 4: Evals
+[4.1 Eval loop](04-evals.md#41-the-eval-loop) · [4.2 Graders and types](04-evals.md#42-graders-and-types-of-evals) · [4.3 Key concepts](04-evals.md#43-key-concepts) · [4.4 Formulas](04-evals.md#44-core-formulas) · [4.5 RAG and agent metrics](04-evals.md#45-rag-and-agent-metrics) · [4.6 Read and watch](04-evals.md#46-read-and-watch) · [4.7 Interview Q&A](04-evals.md#47-interview-qa) · [4.8 Code](04-evals.md#48-code) · [4.9 Build project](04-evals.md#49-build-project)
+
 ## How to use this guide
 
 1. Work through the topics in order; each builds on the one before.
@@ -43,6 +46,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cd code/02_rag && python hybrid_eval.py
+cd ../04_evals && pytest -q          # regression gate on the topic 2 retriever
 ```
 
 Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked.
@@ -55,9 +59,11 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 01-llm-basics.md
 ├── 02-rag-and-retrieval-metrics.md
 ├── 03-ai-agents-memory-and-mcp.md
+├── 04-evals.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
 │   ├── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
-│   └── 03_agents/                     agent loop with guards, MCP server + client, memory, LangGraph approval
+│   ├── 03_agents/                     agent loop with guards, MCP server + client, memory, LangGraph approval
+│   └── 04_evals/                      eval statistics, LLM judge + calibration, pytest regression gate, agent eval
 └── requirements.txt
 ```
