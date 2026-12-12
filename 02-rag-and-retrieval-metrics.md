@@ -1,0 +1,642 @@
+# 2. RAG and retrieval metrics
+
+Retrieval-augmented generation (RAG) fetches relevant text at request time and puts it in the prompt, so the model answers from your documents instead of from memory. Most RAG failures are retrieval failures, so interviews focus on chunking, hybrid search, reranking and the metrics that show whether the right chunk was found.
+
+[← Back to contents](README.md) · Previous: [← 1. LLM basics](01-llm-basics.md) · Next: 3. AI agents (in progress)
+
+## Contents
+
+- [2.1 The RAG pipeline](#21-the-rag-pipeline)
+- [2.2 Key concepts](#22-key-concepts)
+- [2.3 Core formulas](#23-core-formulas)
+- [2.4 Retrieval metrics, worked by hand](#24-retrieval-metrics-worked-by-hand)
+- [2.5 Read and watch](#25-read-and-watch)
+- [2.6 Interview Q&A](#26-interview-qa)
+  - [Design and fundamentals](#design-and-fundamentals) (Q1–Q5)
+  - [Retrieval](#retrieval) (Q6–Q12)
+  - [Evaluation and debugging](#evaluation-and-debugging) (Q13–Q17)
+  - [Advanced and production](#advanced-and-production) (Q18–Q22)
+- [2.7 Code](#27-code)
+- [2.8 Build project](#28-build-project)
+
+---
+
+## 2.1 The RAG pipeline
+
+```mermaid
+flowchart LR
+    subgraph Indexing [Indexing, offline]
+        A[Documents] --> B[Parse<br/>PDF, HTML, tables] --> C[Chunk] --> D[Embed]
+        D --> E[(Vector index<br/>HNSW)]
+        C --> F[(Keyword index<br/>BM25)]
+    end
+    subgraph Query [Query time]
+        Q[User question] --> R[Rewrite query]
+        R --> S1[Dense search]
+        R --> S2[BM25 search]
+        S1 --> T[Fuse with RRF<br/>+ metadata filters]
+        S2 --> T
+        T --> U[Rerank top 20-50<br/>cross-encoder]
+        U --> V[Top 3-8 chunks<br/>into the prompt]
+        V --> W[LLM answer<br/>with citations]
+    end
+    E -.-> S1
+    F -.-> S2
+```
+
+**Indexing (offline)**
+
+1. **Parse** each document into clean text, keeping structure: headings, tables, page numbers.
+2. **Chunk** the text into passages of a few hundred tokens, with some overlap or along section boundaries.
+3. **Embed** each chunk with an embedding model and store the vector with metadata (source, date, access group).
+4. **Index** the vectors in an approximate nearest-neighbour index (HNSW) and the text in a keyword index (BM25).
+
+**Query time**
+
+1. **Rewrite** the question if needed: resolve "it" from chat history, expand acronyms, split multi-part questions.
+2. **Retrieve** candidates from both indexes, applying metadata filters (tenant, date, permissions).
+3. **Fuse** the two ranked lists with reciprocal rank fusion.
+4. **Rerank** the top 20 to 50 candidates with a cross-encoder and keep the best 3 to 8.
+5. **Generate** an answer from those chunks only, with citations, and a fixed reply when the chunks don't contain the answer.
+6. **Evaluate** retrieval (Recall@K, MRR, nDCG) and generation (faithfulness, answer relevance) separately (topic 4).
+
+## 2.2 Key concepts
+
+| Concept | What it is | What interviewers check |
+| --- | --- | --- |
+| Chunking | Splitting documents into retrievable passages: fixed-size, sentence- or paragraph-based, recursive (by headings, then paragraphs, then sentences), or semantic (split where meaning changes) | Trade-off: small chunks match precisely but lose context; large chunks carry context but dilute the embedding |
+| Chunk overlap | Repeating the end of one chunk at the start of the next (typically 10–20%) | A fact split across a boundary stays retrievable; costs index size |
+| Embedding model | A model that maps text to a dense vector (all-MiniLM-L6-v2: 384 dimensions) | How to choose one: MTEB retrieval scores, domain, language, dimensions, cost, max input length |
+| Cosine similarity | The angle between two vectors, from −1 to 1 | Equal to dot product on normalized vectors; ranking by Euclidean distance is then the same too |
+| Vector database | Stores vectors plus metadata and runs approximate nearest-neighbour search (FAISS, Chroma, Qdrant, Pinecone, Weaviate, pgvector) | When pgvector in your existing Postgres is enough vs a dedicated service |
+| ANN, HNSW | Approximate nearest-neighbour search. HNSW builds a layered graph and searches it greedily from the top layer down. | Parameters M, efConstruction, efSearch; recall vs latency vs memory |
+| IVF, PQ | IVF clusters vectors with k-means and searches only the nearest clusters (nprobe). PQ compresses each vector into short codes. | When memory matters more than recall: billions of vectors |
+| BM25 | Keyword ranking from term frequency, inverse document frequency and length normalization | Exact matches on IDs, error codes, names and rare terms that embeddings blur |
+| Hybrid search | Run dense and keyword search and merge the results | How to merge: reciprocal rank fusion (RRF) vs weighted score blending |
+| Reciprocal rank fusion | score(d) = Σ 1 / (k + rank), usually k = 60 | Uses ranks only, so scores on different scales need no calibration |
+| Bi-encoder vs cross-encoder | A bi-encoder embeds query and document separately (fast, precomputed); a cross-encoder reads them together and outputs one relevance score (slow, more accurate) | Why retrieval is two-stage: recall first, precision second |
+| Query rewriting, multi-query | Use an LLM to rewrite the question, or generate several versions and merge their results | Follow-up questions in chat ("what about the second one?") need rewriting |
+| HyDE | Generate a hypothetical answer and search with its embedding | Answers look more like documents than questions do; risk when the guess is wrong |
+| Metadata filters | Restrict search by fields such as tenant, date, product or permission group | Pre-filter vs post-filter; filtered HNSW can return too few results |
+| Citations | The answer points to the chunk ids it used | Lets users and evaluators check claims; enables faithfulness metrics |
+| Contextual retrieval | Before indexing, prepend to each chunk a short LLM-written note placing it in its document | Anthropic reported 49% fewer failed retrievals with contextual embeddings plus contextual BM25, 67% with reranking added |
+| Parent document retrieval | Search small chunks, then return their larger parent section to the LLM ("small to big") | Precise matching plus enough context to answer |
+| Agentic RAG | An agent decides whether to search, which tool or index to use, and whether to search again | More accurate on multi-hop questions; slower and harder to evaluate |
+| GraphRAG | Extract entities and relations into a graph, summarize communities, answer from the summaries | Questions about the whole corpus ("main themes") that chunk search can't answer; costly indexing |
+| pgvector | Vector type and HNSW/IVFFlat indexes inside Postgres | Joins, filters and transactions with your existing data |
+| Document parsing | Turning PDFs, slides and scans into text while keeping tables and layout | Most real-world quality problems start here |
+| Long context vs RAG | Put everything in a long context window, or retrieve | Cost per request, latency, lost in the middle, corpus size, freshness, access control |
+
+## 2.3 Core formulas
+
+Cosine similarity:
+
+```math
+\cos(\mathbf{q}, \mathbf{d}) = \frac{\mathbf{q} \cdot \mathbf{d}}{\lVert \mathbf{q} \rVert \, \lVert \mathbf{d} \rVert}
+```
+
+BM25 score of document D for query terms q_i. f = term frequency in D, |D| = document length, avgdl = average document length; usually k1 = 1.2 to 2.0 and b = 0.75.
+
+```math
+\text{BM25}(D, Q) = \sum_{i} \text{IDF}(q_i) \cdot \frac{f(q_i, D)\,(k_1 + 1)}{f(q_i, D) + k_1 \left(1 - b + b \frac{|D|}{\text{avgdl}}\right)}
+\qquad
+\text{IDF}(q_i) = \ln\left(1 + \frac{N - n(q_i) + 0.5}{n(q_i) + 0.5}\right)
+```
+
+Reciprocal rank fusion over rankings r (k = 60 in the original paper):
+
+```math
+\text{RRF}(d) = \sum_{r \in R} \frac{1}{k + \text{rank}_r(d)}
+```
+
+Retrieval metrics for one query (average over queries for the final score; MRR is the mean of the reciprocal rank):
+
+```math
+\text{Recall@}K = \frac{|\text{relevant} \cap \text{top}K|}{|\text{relevant}|}
+\qquad
+\text{Precision@}K = \frac{|\text{relevant} \cap \text{top}K|}{K}
+\qquad
+\text{RR} = \frac{1}{\text{rank of first relevant}}
+```
+
+```math
+\text{DCG@}K = \sum_{i=1}^{K} \frac{2^{\text{rel}_i} - 1}{\log_2(i + 1)}
+\qquad
+\text{nDCG@}K = \frac{\text{DCG@}K}{\text{IDCG@}K}
+```
+
+## 2.4 Retrieval metrics, worked by hand
+
+A practice question from the topic list: match each metric to its definition, then compute them.
+
+| Metric | Definition | Use it when |
+| --- | --- | --- |
+| Recall@K | Fraction of the relevant docs found in the top K | You pass K chunks to the LLM and need the answer to be among them. The main RAG retrieval metric. |
+| Precision@K | Fraction of the top K that is relevant | Irrelevant chunks cost tokens or distract the model |
+| MRR | Average of 1 / rank of the first relevant doc | One right answer per query and you care how high it appears (FAQ lookup) |
+| nDCG | Graded relevance, discounted by rank position | Some docs are more relevant than others and order matters (search results, reranker evaluation) |
+
+**Example.** The system returns `X, A, Y, B, Z`. The relevant documents are A (grade 2, answers the question) and B (grade 1, partly relevant).
+
+- **Recall@3** = relevant in top 3 / all relevant = {A} / {A, B} = 1/2 = **0.5**
+- **Precision@3** = relevant in top 3 / 3 = 1/3 = **0.333**
+- **Reciprocal rank** = first relevant is A at rank 2 = 1/2 = **0.5**
+- **DCG@5** = (2² − 1)/log₂3 + (2¹ − 1)/log₂5 = 3/1.585 + 1/2.322 = 1.893 + 0.431 = **2.323**
+- **IDCG@5** (best order: A, then B) = 3/log₂2 + 1/log₂3 = 3 + 0.631 = **3.631**
+- **nDCG@5** = 2.323 / 3.631 = **0.640**
+
+[`metrics.py`](code/02_rag/metrics.py) prints the same numbers.
+
+## 2.5 Read and watch
+
+| Source | What you get from it |
+| --- | --- |
+| [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401) (Lewis et al., 2020) | The paper that named RAG |
+| [Anthropic: Introducing Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) | Contextual embeddings, contextual BM25 and reranking, with measured gains |
+| [Pinecone: Chunking strategies](https://www.pinecone.io/learn/chunking-strategies/) | Fixed, recursive, document-structure and semantic chunking compared |
+| [HNSW paper](https://arxiv.org/abs/1603.09320) (Malkov and Yashunin) | The graph index behind most vector databases |
+| [Pinecone: HNSW explained](https://www.pinecone.io/learn/series/faiss/hnsw/) | A readable walk-through of HNSW layers and parameters, with FAISS code |
+| [FAISS wiki](https://github.com/facebookresearch/faiss/wiki) | Index types (Flat, IVF, PQ, HNSW) and how to pick one |
+| [Okapi BM25 (Wikipedia)](https://en.wikipedia.org/wiki/Okapi_BM25) and [The Probabilistic Relevance Framework: BM25 and Beyond](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf) (Robertson and Zaragoza) | The BM25 formula, then its derivation |
+| [Reciprocal Rank Fusion](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) (Cormack et al., 2009) | The two-page paper behind RRF and k = 60 |
+| [Sentence-Transformers: cross-encoders](https://www.sbert.net/examples/cross_encoder/applications/README.html) | Bi-encoder vs cross-encoder and retrieve-then-rerank |
+| [MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard) | Compare embedding models on retrieval tasks |
+| [HyDE](https://arxiv.org/abs/2212.10496) (Gao et al., 2022) | Searching with a hypothetical answer |
+| [ColBERT](https://arxiv.org/abs/2004.12832) | Late interaction: per-token embeddings, between bi- and cross-encoders |
+| [GraphRAG](https://arxiv.org/abs/2404.16130) (Microsoft, 2024) | Entity graphs and community summaries for corpus-wide questions |
+| [RAPTOR](https://arxiv.org/abs/2401.18059) | A tree of recursive summaries for retrieval at several levels of detail |
+| [Self-RAG](https://arxiv.org/abs/2310.11511) | A model that decides when to retrieve and critiques its own output |
+| [LangChain: Parent document retriever](https://python.langchain.com/docs/how_to/parent_document_retriever/) | Small-to-big retrieval in code |
+| [pgvector README](https://github.com/pgvector/pgvector#hnsw) | HNSW and IVFFlat in Postgres, filtering and iterative scans |
+| [Docling](https://github.com/docling-project/docling) | Open-source parsing of PDFs, tables and layouts |
+| [RAGAS paper](https://arxiv.org/abs/2309.15217) and [RAGAS metrics](https://docs.ragas.io/en/stable/concepts/metrics/) | Faithfulness, answer relevance, context precision and recall |
+| [Claude docs: Citations](https://platform.claude.com/docs/en/build-with-claude/citations) | Built-in citations that point to exact passages in supplied documents |
+| [Discounted cumulative gain (Wikipedia)](https://en.wikipedia.org/wiki/Discounted_cumulative_gain) | DCG and nDCG with worked examples |
+
+## 2.6 Interview Q&A
+
+Answer each question out loud before opening it.
+
+### Design and fundamentals
+
+<details>
+<summary><b>Q1. What is RAG, and why use it instead of putting the knowledge into the model?</b></summary>
+
+RAG retrieves relevant passages at request time and adds them to the prompt, so the model answers from supplied text. Compared with fine-tuning the knowledge in: updates are immediate (re-index a document instead of retraining); answers can cite sources, which users and auditors can check; access control can be applied per user at retrieval time; and it reduces hallucination on facts the model never saw. Fine-tuning is better for changing behaviour, style or format, and the two combine well (topic 9).
+
+</details>
+
+<details>
+<summary><b>Q2. Walk me through building a RAG system over 10,000 internal PDFs.</b></summary>
+
+1. **Parsing:** extract text with layout, tables and page numbers (Docling or a commercial parser); OCR scans; store document metadata (title, owner, date, access group).
+2. **Chunking:** split by headings, then paragraphs, to about 300–800 tokens with 10–20% overlap; add the document title and section path to each chunk (contextual retrieval).
+3. **Indexing:** embed with a model chosen on MTEB retrieval scores and tested on your own queries; HNSW index plus BM25; pgvector is enough at this scale (a few million chunks at most).
+4. **Query:** rewrite follow-up questions, run hybrid search with permission filters, fuse with RRF, rerank the top 50 with a cross-encoder, keep the top 5.
+5. **Generation:** a prompt that allows only the given sources, requires citations and has a fixed "not found" reply.
+6. **Evaluation:** 100–200 real questions with labelled relevant chunks; track Recall@5 and MRR for retrieval and faithfulness for answers; run them in CI.
+7. **Operations:** re-index on document change, delete chunks of removed documents, log queries and retrieved chunks, collect thumbs up/down.
+
+</details>
+
+<details>
+<summary><b>Q3. How do you choose chunk size and overlap?</b></summary>
+
+Start from the content and the questions. Short factual questions over FAQs favour small chunks (100–300 tokens); questions that need explanation over long reports favour larger chunks (500–1,000 tokens) or small chunks that return their parent section. Split along structure (headings, paragraphs) rather than at fixed character counts, so a chunk covers one idea. Use 10–20% overlap so facts at a boundary survive. Then measure: build the eval set first, try 2–3 chunk sizes, and pick the one with the best Recall@K at the K you can afford in the prompt. See [`chunking.py`](code/02_rag/chunking.py).
+
+</details>
+
+<details>
+<summary><b>Q4. How do you choose an embedding model?</b></summary>
+
+Shortlist from the retrieval tab of the MTEB leaderboard, then filter by: language and domain coverage (code, legal, medical, multilingual); maximum input length (must exceed your chunk size); dimensions (higher costs more storage and search time; some models allow truncating dimensions, called Matryoshka embeddings); hosted API vs self-hosted (data residency, cost per million tokens); and latency. Then test the top 2–3 on your own labelled queries, because leaderboard rank often does not carry over to a specific domain. Changing the model later means re-embedding the whole corpus, so version the index.
+
+</details>
+
+<details>
+<summary><b>Q5. Cosine similarity, dot product, Euclidean distance: when do they give the same ranking?</b></summary>
+
+When vectors are normalized to length 1. Then cosine similarity equals the dot product, and squared Euclidean distance equals 2 − 2 × cosine, so all three rank documents identically. That is why most pipelines normalize embeddings and use inner-product indexes (faster). If vectors are not normalized, the dot product also rewards vector length, which some models are trained to use; follow the model card's recommended metric.
+
+</details>
+
+### Retrieval
+
+<details>
+<summary><b>Q6. How does HNSW work, and what do its parameters do?</b></summary>
+
+HNSW (hierarchical navigable small world) builds a graph in layers: every vector is in the bottom layer, and a random, shrinking subset is also in each higher layer. A search starts at the top layer, greedily moves to the neighbour closest to the query, drops a layer, and repeats until the bottom layer, where it keeps a candidate list of size efSearch. Search time grows roughly logarithmically with the number of vectors. Parameters: **M**, the links per node (higher means better recall and more memory); **efConstruction**, the candidate list size while building (higher means a better graph and a slower build); **efSearch**, the candidate list size at query time (higher means better recall and slower queries, and it can be tuned per query). See [`dense_hnsw.py`](code/02_rag/dense_hnsw.py).
+
+</details>
+
+<details>
+<summary><b>Q7. Flat vs IVF vs HNSW vs PQ: how do you choose an index?</b></summary>
+
+**Flat** (brute force) is exact and fine up to roughly a few hundred thousand vectors, and it is the baseline for measuring recall. **HNSW** gives high recall at low latency and is the usual default, but it holds full vectors plus graph links in memory. **IVF** clusters vectors with k-means and searches the nprobe nearest clusters; it builds faster and uses less memory than HNSW, with lower recall at the same speed. **PQ** (product quantization) compresses vectors: a 768-dimension float32 vector (3,072 bytes) can become 96 bytes, 32 times smaller, at some loss of accuracy. At billions of vectors, IVF + PQ (often with a reranking pass on full vectors) is the common choice.
+
+</details>
+
+<details>
+<summary><b>Q8. Why use hybrid search, and how do you combine the two result lists?</b></summary>
+
+Dense search matches meaning ("parcel came broken" finds "arrives damaged"), but it blurs exact tokens: in the code for this topic, the query "what does E1042 mean" scores 0.512 against the E1042 document and 0.511 against E1043. BM25 matches exact terms (IDs, error codes, product names, rare words) but misses paraphrases. Running both and merging covers both kinds of query. Merge with reciprocal rank fusion, which adds 1/(60 + rank) from each list and needs no score calibration. The alternative is a weighted sum of normalized scores, which needs tuning. In [`hybrid_eval.py`](code/02_rag/hybrid_eval.py), RRF raised Recall@3 from 0.750 (dense only) to 0.917.
+
+</details>
+
+<details>
+<summary><b>Q9. Bi-encoder vs cross-encoder: why does retrieval use two stages?</b></summary>
+
+A bi-encoder embeds the query and each document separately, so document vectors are computed once and search over millions takes milliseconds, but query and document never interact inside the model. A cross-encoder takes the query and one document together and outputs a relevance score; attention between their tokens makes it more accurate, but it must run once per candidate at query time. So: stage 1 uses bi-encoder plus BM25 for recall (top 50–100), stage 2 uses the cross-encoder for precision (top 5). In the code for this topic, reranking raised MRR from 0.917 to 1.000. Hosted rerankers (Cohere, Voyage) and LLM-based reranking are alternatives.
+
+</details>
+
+<details>
+<summary><b>Q10. What are query rewriting, multi-query and HyDE?</b></summary>
+
+**Query rewriting:** an LLM turns the raw input into a standalone search query, which is essential in chat ("what about the second plan?" becomes "pricing of the Pro plan"). **Multi-query:** generate 3–5 phrasings, search with each, and fuse the results with RRF; this improves recall for vague questions. **HyDE:** ask the LLM for a hypothetical answer and search with its embedding, because an answer looks more like the stored documents than a question does. All three add an LLM call (latency and cost), and HyDE can mislead retrieval when the guessed answer is wrong. Use them when evals show recall problems.
+
+</details>
+
+<details>
+<summary><b>Q11. How do metadata filters interact with vector search?</b></summary>
+
+**Post-filtering** searches first and then drops results that fail the filter; with a selective filter (one tenant out of thousands) you can end up with zero results. **Pre-filtering** restricts the candidate set first, which is correct but can make HNSW traversal slow or incomplete. Vector databases handle this with filtered HNSW traversal, payload indexes, or by partitioning (one collection or partition per tenant). In pgvector, iterative index scans keep scanning until enough rows pass the filter; pgvector 1.0 turns them on by default for HNSW, and earlier versions need `SET hnsw.iterative_scan`. For access control, always filter inside the retrieval query, never after generation.
+
+</details>
+
+<details>
+<summary><b>Q12. What are contextual retrieval and parent document retrieval?</b></summary>
+
+**Contextual retrieval** (Anthropic): before indexing, an LLM writes one or two sentences placing each chunk in its document ("This chunk is from ACME's Q2 2023 10-Q; revenue grew 3% over the previous quarter") and that text is prepended before embedding and BM25 indexing. A chunk that says only "revenue grew 3%" then becomes findable. Anthropic reported 49% fewer failed top-20 retrievals with contextual embeddings plus contextual BM25, and 67% with reranking added. Prompt caching keeps the cost of generating the notes low. **Parent document retrieval** indexes small chunks for precise matching but returns their parent section (or neighbouring chunks) to the LLM, so the answer has enough context.
+
+</details>
+
+### Evaluation and debugging
+
+<details>
+<summary><b>Q13. Recall@K, Precision@K, MRR, nDCG: what does each measure, and which matters most for RAG?</b></summary>
+
+Recall@K: the fraction of relevant documents that appear in the top K. Precision@K: the fraction of the top K that is relevant. MRR: the mean over queries of 1/rank of the first relevant document. nDCG: graded relevance with a log discount by position, normalized by the best possible order. For RAG, Recall@K at the K you actually pass to the LLM matters most, because the model cannot use a chunk it never sees. MRR and nDCG matter when order matters: a small K, or lost-in-the-middle effects. Precision matters when extra chunks cost tokens or distract the model. Worked example: [2.4](#24-retrieval-metrics-worked-by-hand).
+
+</details>
+
+<details>
+<summary><b>Q14. Compute Recall@3, Precision@3, RR and nDCG@5 for the ranking X, A, Y, B, Z, where A has grade 2 and B grade 1.</b></summary>
+
+Recall@3 = 1/2 = 0.5. Precision@3 = 1/3 = 0.333. RR = 1/2 = 0.5. DCG@5 = 3/log₂3 + 1/log₂5 = 2.323; IDCG@5 = 3/1 + 1/log₂3 = 3.631; nDCG@5 = 0.640. The steps are in [2.4](#24-retrieval-metrics-worked-by-hand).
+
+</details>
+
+<details>
+<summary><b>Q15. The right document is in the vector database, but the RAG answer is wrong. Where do you start?</b></summary>
+
+Find which stage failed, in pipeline order, using logged traces:
+
+1. **Retrieval:** is the right chunk in the top K? If not, check parsing (was the text extracted, are tables garbled?), chunking (is the fact split across chunks?), the embedding (try BM25: is it an exact-term query?), filters (was it excluded by metadata?) and query rewriting.
+2. **Ranking and context:** is it retrieved but ranked low, cut by the top-K limit, or buried in the middle of a long context? Add or tune a reranker; put the best chunks first.
+3. **Generation:** is it in the context but the answer ignores or contradicts it? Check the prompt (does it require using only the sources?), conflicting chunks (old and new versions of a policy), and use a faithfulness judge.
+
+Then add the query to the eval set so the fix is tested from then on.
+
+</details>
+
+<details>
+<summary><b>Q16. How do you evaluate a RAG system end to end?</b></summary>
+
+Build a golden set of 100–200 real or realistic questions, each with the relevant chunk ids and a reference answer; include questions that have no answer in the corpus. Score retrieval and generation separately:
+
+- **Retrieval:** Recall@K, MRR and nDCG against the labelled chunks; context precision and context recall (RAGAS) when labels are partial.
+- **Generation:** faithfulness (every claim supported by the retrieved context), answer relevance (does it answer the question), correctness against the reference, citation accuracy, and the correct "I don't know" rate on unanswerable questions.
+
+Use an LLM judge for the generation metrics, calibrated against 50–100 human labels. Run the suite in CI on every prompt, chunking or model change, and sample production traffic for online evaluation (topic 4).
+
+</details>
+
+<details>
+<summary><b>Q17. How do you make a RAG system cite sources and avoid answering beyond them?</b></summary>
+
+Number the chunks in the prompt and instruct the model to cite a number for every claim, to use only the sources, and to give a fixed reply when they don't contain the answer. Validate citations after generation: each cited number must exist, and a judge or an entailment check can confirm that the cited chunk supports the sentence. Provider features help: Claude's citations feature returns the exact passages used. Test it with unanswerable questions in the eval set, and track the rate of answers with no citation. See [`rag_answer.py`](code/02_rag/rag_answer.py).
+
+</details>
+
+### Advanced and production
+
+<details>
+<summary><b>Q18. Context windows hold a million tokens now. Why still use RAG?</b></summary>
+
+Cost and latency: every request pays for every token in the context, so a 500,000-token prompt per question is expensive and slow, even with prompt caching. Quality: models use the middle of long contexts less reliably. Scale: most corpora are far larger than any context window. Freshness and access control: retrieval applies per-user permissions and picks up document changes immediately. Long context is the better choice for a single long document or a small, fixed corpus queried many times with caching; many systems combine them by retrieving generously (more and larger chunks) into a long context.
+
+</details>
+
+<details>
+<summary><b>Q19. When are agentic RAG and GraphRAG worth their cost?</b></summary>
+
+**Agentic RAG:** the model decides whether to retrieve, picks among indexes or tools (vector search, SQL, web), judges whether the results are sufficient, and searches again. It is worth it for multi-hop questions ("compare the refund policy of our two biggest customers' contracts") and mixed sources. Costs: several LLM calls, higher latency, harder evaluation. **GraphRAG:** an LLM extracts entities and relations, builds a graph, clusters it into communities and summarizes each. It is worth it for corpus-wide questions ("what are the main risks across all incident reports?") that no single chunk answers. Costs: indexing needs an LLM pass over the whole corpus, and the graph must be rebuilt as documents change. Start with hybrid search plus reranking and move up only when evals show a class of questions it fails on.
+
+</details>
+
+<details>
+<summary><b>Q20. How do you keep a RAG index up to date and secure?</b></summary>
+
+Track each document's id, version and content hash; on change, delete its old chunks and insert new ones (upsert by document id); on deletion, remove its chunks, which also matters for legal deletion requests. Re-embed the whole corpus when the embedding model changes, building the new index alongside the old one and switching once evals pass. For security, store access groups as chunk metadata and filter in the retrieval query using the requesting user's permissions, so the LLM never sees a chunk the user may not read. Treat retrieved text as untrusted, because a document can contain a prompt injection (topic 7).
+
+</details>
+
+<details>
+<summary><b>Q21. Where does latency go in a RAG request, and how do you reduce it?</b></summary>
+
+Typical budget: query rewriting with an LLM (several hundred ms), embedding the query (tens of ms), vector and keyword search (a few to tens of ms), cross-encoder reranking of 50 candidates (tens to a few hundred ms, depending on hardware), and generation (time to first token plus output). Reductions: skip rewriting when there is no chat history; run dense and BM25 searches in parallel; rerank fewer candidates or use a smaller reranker; send fewer, better chunks; stream the answer; cache embeddings of frequent queries and use a semantic cache for repeated questions; use prompt caching for the fixed system prompt.
+
+</details>
+
+<details>
+<summary><b>Q22. How do you handle PDFs with tables, charts and scanned pages?</b></summary>
+
+Use a layout-aware parser (Docling, Unstructured, or a cloud document AI service) that detects tables and reading order instead of plain text extraction, which scrambles columns. Convert tables to Markdown or HTML so rows and headers stay together, and keep a small table as one chunk with its caption and section heading. Run OCR on scanned pages. For charts and diagrams, store an LLM- or vision-model-written description alongside the image reference, or use multimodal embeddings. Spot-check parsed output on a sample of documents before indexing: errors at this stage cannot be fixed later in the pipeline.
+
+</details>
+
+## 2.7 Code
+
+All scripts are in [`code/02_rag/`](code/02_rag/). Install with `pip install numpy faiss-cpu sentence-transformers`. Samples 2.7.1 to 2.7.5 were run on 12 Dec 2026 with the `all-MiniLM-L6-v2` embedding model and the `ms-marco-MiniLM-L-6-v2` cross-encoder (downloaded from Hugging Face on first run); output is shown under each. Samples 2.7.6 and 2.7.7 were syntax-checked but not run (they need an API key and a Postgres server).
+
+The scripts share a small corpus of 13 help-centre articles and 6 labelled queries in [`corpus.py`](code/02_rag/corpus.py). Three of the articles are error codes that differ by one digit, which is where dense search struggles.
+
+### 2.7.1 Chunking with sentence overlap
+
+File: [`chunking.py`](code/02_rag/chunking.py)
+
+```python
+import re
+
+def chunk_text(text: str, max_words: int = 60, overlap_sentences: int = 1):
+    """Pack whole sentences into chunks of at most max_words words.
+    The last `overlap_sentences` sentences of a chunk are repeated at the start of
+    the next one, so a fact that spans a boundary is still retrievable."""
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    chunks, current = [], []
+    for s in sentences:
+        if current and sum(len(x.split()) for x in current) + len(s.split()) > max_words:
+            chunks.append(" ".join(current))
+            current = current[-overlap_sentences:] if overlap_sentences else []
+        current.append(s)
+    if current:
+        chunks.append(" ".join(current))
+    return chunks
+```
+
+```text
+0 24 words | Refunds are available within 30 days of purchase. Items must be unused and in the original packaging. Digital products cannot be refunded once downloaded.
+1 19 words | Digital products cannot be refunded once downloaded. To start a refund, open the order page and choose Request refund.
+2 24 words | To start a refund, open the order page and choose Request refund. Refunds reach the original payment method in 5 to 7 business days.
+...
+```
+
+Each chunk starts with the last sentence of the one before it.
+
+### 2.7.2 BM25 from scratch
+
+File: [`bm25.py`](code/02_rag/bm25.py)
+
+```python
+import math, re
+from collections import Counter
+
+STOPWORDS = {"a", "an", "the", "i", "my", "is", "it", "to", "of", "and", "or", "can", "do",
+             "does", "what", "how", "if", "on", "in", "we", "you", "your", "until", "has", "been"}
+
+def tokenize(text):
+    return [t for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in STOPWORDS]
+
+class BM25:
+    """Okapi BM25. k1 limits how much repeated terms count; b controls length normalization."""
+    def __init__(self, docs: list[str], k1: float = 1.5, b: float = 0.75):
+        self.k1, self.b = k1, b
+        self.tfs = [Counter(tokenize(d)) for d in docs]
+        self.lens = [sum(tf.values()) for tf in self.tfs]
+        self.avgdl = sum(self.lens) / len(docs)
+        df = Counter(term for tf in self.tfs for term in tf)
+        n = len(docs)
+        self.idf = {t: math.log(1 + (n - f + 0.5) / (f + 0.5)) for t, f in df.items()}
+
+    def scores(self, query: str) -> list[float]:
+        out = []
+        for tf, dl in zip(self.tfs, self.lens):
+            s = 0.0
+            for t in tokenize(query):
+                if t in tf:
+                    num = tf[t] * (self.k1 + 1)
+                    den = tf[t] + self.k1 * (1 - self.b + self.b * dl / self.avgdl)
+                    s += self.idf[t] * num / den
+            out.append(s)
+        return out
+```
+
+```text
+what does E1042 mean -> [('e1042', 2.05), ('refund', 0.0), ('digital', 0.0)]
+my parcel came broken -> [('refund', 0.0), ('digital', 0.0), ('timeline', 0.0)]
+```
+
+BM25 finds the error code exactly but scores 0 for every document on "my parcel came broken", because no document contains those words. The stopword list matters: without it, words like "can" and "until" matched unrelated articles in an earlier run.
+
+### 2.7.3 Dense retrieval with an HNSW index (FAISS)
+
+File: [`dense_hnsw.py`](code/02_rag/dense_hnsw.py)
+
+```python
+import faiss
+from sentence_transformers import SentenceTransformer
+from corpus import DOCS
+
+ids, texts = list(DOCS), list(DOCS.values())
+model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")   # 384-dim embeddings
+
+# Normalize so that inner product = cosine similarity
+doc_vecs = model.encode(texts, normalize_embeddings=True).astype("float32")
+
+index = faiss.IndexHNSWFlat(doc_vecs.shape[1], 32, faiss.METRIC_INNER_PRODUCT)  # M = 32 links per node
+index.hnsw.efConstruction = 200     # build-time search width: higher = better graph, slower build
+index.add(doc_vecs)
+index.hnsw.efSearch = 64            # query-time search width: higher = better recall, slower query
+
+def dense_search(query: str, k: int = 3):
+    q = model.encode([query], normalize_embeddings=True).astype("float32")
+    scores, idx = index.search(q, k)
+    return [(ids[i], round(float(s), 3)) for s, i in zip(scores[0], idx[0])]
+```
+
+```text
+what does E1042 mean -> [('e1042', 0.512), ('e1043', 0.511), ('e1044', 0.448)]
+my parcel came broken -> [('damaged', 0.53), ('e2210', 0.383), ('cancel', 0.327)]
+```
+
+Dense search finds the paraphrase ("parcel came broken" → the "arrives damaged" article) but separates E1042 from E1043 by only 0.001.
+
+### 2.7.4 Retrieval metrics
+
+File: [`metrics.py`](code/02_rag/metrics.py)
+
+```python
+import math
+
+def recall_at_k(ranked: list[str], relevant: set[str], k: int) -> float:
+    """Share of all relevant docs that appear in the top k."""
+    return len(set(ranked[:k]) & relevant) / len(relevant)
+
+def precision_at_k(ranked: list[str], relevant: set[str], k: int) -> float:
+    """Share of the top k that is relevant."""
+    return len(set(ranked[:k]) & relevant) / k
+
+def reciprocal_rank(ranked: list[str], relevant: set[str]) -> float:
+    """1 / rank of the first relevant doc (0 if none). MRR = mean over queries."""
+    for i, d in enumerate(ranked, start=1):
+        if d in relevant:
+            return 1 / i
+    return 0.0
+
+def ndcg_at_k(ranked: list[str], grades: dict[str, int], k: int) -> float:
+    """Graded relevance, discounted by log2(rank + 1), divided by the best possible DCG."""
+    dcg = sum((2 ** grades.get(d, 0) - 1) / math.log2(i + 1) for i, d in enumerate(ranked[:k], start=1))
+    ideal = sorted(grades.values(), reverse=True)[:k]
+    idcg = sum((2 ** g - 1) / math.log2(i + 1) for i, g in enumerate(ideal, start=1))
+    return dcg / idcg if idcg else 0.0
+
+# Worked example from section 2.4
+ranked = ["X", "A", "Y", "B", "Z"]
+grades = {"A": 2, "B": 1}
+```
+
+```text
+Recall@3    0.5
+Precision@3 0.333
+RR          0.5
+nDCG@5      0.64
+```
+
+### 2.7.5 Hybrid search with RRF, cross-encoder reranking, and an evaluation
+
+File: [`hybrid_eval.py`](code/02_rag/hybrid_eval.py) (imports the three files above)
+
+```python
+def rrf(rankings: list[list[str]], k: int = 60) -> list[str]:
+    """Reciprocal rank fusion: score(d) = sum of 1 / (k + rank). Uses ranks only,
+    so BM25 scores and cosine scores never need to be put on the same scale."""
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for r, d in enumerate(ranking, start=1):
+            scores[d] = scores.get(d, 0) + 1 / (k + r)
+    return sorted(scores, key=scores.get, reverse=True)
+
+def rerank(q: str, candidates: list[str], top_n: int = 5) -> list[str]:
+    """A cross-encoder reads query and document together: slower, more accurate.
+    Run it only on the top candidates from the first stage."""
+    pool = candidates[:top_n]
+    s = reranker.predict([(q, DOCS[d]) for d in pool])
+    return [pool[i] for i in np.argsort(-s)] + candidates[top_n:]
+
+def hybrid_search(q: str, k: int = 3) -> list[str]:
+    """BM25 + dense, fused with RRF, then the top 5 reranked by the cross-encoder."""
+    return rerank(q, rrf([rank_bm25(q), rank_dense(q)]))[:k]
+```
+
+Results over the 6 labelled queries:
+
+| System | Recall@1 | Recall@3 | MRR | nDCG@3 |
+| --- | --- | --- | --- | --- |
+| BM25 | 0.500 | 0.500 | 0.500 | 0.500 |
+| Dense | 0.583 | 0.750 | 0.875 | 0.804 |
+| Hybrid (RRF) | 0.583 | 0.917 | 0.917 | 0.910 |
+| Hybrid + rerank | 0.750 | 0.917 | 1.000 | 0.971 |
+
+BM25 alone fails the three paraphrased questions. The query that separates the systems is "error E1044 at checkout": dense search ranks E1042 first and leaves E1044 out of its top 3; BM25 ranks E1044 first, so fusion brings it to rank 2 (Recall@3 rises); the cross-encoder then moves it to rank 1 (MRR reaches 1.000). Six queries are enough to show the mechanics, not to choose a production system; for that, use 100 or more labelled queries from real traffic.
+
+### 2.7.6 Answer with citations (Anthropic SDK)
+
+File: [`rag_answer.py`](code/02_rag/rag_answer.py). Needs `pip install anthropic` and `ANTHROPIC_API_KEY`; not run here.
+
+```python
+from anthropic import Anthropic
+from corpus import DOCS
+from hybrid_eval import hybrid_search
+
+client = Anthropic()  # reads ANTHROPIC_API_KEY
+
+SYSTEM = """Answer the customer's question using only the numbered sources.
+Cite every claim with its source number in square brackets, like [2].
+If the sources do not contain the answer, reply exactly: I don't know based on the help articles."""
+
+def answer(question: str, k: int = 3) -> str:
+    doc_ids = hybrid_search(question, k)
+    sources = "\n".join(f"[{i}] {DOCS[d]}" for i, d in enumerate(doc_ids, start=1))
+    resp = client.messages.create(
+        model="claude-sonnet-5-5",
+        max_tokens=300,
+        system=SYSTEM,
+        messages=[{
+            "role": "user",
+            "content": f"<sources>\n{sources}\n</sources>\n\nQuestion: {question}",
+        }],
+    )
+    return next(b.text for b in resp.content if b.type == "text")
+
+print(answer("How long do refunds take, and what if I paid with a gift card?"))
+print(answer("Do you ship to Antarctica?"))   # not in the sources: expect "I don't know"
+```
+
+### 2.7.7 The same pipeline in Postgres with pgvector
+
+File: [`pgvector.sql`](code/02_rag/pgvector.sql). Not run here (no Postgres server); syntax follows the pgvector README.
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE chunks (
+    id         bigserial PRIMARY KEY,
+    doc_id     text NOT NULL,
+    tenant_id  text NOT NULL,                 -- access control: users only see their tenant's chunks
+    content    text NOT NULL,
+    embedding  vector(384) NOT NULL,
+    tsv        tsvector GENERATED ALWAYS AS (to_tsvector('english', content)) STORED
+);
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64);
+CREATE INDEX ON chunks USING gin (tsv);
+
+-- Hybrid search: top 50 from each retriever, fused with RRF (k = 60)
+WITH dense AS (
+    SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> $1) AS r
+    FROM chunks WHERE tenant_id = $2
+    ORDER BY embedding <=> $1 LIMIT 50
+), keyword AS (
+    SELECT id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(tsv, q) DESC) AS r
+    FROM chunks, plainto_tsquery('english', $3) AS q
+    WHERE tenant_id = $2 AND tsv @@ q
+    ORDER BY ts_rank_cd(tsv, q) DESC LIMIT 50
+)
+SELECT c.id, c.content,
+       COALESCE(1.0 / (60 + d.r), 0) + COALESCE(1.0 / (60 + k.r), 0) AS rrf_score
+FROM chunks c
+LEFT JOIN dense d ON d.id = c.id
+LEFT JOIN keyword k ON k.id = c.id
+WHERE d.id IS NOT NULL OR k.id IS NOT NULL
+ORDER BY rrf_score DESC
+LIMIT 5;
+```
+
+`<=>` is cosine distance (1 − cosine similarity). The `tenant_id` filter sits inside both retrievers, so a user can never retrieve another tenant's chunks.
+
+## 2.8 Build project
+
+**Chat with your PDFs, with citations** (from the 20-concept roadmap).
+
+1. Parse 20–50 PDFs with Docling (public reports or papers work well); keep page numbers.
+2. Chunk by section with overlap; store chunks in pgvector or Chroma with document and page metadata.
+3. Implement hybrid search with RRF and a cross-encoder reranker, reusing [`hybrid_eval.py`](code/02_rag/hybrid_eval.py).
+4. Answer with numbered citations that show document name and page; reply "not found" when the sources don't cover the question.
+5. Write 50 questions with the expected document and page, including 10 the PDFs cannot answer. Report Recall@5, MRR, and the share of unanswerable questions correctly refused.
+6. Change one thing at a time (chunk size, reranker on/off, contextual notes) and keep a table of the results.
+
+Done when: you can show the results table and explain why each change helped or hurt.
+
+---
+
+[← Back to contents](README.md) · Previous: [← 1. LLM basics](01-llm-basics.md) · Next: 3. AI agents (in progress)
