@@ -11,6 +11,9 @@ Retrieval-augmented generation (RAG) fetches relevant text at request time and p
 - [2.3 Core formulas](#23-core-formulas)
 - [2.4 Retrieval metrics, worked by hand](#24-retrieval-metrics-worked-by-hand)
 - [2.5 Read and watch](#25-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [2.6 Interview Q&A](#26-interview-qa)
   - [Design and fundamentals](#design-and-fundamentals) (Q1–Q5)
   - [Retrieval](#retrieval) (Q6–Q12)
@@ -172,6 +175,46 @@ A practice question from the topic list: match each metric to its definition, th
 | [RAGAS paper](https://arxiv.org/abs/2309.15217) and [RAGAS metrics](https://docs.ragas.io/en/stable/concepts/metrics/) | Faithfulness, answer relevance, context precision and recall |
 | [Claude docs: Citations](https://platform.claude.com/docs/en/build-with-claude/citations) | Built-in citations that point to exact passages in supplied documents |
 | [Discounted cumulative gain (Wikipedia)](https://en.wikipedia.org/wiki/Discounted_cumulative_gain) | DCG and nDCG with worked examples |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [IBM Technology: What is Retrieval-Augmented Generation (RAG)?](https://www.youtube.com/watch?v=T-D1OfcDW1M) (2023) | 7 min | Why retrieval reduces outdated and unsupported answers. Watch this first. |
+| [IBM Technology: What is a Vector Database?](https://www.youtube.com/watch?v=t9IDoenf-lo) (2024) | 8 min | Embeddings, similarity search and approximate indexes |
+| [Fireship: Vector databases are so hot right now. WTF are they?](https://www.youtube.com/watch?v=klTvEwg3oJ4) (2023) | 3 min | The same idea in three minutes |
+| [IBM Technology: RAG vs Fine-Tuning vs Prompt Engineering](https://www.youtube.com/watch?v=zYGDpG-pTho) (2025) | 13 min | When to use each, which topic 9 covers in depth |
+| [LangChain: RAG From Scratch](https://www.youtube.com/playlist?list=PLfaIDFEXuae2LXbO1_PKyVJiQ23ZztA0x) (playlist) and the [2 h 33 min single video](https://www.youtube.com/watch?v=sVcwVQRHIc8) (freeCodeCamp, 2024) | 2 h 33 min | Indexing, multi-query, RAG-Fusion, decomposition, HyDE, routing, multi-representation indexing, RAPTOR, ColBERT, CRAG and Self-RAG, each in a short notebook ([2.2](#22-key-concepts)) |
+| [Stanford CS25: Retrieval Augmented Language Models](https://www.youtube.com/watch?v=mE7IDf2SmJg) (Douwe Kiela, 2024) | 1 h 19 min | The research history of RAG from a co-author of the original paper: retrievers, training them jointly, open problems |
+| [Jerry Liu: Building Production-Ready RAG Applications](https://www.youtube.com/watch?v=TRjq7t2Ms5I) (2023) | 19 min | Common failure modes of a basic RAG pipeline and techniques to fix them, from the creator of LlamaIndex |
+| [Daniel Bourke: Local RAG from scratch](https://www.youtube.com/watch?v=qN_2fnOPY-M) (2024) | 5 h 41 min | A complete RAG pipeline over a PDF textbook without frameworks: chunking, embedding, search, prompting a local model |
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [langchain-ai/rag-from-scratch](https://github.com/langchain-ai/rag-from-scratch) | The notebooks for the RAG From Scratch videos |
+| [NirDiamant/RAG_Techniques](https://github.com/NirDiamant/RAG_Techniques) | One notebook per technique: chunking variants, query transformations, reranking, fusion, contextual headers, graph RAG, evaluation |
+| [Hugging Face cookbook: Advanced RAG](https://huggingface.co/learn/cookbook/advanced_rag) | Building and evaluating a RAG system over the Hugging Face docs with open models, including chunk-size and reranking choices |
+| [Pinecone: What is a vector database?](https://www.pinecone.io/learn/vector-database/) and [Weaviate: Hybrid search explained](https://weaviate.io/blog/hybrid-search-explained) | How vector indexes work, and how BM25 and vector scores are fused ([2.3](#23-core-formulas)) |
+| [Jason Liu: Systematically improving your RAG](https://jxnl.co/writing/2024/05/22/systematically-improving-your-rag/) | A method for improving RAG with synthetic questions, retrieval metrics and query segmentation |
+| [Eugene Yan: Patterns for building LLM-based systems and products](https://eugeneyan.com/writing/llm-patterns/) | Retrieval, evals, caching and guardrails as patterns, with references |
+| [Cohere LLM University](https://cohere.com/llmu) | Free lessons on embeddings, semantic search, reranking and RAG |
+| [RAGAS](https://github.com/vibrantlabsai/ragas) and [microsoft/graphrag](https://github.com/microsoft/graphrag) | The evaluation library and the GraphRAG implementation from [2.5](#25-read-and-watch) (RAGAS moved to this organisation) |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [2.6](#26-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [KalyanKS-NLP: RAG Interview Questions and Answers Hub](https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub) | 100+ questions on chunking, retrieval, query transformation (HyDE, HyPE), reranking, hyperparameters, evaluation | In the repository |
+| [AI Engineer Interview Questions: RAG and retrieval](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/04-rag-and-retrieval) | A crash course followed by questions | In the repository |
+| [Awesome Generative AI Guide: 62 common GenAI questions](https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/main/interview_prep/60_gen_ai_questions.md) | The "Embeddings" section (14 questions) | In the file |
+| [AI Engineering Interview Questions (Amit Shekhar): RAG](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#retrieval-augmented-generation-rag) and [vector databases and embeddings](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#vector-databases-and-embeddings) | Short questions on RAG and vector search | Links to the author's videos and blog posts |
+| [LLMInterviewQuestions: RAG](https://github.com/llmgenai/LLMInterviewQuestions#retrieval-augmented-generation-rag), [embedding models](https://github.com/llmgenai/LLMInterviewQuestions#embedding-models), [vector databases](https://github.com/llmgenai/LLMInterviewQuestions#internal-working-of-vector-databases), [advanced search](https://github.com/llmgenai/LLMInterviewQuestions#advanced-search-algorithms) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
 ## 2.6 Interview Q&A
 

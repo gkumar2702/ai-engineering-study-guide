@@ -10,6 +10,9 @@ An LLM predicts the next token from the tokens before it, one token at a time. E
 - [1.2 Key concepts](#12-key-concepts)
 - [1.3 Core formulas](#13-core-formulas)
 - [1.4 Read and watch](#14-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [1.5 Interview Q&A](#15-interview-qa)
   - [Fundamentals](#fundamentals) (Q1–Q7)
   - [Generation and inference](#generation-and-inference) (Q8–Q12)
@@ -120,6 +123,56 @@ Worked example, Llama 3 8B in fp16: 2 × 32 × 8 × 128 × 2 = 131,072 bytes (12
 | [Claude docs: Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) | Constrained decoding with JSON schemas, used in [1.6.5](#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk) |
 | [Claude docs: Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting) | Counting tokens before sending a request |
 | [Claude docs: Prompt caching](https://docs.claude.com/en/docs/build-with-claude/prompt-caching) and [Pricing](https://platform.claude.com/docs/en/about-claude/pricing) | How prefix caching works and what cache reads and writes cost |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [3Blue1Brown: Large Language Models explained briefly](https://www.youtube.com/watch?v=LPZh9BOjkQs) (2024) | 8 min | The whole pipeline in one picture. Watch this first. |
+| [3Blue1Brown: Transformers, the tech behind LLMs](https://www.youtube.com/watch?v=wjZofJX0v4M) (2024) | 27 min | Tokens, embeddings, the unembedding matrix, softmax and temperature ([1.1](#11-how-one-request-flows-through-the-model)) |
+| [3Blue1Brown: Attention in transformers, step-by-step](https://www.youtube.com/watch?v=eMlx5fFNoYc) (2024) | 26 min | Queries, keys and values, the causal mask, multi-head attention ([1.6.2](#162-scaled-dot-product-and-multi-head-attention-in-numpy)) |
+| [3Blue1Brown: How might LLMs store facts](https://www.youtube.com/watch?v=9-Jl0dxWQs8) (2024) | 22 min | What the MLP blocks do between attention layers |
+| [StatQuest: Transformer Neural Networks, Clearly Explained](https://www.youtube.com/watch?v=zxQyTK8quyY) (2023) | 36 min | Encoder-decoder transformer worked through with small numbers |
+| [Umar Jamil: LLaMA explained: KV cache, RoPE, RMSNorm, GQA, SwiGLU](https://www.youtube.com/watch?v=Mn_9W1nCFLo) (2023) | 1 h 11 min | The parts of a modern decoder that [1.2](#12-key-concepts) and [1.3](#13-core-formulas) list, with the maths |
+| [Umar Jamil: Attention is all you need, model explanation with maths](https://www.youtube.com/watch?v=bCz4OMemCcA) (2023) | 58 min | The original transformer, training and inference |
+| [Stanford CS229: Building Large Language Models](https://www.youtube.com/watch?v=9vM4p9NN0Ts) (2024) | 1 h 44 min | Pretraining, tokenization, evaluation, data, scaling laws, post-training: a full lecture on how LLMs are made |
+| [Karpathy: Deep Dive into LLMs like ChatGPT](https://www.youtube.com/watch?v=7xTGNNLPyMI) (2025) | 3 h 31 min | Data, tokenization, training, SFT, RLHF, hallucinations, tool use, reasoning models; covers most of this topic |
+| [Karpathy: How I use LLMs](https://www.youtube.com/watch?v=EWvNQjAaOHw) (2025) | 2 h 11 min | Context windows, tools, reasoning models and file inputs from the user's side |
+| [Karpathy: Let's reproduce GPT-2 (124M)](https://www.youtube.com/watch?v=l8pRSuU81PU) (2024) | 4 h 1 min | Train a GPT-2 end to end; watch after "Let's build GPT" in the table above |
+| [Grant Sanderson: Visualizing transformers and attention](https://www.youtube.com/watch?v=KJtZARuO3JY) (2024) | 57 min | A talk that summarises chapters 5–7 of the 3Blue1Brown series |
+
+Playlists: [3Blue1Brown: Neural networks](https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) (chapters 1–7, from neurons to transformers), [Karpathy: Neural Networks: Zero to Hero](https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ) (backpropagation to GPT, in code), [Stanford CS336: Language Modeling from Scratch, 2025](https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_) (a full graduate course: tokenization, architectures, GPUs, scaling, data, alignment).
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [Hugging Face LLM Course](https://huggingface.co/learn/llm-course) | Transformers, tokenizers and fine-tuning with the Hugging Face libraries, chapter by chapter |
+| [Stanford CS336 course site](https://cs336.stanford.edu/spring2025) and [assignment 1](https://github.com/stanford-cs336/assignment1-basics) | Lectures plus an assignment that has you implement a BPE tokenizer, a transformer language model and AdamW yourself, with tests |
+| [karpathy/nn-zero-to-hero](https://github.com/karpathy/nn-zero-to-hero), [karpathy/minbpe](https://github.com/karpathy/minbpe), [karpathy/nanoGPT](https://github.com/karpathy/nanoGPT) | The notebooks for the Zero to Hero videos, a minimal BPE tokenizer with exercises, and a small GPT training codebase |
+| [rasbt/LLMs-from-scratch](https://github.com/rasbt/LLMs-from-scratch) | Notebooks that build a GPT in PyTorch step by step: tokenization, attention, pretraining, fine-tuning (the code for Sebastian Raschka's book) |
+| [mlabonne/llm-course](https://github.com/mlabonne/llm-course) | A roadmap of LLM fundamentals, the LLM scientist and the LLM engineer tracks, with Colab notebooks |
+| [Anthropic: Interactive prompt engineering tutorial](https://github.com/anthropics/prompt-eng-interactive-tutorial) | Prompting lessons as notebooks with exercises and answer keys |
+| [Prompt Engineering Guide](https://www.promptingguide.ai/) ([GitHub](https://github.com/dair-ai/Prompt-Engineering-Guide)) | Prompting techniques (few-shot, chain-of-thought, ReAct and others) with papers and examples |
+| [Transformer Explainer](https://poloclub.github.io/transformer-explainer/) | Runs GPT-2 in the browser; type a prompt and inspect embeddings, attention and the next-token probabilities, and change the temperature |
+| [LLM Visualization](https://bbycroft.net/llm) | A 3D walk-through of every matrix multiplication in a small GPT |
+| [Tiktokenizer](https://tiktokenizer.vercel.app/) and [openai/tiktoken](https://github.com/openai/tiktoken) | See how different tokenizers split the same text; count tokens in code |
+| [Jay Alammar: The Illustrated GPT-2](https://jalammar.github.io/illustrated-gpt2/) | Diagrams of a decoder-only model, masked self-attention and sampling |
+| [Lilian Weng: The Transformer Family Version 2.0](https://lilianweng.github.io/posts/2023-01-27-the-transformer-family-v2/) | A survey of transformer variants: attention patterns, positional encodings, long context, efficiency |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [1.5](#15-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [KalyanKS-NLP: LLM Interview Questions and Answers Hub](https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub) | 100+ questions; Q1–Q25 cover tokenization, embeddings, self-attention, masking and the KV cache | In the repository (the author also sells a book; it isn't needed) |
+| [AI Engineer Interview Questions: LLM fundamentals](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/02-llm-fundamentals) and [prompt engineering and context](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/03-prompt-engineering-and-context) | A crash course followed by questions for each area | In the repository |
+| [Awesome Generative AI Guide: 62 common GenAI questions](https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/main/interview_prep/60_gen_ai_questions.md) | The "Large Language Models" (17) and "Embeddings" (14) sections | In the file |
+| [AI Engineering Interview Questions (Amit Shekhar): LLM fundamentals](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llm-fundamentals) and [prompt engineering](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#prompt-engineering) | Short questions across the topic | Links to the author's videos and blog posts |
+| [LLMInterviewQuestions: prompt engineering and basics](https://github.com/llmgenai/LLMInterviewQuestions#prompt-engineering--basics-of-llm) and [language models internal working](https://github.com/llmgenai/LLMInterviewQuestions#language-models-internal-working) | Question lists collected from interviews at large companies | Questions only; the answers are in a paid course |
 
 ## 1.5 Interview Q&A
 

@@ -12,6 +12,9 @@ An agent is an LLM running in a loop: it picks a tool, reads the result, and dec
 - [3.4 MCP on one page](#34-mcp-on-one-page)
 - [3.5 Memory and state](#35-memory-and-state)
 - [3.6 Read and watch](#36-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [3.7 Interview Q&A](#37-interview-qa)
   - [Design](#design) (Q1–Q6)
   - [Multi-agent systems and protocols](#multi-agent-systems-and-protocols) (Q7–Q11)
@@ -155,6 +158,47 @@ Design rules: decide explicitly what is worth writing (durable facts, not every 
 | [Claude docs: Computer use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) | How a model drives a desktop through screenshots and actions |
 | [τ-bench](https://arxiv.org/abs/2406.12045) and [SWE-bench](https://www.swebench.com/) | Agent benchmarks: tool-agent-user dialogues, and fixing real GitHub issues |
 | [Hugging Face Agents Course](https://huggingface.co/learn/agents-course) | A free course with certificate, from the courses list |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [ByteByteGo: What are AI agents really about?](https://www.youtube.com/watch?v=eHEHE2fpnWQ) (2025) | 5 min | A short overview of what makes a system an agent. Watch this first. |
+| [IBM Technology: What are AI agents?](https://www.youtube.com/watch?v=F8NKVhkZZWI) (2024) | 12 min | Compound AI systems versus agents, and the ReAct pattern ([3.2](#32-the-agent-loop)) |
+| [Barry Zhang (Anthropic): How we build effective agents](https://www.youtube.com/watch?v=D7_ipDqhtwk) (2025) | 15 min | The talk version of "Building effective agents": when not to build an agent, and keeping it simple |
+| [Andrew Ng: What's next for AI agentic workflows](https://www.youtube.com/watch?v=sal78ACtGTc) (2024) | 13 min | Reflection, tool use, planning and multi-agent collaboration as design patterns |
+| [Andrej Karpathy: Software is changing (again)](https://www.youtube.com/watch?v=LCEmiRjPEtQ) (2025) | 39 min | Partial autonomy, human verification loops and designing software for agents |
+| [IBM Technology: What is MCP?](https://www.youtube.com/watch?v=eur8dUO9mvE) (2025) | 4 min | Hosts, clients and servers in MCP ([3.4](#34-mcp-on-one-page)) |
+| [Mahesh Murag (Anthropic): Building agents with Model Context Protocol](https://www.youtube.com/watch?v=kQmXtrmQ5Zg) (2025) | 1 h 44 min | A full MCP workshop from the team that built it: the protocol, building servers, and agents on top of MCP |
+| [Berkeley: Large Language Model Agents MOOC, Fall 2024](https://llmagents-learning.org/f24) | Lecture series | Lecture recordings on reasoning, planning, tool use, multi-agent systems, agent safety and evaluation, from researchers who built them |
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [microsoft/ai-agents-for-beginners](https://github.com/microsoft/ai-agents-for-beginners) | 18 lessons with code: agent frameworks, tool use, agentic RAG, planning, multi-agent, memory, MCP |
+| [LangChain Academy: Introduction to LangGraph](https://academy.langchain.com/courses/intro-to-langgraph) | Free course, 55 lessons, about 6 hours: state, memory, human-in-the-loop, multi-agent graphs ([3.8.4](#384-checkpoints-and-human-approval-with-langgraph)) |
+| [Anthropic Academy: Introduction to Model Context Protocol](https://anthropic.skilljar.com/introduction-to-model-context-protocol) | Free course: build an MCP server and client in Python with tools, resources and prompts |
+| [DeepLearning.AI: MCP: Build Rich-Context AI Apps with Anthropic](https://www.deeplearning.ai/short-courses/mcp-build-rich-context-ai-apps-with-anthropic/) and [AI Agents in LangGraph](https://www.deeplearning.ai/short-courses/ai-agents-in-langgraph/) | Short courses, free to enrol (the certificate needs a paid plan): an MCP server and client, and an agent built from scratch and then in LangGraph |
+| [MCP: Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) and [MCP Inspector](https://github.com/modelcontextprotocol/inspector) | The official tutorial, and the tool for testing a server by hand ([3.8.2](#382-an-mcp-server-and-a-client-that-calls-it)) |
+| [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | Reference MCP servers to read before writing your own |
+| [Claude Cookbooks: agent patterns](https://github.com/anthropics/claude-cookbooks/tree/main/patterns/agents) | Notebooks for the workflows in "Building effective agents": prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer |
+| [NirDiamant/GenAI_Agents](https://github.com/NirDiamant/GenAI_Agents) and [agents-towards-production](https://github.com/NirDiamant/agents-towards-production) | Agent tutorials from simple bots to multi-agent systems, and production topics: memory, tracing, guardrails, deployment |
+| [pguso/ai-agents-from-scratch](https://github.com/pguso/ai-agents-from-scratch) | Agents built step by step with local models and no framework |
+| [OpenAI: A practical guide to building agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) (PDF), [Chip Huyen: Agents](https://huyenchip.com/2025/01/07/agents.html), [Kaggle and Google: Agents whitepaper](https://www.kaggle.com/whitepaper-agents) | Three longer readings on agent design: tools, planning, guardrails, failure modes |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [3.7](#37-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [AI Engineer Interview Questions: agents and tool use](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/06-agents-and-tool-use) | A crash course followed by questions on agent loops, tools, memory, multi-agent systems and MCP | In the repository |
+| [AI Engineering Interview Questions (Amit Shekhar): AI agents and agentic systems](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-agents-and-agentic-systems) | Short questions on agents | Links to the author's videos and blog posts |
+| [LLMInterviewQuestions: agent-based systems](https://github.com/llmgenai/LLMInterviewQuestions#agent-based-system) | Question list collected from interviews | Questions only; the answers are in a paid course |
+| [AI Engineer Interview Questions: company question sets](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/14-company-interview-questions) | Questions reported from interviews at Anthropic, OpenAI, Google DeepMind and other companies, across all topics | In the repository |
 
 ## 3.7 Interview Q&A
 
