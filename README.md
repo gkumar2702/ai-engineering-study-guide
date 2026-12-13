@@ -16,7 +16,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | Done: 25 concepts, 25 Q&A, 6 code samples |
 | 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | Done: 25 concepts, 25 Q&A, 4 code samples |
 | 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | Done: 26 concepts, 25 Q&A, 8 code samples |
-| 9 | Fine-tuning and adaptation | Fine-tune vs RAG vs prompt, LoRA, DPO | Planned |
+| 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO | Done: 25 concepts, 25 Q&A, 6 code samples |
 | 10 | Backend for AI engineers | HTTP and REST, API design, auth | Planned |
 | 11 | Frameworks | LangGraph, LlamaIndex, vLLM | Planned |
 
@@ -44,6 +44,9 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 ### Topic 8: Deployment
 [8.1 API or self-hosting](08-deployment.md#81-api-or-self-hosting) · [8.2 Serving stack](08-deployment.md#82-serving-stack) · [8.3 Key concepts](08-deployment.md#83-key-concepts) · [8.4 GPU memory](08-deployment.md#84-gpu-memory-and-the-formulas-behind-it) · [8.5 Inference optimizations](08-deployment.md#85-inference-optimizations) · [8.6 Engines and platforms](08-deployment.md#86-serving-engines-and-platforms) · [8.7 Scaling](08-deployment.md#87-scaling-autoscaling-cold-starts-regions) · [8.8 Releases](08-deployment.md#88-releasing-models-safely) · [8.9 Monitoring](08-deployment.md#89-monitoring) · [8.10 Read and watch](08-deployment.md#810-read-and-watch) · [8.11 Interview Q&A](08-deployment.md#811-interview-qa) · [8.12 Code](08-deployment.md#812-code) · [8.13 Build project](08-deployment.md#813-build-project)
 
+### Topic 9: Fine-tuning
+[9.1 Prompting, RAG or fine-tuning](09-fine-tuning.md#91-prompting-rag-or-fine-tuning) · [9.2 Methods](09-fine-tuning.md#92-the-fine-tuning-methods) · [9.3 Key concepts](09-fine-tuning.md#93-key-concepts) · [9.4 LoRA and QLoRA](09-fine-tuning.md#94-lora-and-qlora) · [9.5 Data](09-fine-tuning.md#95-data-including-synthetic-data) · [9.6 Preference tuning](09-fine-tuning.md#96-preference-tuning-rlhf-dpo-and-related-methods) · [9.7 Evaluating and serving](09-fine-tuning.md#97-evaluating-and-serving-a-fine-tuned-model) · [9.8 Read and watch](09-fine-tuning.md#98-read-and-watch) · [9.9 Interview Q&A](09-fine-tuning.md#99-interview-qa) · [9.10 Code](09-fine-tuning.md#910-code) · [9.11 Build project](09-fine-tuning.md#911-build-project)
+
 ## How to use this guide
 
 1. Work through the topics in order; each builds on the one before.
@@ -62,6 +65,7 @@ cd ../04_evals && pytest -q          # regression gate on the topic 2 retriever
 cd ../06_system_design && pytest -q # gateway tests
 cd ../07_security && pytest -q      # security regression tests
 cd ../08_deployment && pytest -q    # deployment calculators and simulations
+cd ../09_finetuning && pytest -q    # LoRA, NF4, data and DPO checks
 ```
 
 Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked.
@@ -79,6 +83,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 06-ai-system-design.md
 ├── 07-ai-security.md
 ├── 08-deployment.md
+├── 09-fine-tuning.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
 │   ├── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
@@ -87,6 +92,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 │   ├── 05_patterns/                   semantic cache, guardrails, OpenTelemetry tracing, feedback loop
 │   ├── 06_system_design/              capacity and cost calculator, LLM gateway + tests, router evaluation
 │   ├── 07_security/                   prompt-injection lab, RAG access control, security tests
-│   └── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary
+│   ├── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary
+│   └── 09_finetuning/                 synthetic data, LoRA and QLoRA from scratch, DPO, memory, tests
 └── requirements.txt
 ```

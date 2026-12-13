@@ -9,4 +9,5 @@ pytest>=8.0
 torch>=2.3
 transformers>=4.45
 scikit-learn>=1.4
+scipy>=1.11
 opentelemetry-sdk>=1.27

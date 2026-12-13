@@ -2,7 +2,7 @@
 
 Deployment questions cover two paths: calling a hosted model through an API, or running an open model on your own GPUs. Self-hosting interviews go into how inference works on a GPU: why decoding is limited by memory bandwidth, what fills GPU memory (weights and the KV cache), and the techniques serving engines use to get more out of each GPU (continuous batching, PagedAttention, prefix caching, quantization, speculative decoding). Both paths share the operational questions: autoscaling and cold starts, versioning, shadow and canary releases, latency SLOs, drift and cost monitoring.
 
-[← Back to contents](README.md) · Previous: [← 7. AI security](07-ai-security.md) · Next: 9. Fine-tuning (in progress)
+[← Back to contents](README.md) · Previous: [← 7. AI security](07-ai-security.md) · Next: [9. Fine-tuning →](09-fine-tuning.md)
 
 ## Contents
 
@@ -111,13 +111,13 @@ Requests that fit at once, given GPU memory M, a usable fraction u, overhead O a
 N_{\text{concurrent}} = \left\lfloor \frac{u\,M - M_{\text{weights}} - O}{M_{\text{KV per token}} \times T} \right\rfloor
 ```
 
-Why decoding is memory-bound: generating one token for a batch of B sequences reads every weight once (P × b bytes) and does about 2PB floating-point operations. A GPU that does far more operations per byte than 2B can't use its compute at small batch sizes, so per-step time is set by memory bandwidth:
+Why decoding is memory-bound: generating one token for a batch of B sequences reads every weight once (P × b bytes) and does about 2PB floating-point operations, so about B operations per byte read in BF16. An H100 SXM can do about 990 trillion dense BF16 operations per second against 3.35 TB/s of memory bandwidth, roughly 295 operations per byte, so until the batch reaches a few hundred sequences the compute units wait on memory and per-step time is set by bandwidth (reading the KV cache adds more bytes per step):
 
 ```math
 t_{\text{step}} \gtrsim \frac{P \times b}{\text{memory bandwidth}}
 ```
 
-For an 8B model in BF16 (16 GB) on a GPU with about 3.35 TB/s of bandwidth (H100 SXM), that is at least 4.8 ms per step, about 200 tokens per second for one sequence. Batching uses the same weight reads for many sequences, which is why throughput rises with batch size until compute or KV cache memory runs out. Quantizing the weights reduces the bytes read per step, which is why 4-bit weights speed up decoding at small batch sizes.
+For an 8B model in BF16 (16 GB) on that GPU, that is at least 4.8 ms per step, about 200 tokens per second for one sequence. Batching uses the same weight reads for many sequences, which is why throughput rises with batch size until compute or KV cache memory runs out. Quantizing the weights reduces the bytes read per step, which is why 4-bit weights speed up decoding at small batch sizes.
 
 Results from [8.12.1](#8121-gpu-memory-calculator):
 
@@ -500,9 +500,11 @@ def simulate(arrivals, out_len, continuous: bool):
         busy_slots += sum(1 for v in running.values() if v > 0)
         steps += 1
         for r in list(running):
-            running[r] -= 1
             if running[r] <= 0:
-                done[r] = t
+                continue                        # finished, waiting for the rest of a static batch
+            running[r] -= 1
+            if running[r] == 0:
+                done[r] = t                     # recorded once, when the last token is produced
                 if continuous:
                     del running[r]
         if not continuous and all(v <= 0 for v in running.values()):
@@ -520,11 +522,11 @@ One GPU, batch up to 32; 2,000 requests, median output 150 tokens (long tail to 
 Mean output 207 tokens; a full batch serves at most 7.2 requests/s
 
 Load      Batching     tokens/s  TTFT p50  TTFT p95  latency p50  latency p95  slots used
-  1 req/s  static            203     3.57s    14.00s       11.96s       29.32s          9%
+  1 req/s  static            203     3.57s    14.00s        6.49s       18.81s          9%
   1 req/s  continuous        203     0.03s     0.04s        1.98s        7.82s          9%
-  3 req/s  static            364   195.18s   422.76s      218.03s      439.21s         24%
+  3 req/s  static            364   195.18s   422.76s      203.42s      426.71s         24%
   3 req/s  continuous        601     0.03s     0.05s        2.44s        9.70s         30%
-  6 req/s  static            360   355.88s   756.96s      380.95s      774.97s         24%
+  6 req/s  static            360   355.88s   756.96s      359.61s      760.90s         24%
   6 req/s  continuous       1153     0.19s     6.41s        4.68s       15.94s         82%
 
 KV cache for 411,224 tokens (Llama-3.1-8B on 80 GB); prompts 200-1,500 tokens, max length 4,096:
@@ -731,10 +733,10 @@ File: [`test_deployment.py`](code/08_deployment/test_deployment.py)
 
 ```text
 $ pytest -q test_deployment.py
-8 passed in 2.09s
+9 passed in 4.01s
 ```
 
-The tests check the KV cache formula for Llama 3.1 8B, that INT4 weights leave room for more than four times as many requests on 24 GB, that continuous batching beats static batching on throughput and p95 latency, that paged allocation fits more than three times as many requests, the cost formulas, PSI on equal and shifted distributions, and that the canary rolls back a bad release every time.
+The tests check the KV cache formula for Llama 3.1 8B, that INT4 weights leave room for more than four times as many requests on 24 GB, that continuous batching beats static batching on throughput and p95 latency, that static batching records each request's own finish time (an earlier version timed every request at the end of its batch), that paged allocation fits more than three times as many requests, the cost formulas, PSI on equal and shifted distributions, and that the canary rolls back a bad release every time.
 
 ### 8.12.8 Serving an open model with vLLM
 
@@ -803,4 +805,4 @@ Done when: you have a table of throughput, TTFT p95, cost per 1,000 requests and
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 7. AI security](07-ai-security.md) · Next: 9. Fine-tuning (in progress)
+[← Back to contents](README.md) · Previous: [← 7. AI security](07-ai-security.md) · Next: [9. Fine-tuning →](09-fine-tuning.md)

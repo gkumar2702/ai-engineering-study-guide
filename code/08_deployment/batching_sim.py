@@ -50,9 +50,11 @@ def simulate(arrivals, out_len, continuous: bool):
         busy_slots += sum(1 for v in running.values() if v > 0)
         steps += 1
         for r in list(running):
-            running[r] -= 1
             if running[r] <= 0:
-                done[r] = t
+                continue                        # finished, waiting for the rest of a static batch
+            running[r] -= 1
+            if running[r] == 0:
+                done[r] = t                     # recorded once, when the last token is produced
                 if continuous:
                     del running[r]
         if not continuous and all(v <= 0 for v in running.values()):

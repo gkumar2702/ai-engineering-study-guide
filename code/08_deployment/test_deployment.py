@@ -31,6 +31,12 @@ def test_continuous_batching_beats_static_at_moderate_load():
     assert cont["lat_p95"] < static["lat_p95"]
 
 
+def test_static_batching_records_each_request_when_it_finishes():
+    arrivals, out_len = np.zeros(2), np.array([10, 1000])         # two requests in one static batch
+    r = simulate(arrivals, out_len, False)
+    assert r["lat_p50"] < 0.8 * r["lat_p95"]      # equal if the short request were timed at the batch's end
+
+
 def test_paged_allocation_fits_more_requests():
     rng = np.random.default_rng(0)
     res = kv_capacity(100_000, 4096, 16, rng.integers(100, 500, 1000), rng.integers(10, 300, 1000))
