@@ -2,7 +2,7 @@
 
 Fine-tuning changes a model's weights by training it on your examples. It is the right tool when prompting and retrieval can't get the behaviour you need: a fixed output format, a style, a narrow task done cheaply by a small model, or preferences that are easier to show than to describe. It is the wrong tool for teaching facts that change. This topic covers when to fine-tune, the methods (supervised fine-tuning, LoRA, QLoRA, preference tuning with RLHF and DPO, distillation), the data work that decides most of the outcome, and how to evaluate and serve the result.
 
-[← Back to contents](README.md) · Previous: [← 8. Deployment](08-deployment.md) · Next: 10. Backend (in progress)
+[← Back to contents](README.md) · Previous: [← 8. Deployment](08-deployment.md) · Next: [10. Backend →](10-backend.md)
 
 ## Contents
 
@@ -720,4 +720,4 @@ Done when: you have a table of accuracy, general-ability change, latency and cos
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 8. Deployment](08-deployment.md) · Next: 10. Backend (in progress)
+[← Back to contents](README.md) · Previous: [← 8. Deployment](08-deployment.md) · Next: [10. Backend →](10-backend.md)

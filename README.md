@@ -17,7 +17,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | Done: 25 concepts, 25 Q&A, 4 code samples |
 | 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | Done: 26 concepts, 25 Q&A, 8 code samples |
 | 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO | Done: 25 concepts, 25 Q&A, 6 code samples |
-| 10 | Backend for AI engineers | HTTP and REST, API design, auth | Planned |
+| 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | Done: 25 concepts, 25 Q&A, 6 code samples |
 | 11 | Frameworks | LangGraph, LlamaIndex, vLLM | Planned |
 
 ### Topic 1: LLM basics
@@ -47,6 +47,9 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 ### Topic 9: Fine-tuning
 [9.1 Prompting, RAG or fine-tuning](09-fine-tuning.md#91-prompting-rag-or-fine-tuning) · [9.2 Methods](09-fine-tuning.md#92-the-fine-tuning-methods) · [9.3 Key concepts](09-fine-tuning.md#93-key-concepts) · [9.4 LoRA and QLoRA](09-fine-tuning.md#94-lora-and-qlora) · [9.5 Data](09-fine-tuning.md#95-data-including-synthetic-data) · [9.6 Preference tuning](09-fine-tuning.md#96-preference-tuning-rlhf-dpo-and-related-methods) · [9.7 Evaluating and serving](09-fine-tuning.md#97-evaluating-and-serving-a-fine-tuned-model) · [9.8 Read and watch](09-fine-tuning.md#98-read-and-watch) · [9.9 Interview Q&A](09-fine-tuning.md#99-interview-qa) · [9.10 Code](09-fine-tuning.md#910-code) · [9.11 Build project](09-fine-tuning.md#911-build-project)
 
+### Topic 10: Backend
+[10.1 Request path](10-backend.md#101-the-request-path-of-an-ai-service) · [10.2 Key concepts](10-backend.md#102-key-concepts) · [10.3 API design](10-backend.md#103-api-design) · [10.4 Auth](10-backend.md#104-authentication-and-authorization) · [10.5 Postgres and indexes](10-backend.md#105-postgres-sql-and-indexes) · [10.6 Redis](10-backend.md#106-caching-with-redis) · [10.7 Queues and webhooks](10-backend.md#107-queues-background-jobs-and-webhooks) · [10.8 Rate limits and retries](10-backend.md#108-rate-limits-timeouts-retries-and-load-balancing) · [10.9 SSE and WebSockets](10-backend.md#109-streaming-sse-and-websockets) · [10.10 Docker and CI/CD](10-backend.md#1010-docker-cicd-logs-and-metrics) · [10.11 Read and watch](10-backend.md#1011-read-and-watch) · [10.12 Interview Q&A](10-backend.md#1012-interview-qa) · [10.13 Code](10-backend.md#1013-code) · [10.14 Build project](10-backend.md#1014-build-project)
+
 ## How to use this guide
 
 1. Work through the topics in order; each builds on the one before.
@@ -66,6 +69,7 @@ cd ../06_system_design && pytest -q # gateway tests
 cd ../07_security && pytest -q      # security regression tests
 cd ../08_deployment && pytest -q    # deployment calculators and simulations
 cd ../09_finetuning && pytest -q    # LoRA, NF4, data and DPO checks
+cd ../10_backend && pytest -q       # notes API, queue, webhooks, load balancing
 ```
 
 Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked.
@@ -84,6 +88,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 07-ai-security.md
 ├── 08-deployment.md
 ├── 09-fine-tuning.md
+├── 10-backend.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
 │   ├── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
@@ -93,6 +98,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 │   ├── 06_system_design/              capacity and cost calculator, LLM gateway + tests, router evaluation
 │   ├── 07_security/                   prompt-injection lab, RAG access control, security tests
 │   ├── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary
-│   └── 09_finetuning/                 synthetic data, LoRA and QLoRA from scratch, DPO, memory, tests
+│   ├── 09_finetuning/                 synthetic data, LoRA and QLoRA from scratch, DPO, memory, tests
+│   └── 10_backend/                    notes API (JWT, cache, idempotency, SSE), SQL demo, job queue, webhooks, load balancing, Dockerfile, CI
 └── requirements.txt
 ```

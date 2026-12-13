@@ -1,0 +1,40 @@
+# Example GitHub Actions workflow for the notes API (copy to .github/workflows/ to use). Not run here.
+name: notes-api
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r code/10_backend/requirements.txt
+      - run: pytest -q
+        working-directory: code/10_backend
+
+  image:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: code/10_backend
+          push: true
+          tags: ghcr.io/${{ github.repository }}/notes-api:${{ github.sha }}
