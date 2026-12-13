@@ -2,6 +2,8 @@
 settings matched to the embedding model.
 
 Corpus: the explanatory sections of topics 1-10 of this guide (no Q&A, code or link tables), about 22,000 words.
+LlamaIndex embeds each chunk's metadata (here file name and section heading) with its text by default;
+LangChain embeds only the text. The token columns count what each embedder actually receives.
 Questions: 32 paraphrased questions, each with a phrase that the answer must contain. A question counts as a
 hit if any of the top-k retrieved chunks contains the phrase, so the metric works for any chunking.
 All pipelines use the same embedding model (all-MiniLM-L6-v2, which reads at most 256 tokens per text) and
@@ -60,7 +62,9 @@ QUESTIONS = [
 def load_sections() -> list[tuple[str, str, str]]:
     """(file, section heading, text) for each explanatory ## section of topics 1-10."""
     out = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "[01][0-9]-*.md"))):
+    paths = [p for p in sorted(glob.glob(os.path.join(ROOT, "[0-9][0-9]-*.md")))
+             if int(os.path.basename(p)[:2]) <= 10]           # topics 1-10 only; topic 11 quotes this experiment
+    for path in paths:
         text = re.sub(r"```.*?```", "", open(path).read(), flags=re.S)
         for sec in re.split(r"(?m)^## ", text)[1:]:
             head, _, body = sec.partition("\n")
@@ -117,14 +121,17 @@ def langchain_retriever(sections, chunk_size: int | None = None, chunk_overlap: 
     docs = splitter.split_documents([Document(page_content=body, metadata={"file": f, "section": h})
                                      for f, h, body in sections])
     store = InMemoryVectorStore.from_documents(docs, MiniLM())
-    return store, [d.page_content for d in docs]
+    texts = [d.page_content for d in docs]
+    return store, texts, texts                                    # LangChain embeds page_content only
 
 
 # ---- 3. LlamaIndex -----------------------------------------------------------------------------------------
-def llamaindex_retriever(sections, chunk_size: int | None = None, chunk_overlap: int | None = None):
+def llamaindex_retriever(sections, chunk_size: int | None = None, chunk_overlap: int | None = None,
+                         embed_metadata: bool = True):
     from llama_index.core import Document, VectorStoreIndex
     from llama_index.core.embeddings import BaseEmbedding
     from llama_index.core.node_parser import SentenceSplitter
+    from llama_index.core.schema import MetadataMode
 
     class MiniLM(BaseEmbedding):
         def _get_text_embedding(self, text):
@@ -141,10 +148,12 @@ def llamaindex_retriever(sections, chunk_size: int | None = None, chunk_overlap:
 
     kwargs = {k: v for k, v in (("chunk_size", chunk_size), ("chunk_overlap", chunk_overlap)) if v is not None}
     splitter = SentenceSplitter(**kwargs)                         # defaults: 1,024 tokens, 200 overlap
-    docs = [Document(text=body, metadata={"file": f, "section": h}) for f, h, body in sections]
+    hidden = [] if embed_metadata else ["file", "section"]       # by default metadata is embedded with the text
+    docs = [Document(text=body, metadata={"file": f, "section": h}, excluded_embed_metadata_keys=hidden)
+            for f, h, body in sections]
     index = VectorStoreIndex.from_documents(docs, embed_model=MiniLM(), transformations=[splitter])
-    chunks = [n.get_content() for n in index.docstore.docs.values()]
-    return index, chunks
+    nodes = list(index.docstore.docs.values())
+    return index, [n.get_content() for n in nodes], [n.get_content(metadata_mode=MetadataMode.EMBED) for n in nodes]
 
 
 # ---- evaluation --------------------------------------------------------------------------------------------
@@ -168,9 +177,10 @@ def evaluate(search) -> dict:
     return res
 
 
-def describe(chunks: list[str]) -> str:
-    toks = [n_tokens(c) for c in chunks]
-    return f"{len(chunks):>6}{int(np.median(toks)):>8}{sum(t > MAX_TOKENS for t in toks) / len(toks):>7.0%}"
+def describe(embedded: list[str]) -> str:
+    """Token statistics of the text the embedder actually receives."""
+    toks = [n_tokens(c) for c in embedded]
+    return f"{len(embedded):>6}{int(np.median(toks)):>8}{sum(t > MAX_TOKENS for t in toks) / len(toks):>7.0%}"
 
 
 if __name__ == "__main__":
@@ -181,15 +191,15 @@ if __name__ == "__main__":
     words = sum(len(b.split()) for *_, b in sections)
     print(f"Corpus: {len(sections)} sections, {words:,} words; {len(QUESTIONS)} questions (1 question = 3.1 points); "
           f"embedder reads {MAX_TOKENS} tokens\n")
-    print(f"{'pipeline':<40}{'chunks':>6}{'med tok':>8}{'>256':>7}{'hit@3':>7}{'ctx@3':>7}"
+    print(f"{'pipeline':<46}{'chunks':>6}{'med tok':>8}{'>256':>7}{'hit@3':>7}{'ctx@3':>7}"
           f"{'hit<=400':>9}{'hit<=1200':>10}{'build s':>8}{'query ms':>9}")
 
     def run(label, build):
         start = time.perf_counter()
-        search, chunks = build()
+        search, embedded = build()
         built = time.perf_counter() - start
         r = evaluate(search)
-        print(f"{label:<40}{describe(chunks)}{r['hit@3']:>7.0%}{r['ctx@3']:>7.0f}{r['hit@400']:>9.0%}"
+        print(f"{label:<46}{describe(embedded)}{r['hit@3']:>7.0%}{r['ctx@3']:>7.0f}{r['hit@400']:>9.0%}"
               f"{r['hit@1200']:>10.0%}{built:>8.1f}{r['ms']:>9.1f}")
 
     def plain(words=120, overlap=30):
@@ -197,12 +207,12 @@ if __name__ == "__main__":
         return r.search, r.chunks
 
     def lc(**kw):
-        store, chunks = langchain_retriever(sections, **kw)
-        return (lambda q, k: [d.page_content for d in store.similarity_search(q, k=k)]), chunks
+        store, _, embedded = langchain_retriever(sections, **kw)
+        return (lambda q, k: [d.page_content for d in store.similarity_search(q, k=k)]), embedded
 
     def li(**kw):
-        index, chunks = llamaindex_retriever(sections, **kw)
-        return (lambda q, k: [n.node.get_content() for n in index.as_retriever(similarity_top_k=k).retrieve(q)]), chunks
+        index, _, embedded = llamaindex_retriever(sections, **kw)
+        return (lambda q, k: [n.node.get_content() for n in index.as_retriever(similarity_top_k=k).retrieve(q)]), embedded
 
     run("plain: 120 words + section heading", plain)
     run("plain: 120 words, no heading", lambda: (lambda r: (r.search, r.chunks))(
@@ -211,3 +221,4 @@ if __name__ == "__main__":
     run("LangChain, 700 chars, 100 overlap", lambda: lc(chunk_size=700, chunk_overlap=100))
     run("LlamaIndex defaults (1,024 tokens)", li)
     run("LlamaIndex, 160 tokens, 30 overlap", lambda: li(chunk_size=160, chunk_overlap=30))
+    run("LlamaIndex, 160 tokens, metadata not embedded", lambda: li(chunk_size=160, chunk_overlap=30, embed_metadata=False))

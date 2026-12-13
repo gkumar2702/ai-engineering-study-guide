@@ -37,10 +37,11 @@ def test_matched_chunks_fit_the_embedder_and_beat_defaults_at_a_fixed_budget():
     import rag_frameworks as r
     sections = r.load_sections()
     assert all(any(p in b for *_, b in sections) for _, p in r.QUESTIONS)
-    index, chunks = r.llamaindex_retriever(sections, chunk_size=160, chunk_overlap=30)
-    assert max(r.n_tokens(c) for c in chunks) <= r.MAX_TOKENS
+    assert sum(len(b.split()) for *_, b in sections) < 23_000                  # topics 1-10 only
+    index, _, embedded = r.llamaindex_retriever(sections, chunk_size=160, chunk_overlap=30)
+    assert max(r.n_tokens(c) for c in embedded) <= r.MAX_TOKENS              # metadata included
     search = lambda q, k: [n.node.get_content() for n in index.as_retriever(similarity_top_k=k).retrieve(q)]
-    d_index, d_chunks = r.llamaindex_retriever(sections)
+    d_index, *_ = r.llamaindex_retriever(sections)
     d_search = lambda q, k: [n.node.get_content() for n in d_index.as_retriever(similarity_top_k=k).retrieve(q)]
     assert r.evaluate(search)["hit@400"] > r.evaluate(d_search)["hit@400"]
 

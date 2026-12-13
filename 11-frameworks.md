@@ -95,7 +95,7 @@ Classical ML libraries still matter: for tabular prediction (churn, fraud, prici
 
 ## 11.4 LangChain and LangGraph
 
-**LangChain** started as a library of chains and integrations. In the 1.x releases its main entry point is `create_agent`: a model, tools, a system prompt, and middleware (hooks before and after model and tool calls, used for guardrails, summarisation, retries and human approval). The docs state that LangChain agents are built on top of LangGraph, so they inherit its persistence and human-in-the-loop support. The integration packages (`langchain-openai`, `langchain-anthropic`, vector stores, loaders) and the `Runnable` interface in `langchain-core` are the parts most teams still use. LCEL pipes (`prompt | model | parser`) give `invoke`, `batch`, `stream` and async versions for free; in [11.13.5](#11135-import-time-and-per-call-overhead) a 3-step LCEL chain cost about 160 µs per call against 0.2 µs for plain function calls, which is negligible next to a model call.
+**LangChain** started as a library of chains and integrations. In the 1.x releases its main entry point is `create_agent`: a model, tools, a system prompt, and middleware: hooks that run before and after model calls or wrap model and tool calls (`before_model`, `after_model`, `wrap_model_call`, `wrap_tool_call`). Built-in middleware in LangChain 1.6 covers summarisation, human approval, model and tool retries, model fallback, call limits and PII handling. The docs state that LangChain agents are built on top of LangGraph, so they inherit its persistence and human-in-the-loop support. The integration packages (`langchain-openai`, `langchain-anthropic`, vector stores, loaders) and the `Runnable` interface in `langchain-core` are the parts most teams still use. LCEL pipes (`prompt | model | parser`) give `invoke`, `batch`, `stream` and async versions for free; in [11.13.5](#11135-import-time-and-per-call-overhead) a 3-step LCEL chain cost about 160 µs per call against 0.2 µs for plain function calls, which is negligible next to a model call.
 
 **LangGraph** is a lower-level library for stateful graphs:
 
@@ -107,13 +107,15 @@ Classical ML libraries still matter: for tabular prediction (churn, fraud, prici
 - **Time travel**: `get_state_history` lists checkpoints. Invoking from an old checkpoint replays it, re-running every node after it (in [11.13.2](#11132-langgraph-crash-resume-retry-fork), resuming an old approval checkpoint with a new answer replayed the stored answer and re-ran `finish`). `update_state(config, values, as_node=...)` creates a fork with changed state.
 - **Streaming**: `stream_mode="updates"` (each node's output), `"values"` (full state), `"messages"` (model tokens), `"custom"`.
 
-In [11.13.2](#11132-langgraph-crash-resume-retry-fork) a child process is killed inside a node; a new process opens the same SQLite file and continues from that node, without re-running the planning step or the three parallel searches. That is the main reason to use LangGraph over a plain loop: long-running, interruptible agents whose state must survive restarts and deploys. LangGraph Platform (LangSmith Deployment) adds a server, task queue and APIs for running graphs; Temporal and other durable-execution engines solve the same problem for general code.
+In [11.13.2](#11132-langgraph-crash-resume-retry-fork) a child process is killed inside a node; a new process opens the same SQLite file and continues from that node, without re-running the planning step or the three parallel searches. That is the main reason to use LangGraph over a plain loop: long-running, interruptible agents whose state must survive restarts and deploys. LangSmith's deployment option (Agent Server) runs graphs as a service with persistence and APIs; Temporal and other durable-execution engines solve the same problem for general code.
 
 ## 11.5 LlamaIndex and Haystack
 
 **LlamaIndex** focuses on connecting models to data: loaders (LlamaHub), parsers (LlamaParse for complex PDFs), node parsers (chunkers), indexes (`VectorStoreIndex`, summary, keyword, property graph), retrievers, rerankers, query engines (retrieve then synthesise) and chat engines, plus **Workflows**, an event-driven way to write multi-step applications: each step receives an event and returns another event, which triggers the next step.
 
-Know the defaults, because they decide quality before any tuning: `SentenceSplitter` makes 1,024-token chunks with 200 tokens of overlap, and retrievers return the top 2. LangChain's `RecursiveCharacterTextSplitter` defaults to 4,000 characters with 200 overlap. Common embedding models read 256–512 tokens and silently cut the rest. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), with all-MiniLM-L6-v2 (256 tokens), 83–85% of default-size chunks were longer than the embedder reads. Hit rates at top-3 looked similar (84%), but only because each default chunk is about 480 tokens: within a budget of 400 tokens of retrieved context, default chunks found the answer for 56–62% of questions and chunks sized to the embedder for 84–88%.
+Know the defaults, because they decide quality before any tuning: `SentenceSplitter` makes 1,024-token chunks with 200 tokens of overlap, and retrievers return the top 2. LangChain's `RecursiveCharacterTextSplitter` defaults to 4,000 characters with 200 overlap. Common embedding models read 256–512 tokens and silently cut the rest. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), with all-MiniLM-L6-v2 (256 tokens), 83–88% of default-size chunks were longer than the embedder reads. Hit rates at top-3 looked similar (84%), but only because each default chunk is about 480–510 tokens: within a budget of 400 tokens of retrieved context, default chunks found the answer for 56–62% of questions and chunks sized to the embedder for 81–88%.
+
+LlamaIndex also embeds each node's metadata with its text by default (`file: …`, `section: …` in the demo), and counts it toward the chunk size; LangChain embeds only `page_content`. Metadata such as titles and section headings can help retrieval, but it also uses part of the embedder's input, and fields such as ids or dates can add noise. Control it per document with `excluded_embed_metadata_keys`.
 
 **Haystack** (deepset) builds pipelines from typed components (converters, splitters, embedders, retrievers, rankers, generators) connected into a directed graph that can branch and loop. It is used for production search and RAG, with a focus on explicit, serialisable pipelines.
 
@@ -124,8 +126,8 @@ Pick by ingestion needs: if the hard part is parsing many document types and bui
 | Framework | Model of an agent | Notable features |
 | --- | --- | --- |
 | OpenAI Agents SDK | Agent = instructions + tools + handoffs | Handoffs and agents-as-tools, input and output guardrails, sessions, tracing; works with other providers through its model interface; successor to Swarm |
-| Claude Agent SDK | The Claude Code agent loop as a library | Built-in file, shell and web tools, context management and compaction, subagents, MCP, permission modes and hooks |
-| Google ADK | Agents composed into hierarchies and workflow agents (sequential, parallel, loop) | Multi-agent composition, evaluation tooling, deploys to Google Cloud |
+| Claude Agent SDK | The Claude Code agent loop as a library | Built-in file, shell and web tools, context management, subagents, skills, MCP, permissions, hooks and file checkpointing |
+| Google ADK | Agents composed into multi-agent and graph workflows, with sequential, loop and parallel templates | Evaluation and user simulation tooling, works with Gemini, Claude and OpenAI models, deploys to Google Cloud |
 | Microsoft Agent Framework | Agents plus graph-based workflows | Combines AutoGen's agent abstractions with Semantic Kernel's state, middleware and telemetry; AutoGen is archived and points new users here |
 | CrewAI | Crews of role-playing agents with tasks; Flows for event-driven control | Quick multi-agent prototypes; Flows for deterministic structure around crews |
 | Pydantic AI | Type-safe agent with dependency injection | Structured output validated by Pydantic, model-agnostic, durable execution integrations |
@@ -265,13 +267,13 @@ Loaders and connectors for many sources, parsers for PDFs and tables (LlamaParse
 <details>
 <summary><b>Q12. Your RAG system built with framework defaults retrieves poorly. Where do you look first?</b></summary>
 
-At chunk size against the embedding model's input limit: many embedders read 256 or 512 tokens and silently truncate, while LlamaIndex defaults to 1,024-token chunks and LangChain's recursive splitter to 4,000 characters. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), over 80% of default chunks exceeded MiniLM's 256 tokens, and within a 400-token context budget the defaults found the answer for 56–62% of questions against 84–88% for chunks sized to the embedder. Then top-k (LlamaIndex returns 2 by default), missing hybrid search for exact terms such as ids, missing reranking, and lost metadata such as section headings. I would measure each change with a retrieval evaluation set rather than by looking at answers.
+At chunk size against the embedding model's input limit: many embedders read 256 or 512 tokens and silently truncate, while LlamaIndex defaults to 1,024-token chunks and LangChain's recursive splitter to 4,000 characters. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), over 80% of default chunks exceeded MiniLM's 256 tokens, and within a 400-token context budget the defaults found the answer for 56–62% of questions against 81–88% for chunks sized to the embedder. Then top-k (LlamaIndex returns 2 by default), missing hybrid search for exact terms such as ids, missing reranking, and lost metadata such as section headings. I would measure each change with a retrieval evaluation set rather than by looking at answers.
 </details>
 
 <details>
 <summary><b>Q13. Why can a top-k hit rate be misleading when comparing chunking strategies?</b></summary>
 
-Because larger chunks contain more text, so top-3 with 500-token chunks covers about three times as much of the corpus as top-3 with 150-token chunks. In the demo all pipelines scored 75–88% at top-3, but the default-chunk pipelines sent about 1,550–1,630 tokens of context per question against about 390–420 for small chunks. A fair comparison fixes the context budget (tokens passed to the model), since that is what costs money, adds latency and dilutes the model's attention. At a fixed 400-token budget, sized chunks scored 26–28 points higher within each framework.
+Because larger chunks contain more text, so top-3 with 500-token chunks covers about three times as much of the corpus as top-3 with 150-token chunks. In the demo all pipelines scored 75–88% at top-3, but the default-chunk pipelines sent about 1,550–1,630 tokens of context per question against about 380–420 for small chunks. A fair comparison fixes the context budget (tokens passed to the model), since that is what costs money, adds latency and dilutes the model's attention. At a fixed 400-token budget, sized chunks scored 26–28 points higher within each framework.
 </details>
 
 <details>
@@ -291,7 +293,7 @@ A framework that treats prompts as programs: you declare signatures (typed input
 <details>
 <summary><b>Q16. Compare the OpenAI Agents SDK, Claude Agent SDK and LangGraph.</b></summary>
 
-The OpenAI Agents SDK is a small set of primitives: agents with tools, handoffs and agents-as-tools, input and output guardrails, sessions and tracing; it accepts other providers through its model interface. The Claude Agent SDK packages the agent loop behind Claude Code: built-in tools for files, shell and web, context management and compaction, subagents, MCP, permission modes and hooks; it suits agents that work in a filesystem or codebase. LangGraph is lower level: you design the graph, and you get checkpointing, interrupts, parallel branches and time travel. I'd choose an SDK for a standard agent quickly, the Claude Agent SDK for coding and file-based agents, and LangGraph when the control flow or durability needs are custom.
+The OpenAI Agents SDK is a small set of primitives: agents with tools, handoffs and agents-as-tools, input and output guardrails, sessions and tracing; it accepts other providers through its model interface. The Claude Agent SDK packages the agent loop behind Claude Code: built-in tools for files, shell and web, context management, subagents, MCP, permissions and hooks; it suits agents that work in a filesystem or codebase. LangGraph is lower level: you design the graph, and you get checkpointing, interrupts, parallel branches and time travel. I'd choose an SDK for a standard agent quickly, the Claude Agent SDK for coding and file-based agents, and LangGraph when the control flow or durability needs are custom.
 </details>
 
 <details>
@@ -377,14 +379,17 @@ def langchain_retriever(sections, chunk_size: int | None = None, chunk_overlap: 
     docs = splitter.split_documents([Document(page_content=body, metadata={"file": f, "section": h})
                                      for f, h, body in sections])
     store = InMemoryVectorStore.from_documents(docs, MiniLM())
-    return store, [d.page_content for d in docs]
+    texts = [d.page_content for d in docs]
+    return store, texts, texts                                    # LangChain embeds page_content only
 
 
 # ---- 3. LlamaIndex -----------------------------------------------------------------------------------------
-def llamaindex_retriever(sections, chunk_size: int | None = None, chunk_overlap: int | None = None):
+def llamaindex_retriever(sections, chunk_size: int | None = None, chunk_overlap: int | None = None,
+                         embed_metadata: bool = True):
     from llama_index.core import Document, VectorStoreIndex
     from llama_index.core.embeddings import BaseEmbedding
     from llama_index.core.node_parser import SentenceSplitter
+    from llama_index.core.schema import MetadataMode
 
     class MiniLM(BaseEmbedding):
         def _get_text_embedding(self, text):
@@ -401,27 +406,31 @@ def llamaindex_retriever(sections, chunk_size: int | None = None, chunk_overlap:
 
     kwargs = {k: v for k, v in (("chunk_size", chunk_size), ("chunk_overlap", chunk_overlap)) if v is not None}
     splitter = SentenceSplitter(**kwargs)                         # defaults: 1,024 tokens, 200 overlap
-    docs = [Document(text=body, metadata={"file": f, "section": h}) for f, h, body in sections]
+    hidden = [] if embed_metadata else ["file", "section"]       # by default metadata is embedded with the text
+    docs = [Document(text=body, metadata={"file": f, "section": h}, excluded_embed_metadata_keys=hidden)
+            for f, h, body in sections]
     index = VectorStoreIndex.from_documents(docs, embed_model=MiniLM(), transformations=[splitter])
-    chunks = [n.get_content() for n in index.docstore.docs.values()]
-    return index, chunks
+    nodes = list(index.docstore.docs.values())
+    return index, [n.get_content() for n in nodes], [n.get_content(metadata_mode=MetadataMode.EMBED) for n in nodes]
 ```
 
 ```text
 Corpus: 66 sections, 22,079 words; 32 questions (1 question = 3.1 points); embedder reads 256 tokens
 
-pipeline                                chunks med tok   >256  hit@3  ctx@3 hit<=400 hit<=1200 build s query ms
-plain: 120 words + section heading         255     189     7%    81%    570      62%       88%     1.6     31.5
-plain: 120 words, no heading               255     177     4%    75%    526      62%       91%     1.5     19.2
-LangChain defaults (4,000 chars)            69     480    83%    84%   1547      56%       62%     1.2     23.2
-LangChain, 700 chars, 100 overlap          280     140     0%    81%    422      84%       88%     2.1     22.2
-LlamaIndex defaults (1,024 tokens)          67     488    85%    84%   1629      62%       72%     2.1      9.7
-LlamaIndex, 160 tokens, 30 overlap         312     137     0%    88%    391      88%       94%     2.2     12.1
+pipeline                                      chunks med tok   >256  hit@3  ctx@3 hit<=400 hit<=1200 build s query ms
+plain: 120 words + section heading               255     189     7%    81%    570      62%       88%     1.7     40.0
+plain: 120 words, no heading                     255     177     4%    75%    526      62%       91%     1.5     21.6
+LangChain defaults (4,000 chars)                  69     480    83%    84%   1547      56%       62%     1.2     24.2
+LangChain, 700 chars, 100 overlap                280     140     0%    81%    422      84%       88%     1.5     25.7
+LlamaIndex defaults (1,024 tokens)                67     506    88%    84%   1629      62%       72%     1.7      9.3
+LlamaIndex, 160 tokens, 30 overlap               312     156     0%    88%    391      88%       94%     2.1     12.2
+Some nodes are missing content, skipping them...
+LlamaIndex, 160 tokens, metadata not embedded    311     137     0%    81%    380      81%       97%     2.3     12.9
 ```
 
-`>256` is the share of chunks longer than the 256 tokens all-MiniLM-L6-v2 reads; the rest of those chunks is never embedded. `ctx@3` is the average number of tokens in the top 3 chunks. `hit<=400` and `hit<=1200` take chunks in rank order until the next one would exceed that many tokens.
+`med tok` and `>256` describe the text each embedder receives (for LlamaIndex, the chunk plus its metadata); `>256` is the share longer than the 256 tokens all-MiniLM-L6-v2 reads, and the rest of those chunks is never embedded. `ctx@3` is the average number of tokens in the top 3 chunks. `hit<=400` and `hit<=1200` take chunks in rank order until the next one would exceed that many tokens, always keeping the first, so a single default chunk of about 500 tokens still counts at the 400 budget. LlamaIndex's message about missing content refers to one empty node it skipped.
 
-At top-3 the pipelines look similar (75–88%), because default chunks are about 3.5 times longer and so cover more text. With the context capped, chunks sized to the embedder win clearly: at 400 tokens, 84–88% against 56–62%; at 1,200 tokens, 88–94% against 62–72%. The default pipelines need about 1,600 tokens of context to reach the hit rate the small chunks reach with about 400. Adding the section heading to plain chunks raised top-3 from 75% to 81% but made no difference at a fixed budget, because the headings use tokens. With 32 questions, one question is 3.1 points, so differences under about 10 points between rows are not reliable; the default-versus-sized gap at a fixed budget is larger than that in all four comparisons. Build times are 1–2 s for all pipelines, and query times (10–30 ms) are mostly the time to embed the question on this laptop.
+At top-3 the pipelines look similar (75–88%), because default chunks are about 3.5 times longer and so cover more text. With the context capped, chunks sized to the embedder win clearly: at 400 tokens, 81–88% against 56–62%; at 1,200 tokens, 88–97% against 62–72%. The default pipelines need about 1,600 tokens of context to reach the hit rate the small chunks reach with about 400. Adding the section heading to plain chunks raised top-3 from 75% to 81% but made no difference at a fixed budget, because the headings use tokens. Turning off LlamaIndex's metadata embedding lowered its sized-chunk result at 400 tokens from 88% to 81%, so its small lead over LangChain's sized chunks (84%) came mostly from embedding the section headings rather than from the framework; that difference is 2 questions. With 32 questions, one question is 3.1 points, so differences under about 10 points between rows are not reliable; the default-versus-sized gap at a fixed budget is larger than that in all four comparisons. Build times are 1–2 s for all pipelines, and query times (10–30 ms) are mostly the time to embed the question on this laptop.
 
 ### 11.13.2 LangGraph: crash, resume, retry, fork
 
@@ -541,7 +550,7 @@ card number, guardrail first         -> blocked {'card_number': True}; before th
 model that keeps calling tools       -> MaxTurnsExceeded after 3 tool calls: Max turns (4) exceeded
 ```
 
-The scripted model plays both agents: the triage agent hands refund requests off, the refund agent calls `lookup_order` through the SDK's tool runner and answers from the result, and a greeting stays with the triage agent. Both guardrail modes block the card number; with the default parallel mode the model had already received the message once, and with `run_in_parallel=False` it was never called. The guardrail sleeps 50 ms to stand in for a classifier call; with a slower model the parallel mode could also have executed the handoff before the block. A model that keeps calling tools is stopped by `max_turns`.
+The scripted model plays both agents: the triage agent hands refund requests off, the refund agent calls `lookup_order` through the SDK's tool runner and answers from the result, and a greeting stays with the triage agent. Both guardrail modes block the card number; with the default parallel mode the model had already received the message once, and with `run_in_parallel=False` it was never called. The guardrail sleeps 50 ms to stand in for a classifier call, so the scripted model answered first. In the SDK's runner (0.27), parallel mode gathers the guardrail and the first model call and waits for both before acting on the model's output, so the handoff was not executed; the cost of parallel mode is that the input, and the tokens for that call, were sent to the model. A model that keeps calling tools is stopped by `max_turns`.
 
 ### 11.13.4 DSPy signatures and optimizers
 
@@ -649,7 +658,7 @@ def test_agents_sdk_handoff_tool_guardrail_and_turn_limit():
 
 ```text
 $ pytest -q test_frameworks.py
-4 passed in 15.06s
+4 passed in 15.13s
 ```
 
 The tests run the crash-and-resume script in a temporary directory and check from the execution log that finished nodes ran once and the refund node succeeded on its fourth attempt; check the handoff, that the blocking guardrail stops the run before any model call, and the turn limit; check that every question's phrase exists in the corpus, that sized chunks fit the embedder, and that they beat the defaults at a 400-token budget; and check that DSPy turns the signature's allowed values into the prompt and parses typed outputs.
