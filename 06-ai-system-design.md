@@ -2,7 +2,7 @@
 
 AI system design interviews ask you to design a product around LLM calls: a support assistant, a document pipeline, an agent platform. The model is one component. The interview tests the rest: estimating cost, latency and rate-limit headroom; routing between models; caching; streaming; surviving provider errors with retries, circuit breakers and fallbacks; choosing batch or real-time; isolating tenants; and keeping context within token budgets.
 
-[← Back to contents](README.md) · Previous: [← 5. Seven design patterns](05-design-patterns.md) · Next: 7. AI security (in progress)
+[← Back to contents](README.md) · Previous: [← 5. Seven design patterns](05-design-patterns.md) · Next: [7. AI security →](07-ai-security.md)
 
 ## Contents
 
@@ -249,7 +249,7 @@ Compute peak per minute: 2M ÷ 1,440 × 3 (peak factor) ≈ 4,167 requests per m
 <details>
 <summary><b>Q4. Explain throughput vs latency for LLM serving.</b></summary>
 
-Latency is the time for one request: TTFT plus the time to generate each output token. Throughput is how much work the system completes per second (requests or tokens). Inference servers batch many requests together on a GPU, which raises throughput, but each request then waits for others and generates more slowly, so latency rises. Little's law links them: requests in flight = arrival rate × latency, so at 69 requests a second and 6.6 s per reply about 460 requests are in flight. With a hosted API you control concurrency and output length; with self-hosting (topic 8) you also choose batch sizes and hardware to hit a latency target at the lowest cost.
+Latency is the time for one request: TTFT plus the time to generate each output token. Throughput is how much work the system completes per second (requests or tokens). Inference servers run many requests together in one batch on a GPU, which raises throughput, but each decode step takes longer as the batch grows, so every request generates more slowly and latency rises. Little's law links them: requests in flight = arrival rate × latency, so at 69 requests a second and 6.6 s per reply about 460 requests are in flight. With a hosted API you control concurrency and output length; with self-hosting (topic 8) you also choose batch sizes and hardware to hit a latency target at the lowest cost.
 
 </details>
 
@@ -343,7 +343,7 @@ TTFT matters in chat, because users see progress once the first token appears. T
 <details>
 <summary><b>Q16. How do you design streaming from the model to the browser?</b></summary>
 
-The provider streams server-sent events to your backend; your backend streams to the client, usually also as SSE (one-directional, works over plain HTTP, reconnects automatically) or over WebSockets when the client also sends messages during generation. The gateway must pass chunks through without buffering. Output guardrails have to work on partial text: check chunks as they arrive and stop the stream on a violation, or hold back the parts that need checking, such as citations. Send a final event with usage and the finish reason, handle client disconnects by cancelling the upstream request so you stop paying for tokens nobody reads, and send keep-alives through proxies with idle timeouts.
+The provider streams server-sent events to your backend; your backend streams to the client, usually also as SSE (one-directional, plain HTTP) or over WebSockets when the client also sends messages during generation. The browser's built-in `EventSource` client only sends GET requests, so chat apps that POST a prompt usually read the SSE stream with `fetch` instead. The gateway must pass chunks through without buffering. Output guardrails have to work on partial text: check chunks as they arrive and stop the stream on a violation, or hold back the parts that need checking, such as citations. Send a final event with usage and the finish reason, handle client disconnects by cancelling the upstream request so you stop paying for tokens nobody reads, and send keep-alives through proxies with idle timeouts.
 
 </details>
 
@@ -494,6 +494,7 @@ class CircuitBreaker:
     def __init__(self, threshold: int = 5, cooldown_s: float = 10.0):
         self.threshold, self.cooldown = threshold, cooldown_s
         self.failures, self.opened_at, self.state = 0, 0.0, "closed"
+        self.trial_in_flight = False
         self.events: list[tuple[float, str]] = []
 
     def _set(self, state: str, now: float) -> None:
@@ -504,9 +505,14 @@ class CircuitBreaker:
     def allow(self, now: float) -> bool:
         if self.state == "open" and now - self.opened_at >= self.cooldown:
             self._set("half_open", now)
+        if self.state == "half_open":
+            if self.trial_in_flight:
+                return False                      # only one trial call at a time
+            self.trial_in_flight = True
         return self.state != "open"
 
     def record(self, ok: bool, now: float) -> None:
+        self.trial_in_flight = False
         if ok:
             self.failures = 0
             self._set("closed", now)
@@ -556,12 +562,12 @@ class Gateway:
             return self._count("served from cache")
         elapsed = 0.0
         for i, name in enumerate(self.chains[route]):
+            if elapsed > self.deadline_s:                         # checked before taking a breaker's trial slot
+                return self._count("failed: deadline exceeded")
             if not self.breakers[name].allow(now + elapsed):
                 self.stats["skipped provider: breaker open"] += 1
                 continue
             for attempt in range(self.max_retries + 1):
-                if elapsed > self.deadline_s:
-                    return self._count("failed: deadline exceeded")
                 try:
                     text, lat, tin, tout = self.providers[name].call(prompt, now + elapsed)
                 except ProviderError as e:
@@ -572,6 +578,8 @@ class Gateway:
                         break                                         # give up on this provider
                     self.stats["retries"] += 1
                     elapsed += backoff_s(attempt, self.rng, e.retry_after)
+                    if elapsed > self.deadline_s:
+                        break                                         # out of time: the next loop step reports it
                     continue
                 elapsed += lat
                 self.breakers[name].record(True, now + elapsed)
@@ -581,6 +589,8 @@ class Gateway:
                 self.served_by[name] += 1
                 self.latency.append((now, elapsed))
                 return self._count("served by fallback provider" if i else "served by first-choice provider")
+        if elapsed > self.deadline_s:
+            return self._count("failed: deadline exceeded")
         return self._count("failed: no provider available")
 
     def _count(self, outcome: str) -> str:
@@ -622,6 +632,7 @@ def test_circuit_breaker_opens_half_opens_and_closes():
         cb.record(False, t)
     assert cb.state == "open" and not cb.allow(5)
     assert cb.allow(13) and cb.state == "half_open"          # cooldown over: one trial call
+    assert not cb.allow(13.1)                                # a second caller waits for the trial
     cb.record(False, 13.5)
     assert cb.state == "open"                                # trial failed: open again
     assert cb.allow(24)
@@ -788,4 +799,4 @@ Done when: killing the primary provider mid-test causes no failed requests, a te
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 5. Seven design patterns](05-design-patterns.md) · Next: 7. AI security (in progress)
+[← Back to contents](README.md) · Previous: [← 5. Seven design patterns](05-design-patterns.md) · Next: [7. AI security →](07-ai-security.md)

@@ -14,7 +14,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | Done: 27 concepts, 25 Q&A, 4 code samples |
 | 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | Done: 24 concepts, 24 Q&A, 5 code samples |
 | 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | Done: 25 concepts, 25 Q&A, 6 code samples |
-| 7 | AI security | Prompt injection, indirect injection, jailbreaks | Planned |
+| 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | Done: 25 concepts, 25 Q&A, 4 code samples |
 | 8 | Deployment and inference | API vs self-hosting, vLLM, continuous batching | Planned |
 | 9 | Fine-tuning and adaptation | Fine-tune vs RAG vs prompt, LoRA, DPO | Planned |
 | 10 | Backend for AI engineers | HTTP and REST, API design, auth | Planned |
@@ -38,6 +38,9 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 ### Topic 6: AI system design
 [6.1 Interview steps](06-ai-system-design.md#61-how-to-run-a-design-interview) · [6.2 Reference architecture](06-ai-system-design.md#62-reference-architecture) · [6.3 Key concepts](06-ai-system-design.md#63-key-concepts) · [6.4 Formulas](06-ai-system-design.md#64-back-of-envelope-formulas) · [6.5 Reliability](06-ai-system-design.md#65-reliability-errors-retries-fallbacks) · [6.6 Latency and cost levers](06-ai-system-design.md#66-latency-and-cost-levers) · [6.7 Worked designs](06-ai-system-design.md#67-three-worked-designs) · [6.8 Read and watch](06-ai-system-design.md#68-read-and-watch) · [6.9 Interview Q&A](06-ai-system-design.md#69-interview-qa) · [6.10 Code](06-ai-system-design.md#610-code) · [6.11 Build project](06-ai-system-design.md#611-build-project)
 
+### Topic 7: AI security
+[7.1 Threat model](07-ai-security.md#71-threat-model) · [7.2 OWASP Top 10](07-ai-security.md#72-owasp-top-10-for-llm-applications) · [7.3 Key concepts](07-ai-security.md#73-key-concepts) · [7.4 Prompt injection](07-ai-security.md#74-prompt-injection) · [7.5 Jailbreaks](07-ai-security.md#75-jailbreaks-and-content-moderation) · [7.6 Protecting data](07-ai-security.md#76-protecting-data) · [7.7 Agents and MCP](07-ai-security.md#77-securing-agents-and-mcp) · [7.8 Poisoning](07-ai-security.md#78-poisoning-and-supply-chain) · [7.9 Red teaming](07-ai-security.md#79-red-teaming-monitoring-and-audit) · [7.10 Read and watch](07-ai-security.md#710-read-and-watch) · [7.11 Interview Q&A](07-ai-security.md#711-interview-qa) · [7.12 Code](07-ai-security.md#712-code) · [7.13 Build project](07-ai-security.md#713-build-project)
+
 ## How to use this guide
 
 1. Work through the topics in order; each builds on the one before.
@@ -53,6 +56,8 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cd code/02_rag && python hybrid_eval.py
 cd ../04_evals && pytest -q          # regression gate on the topic 2 retriever
+cd ../06_system_design && pytest -q # gateway tests
+cd ../07_security && pytest -q      # security regression tests
 ```
 
 Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked.
@@ -68,12 +73,14 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 04-evals.md
 ├── 05-design-patterns.md
 ├── 06-ai-system-design.md
+├── 07-ai-security.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
 │   ├── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
 │   ├── 03_agents/                     agent loop with guards, MCP server + client, memory, LangGraph approval
 │   ├── 04_evals/                      eval statistics, LLM judge + calibration, pytest regression gate, agent eval
 │   ├── 05_patterns/                   semantic cache, guardrails, OpenTelemetry tracing, feedback loop
-│   └── 06_system_design/              capacity and cost calculator, LLM gateway + tests, router evaluation
+│   ├── 06_system_design/              capacity and cost calculator, LLM gateway + tests, router evaluation
+│   └── 07_security/                   prompt-injection lab, RAG access control, security tests
 └── requirements.txt
 ```

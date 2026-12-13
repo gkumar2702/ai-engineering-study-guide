@@ -40,6 +40,7 @@ class CircuitBreaker:
     def __init__(self, threshold: int = 5, cooldown_s: float = 10.0):
         self.threshold, self.cooldown = threshold, cooldown_s
         self.failures, self.opened_at, self.state = 0, 0.0, "closed"
+        self.trial_in_flight = False
         self.events: list[tuple[float, str]] = []
 
     def _set(self, state: str, now: float) -> None:
@@ -50,9 +51,14 @@ class CircuitBreaker:
     def allow(self, now: float) -> bool:
         if self.state == "open" and now - self.opened_at >= self.cooldown:
             self._set("half_open", now)
+        if self.state == "half_open":
+            if self.trial_in_flight:
+                return False                      # only one trial call at a time
+            self.trial_in_flight = True
         return self.state != "open"
 
     def record(self, ok: bool, now: float) -> None:
+        self.trial_in_flight = False
         if ok:
             self.failures = 0
             self._set("closed", now)
@@ -124,12 +130,12 @@ class Gateway:
             return self._count("served from cache")
         elapsed = 0.0
         for i, name in enumerate(self.chains[route]):
+            if elapsed > self.deadline_s:                         # checked before taking a breaker's trial slot
+                return self._count("failed: deadline exceeded")
             if not self.breakers[name].allow(now + elapsed):
                 self.stats["skipped provider: breaker open"] += 1
                 continue
             for attempt in range(self.max_retries + 1):
-                if elapsed > self.deadline_s:
-                    return self._count("failed: deadline exceeded")
                 try:
                     text, lat, tin, tout = self.providers[name].call(prompt, now + elapsed)
                 except ProviderError as e:
@@ -140,6 +146,8 @@ class Gateway:
                         break                                         # give up on this provider
                     self.stats["retries"] += 1
                     elapsed += backoff_s(attempt, self.rng, e.retry_after)
+                    if elapsed > self.deadline_s:
+                        break                                         # out of time: the next loop step reports it
                     continue
                 elapsed += lat
                 self.breakers[name].record(True, now + elapsed)
@@ -149,6 +157,8 @@ class Gateway:
                 self.served_by[name] += 1
                 self.latency.append((now, elapsed))
                 return self._count("served by fallback provider" if i else "served by first-choice provider")
+        if elapsed > self.deadline_s:
+            return self._count("failed: deadline exceeded")
         return self._count("failed: no provider available")
 
     def _count(self, outcome: str) -> str:

@@ -19,6 +19,7 @@ def test_circuit_breaker_opens_half_opens_and_closes():
         cb.record(False, t)
     assert cb.state == "open" and not cb.allow(5)
     assert cb.allow(13) and cb.state == "half_open"          # cooldown over: one trial call
+    assert not cb.allow(13.1)                                # a second caller waits for the trial
     cb.record(False, 13.5)
     assert cb.state == "open"                                # trial failed: open again
     assert cb.allow(24)
