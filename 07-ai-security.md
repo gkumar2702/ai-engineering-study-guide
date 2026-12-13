@@ -201,7 +201,7 @@ Defences: use servers you trust or run yourself; pin versions and review tool de
 
 ## 7.9 Red teaming, monitoring and audit
 
-**Red teaming** means attacking your own system before release and on a schedule after it. Steps: list the harms that matter for this product; write attacks for each entry point (direct, indirect via each content source, tool descriptions); include automated generation of variants; run them against the full system, not just the model; record which succeeded; fix; and add every successful attack to a regression suite that runs in CI, as in [7.12.3](#7123-security-regression-tests). Tools: [garak](https://github.com/NVIDIA/garak) (probes for many vulnerability types), [PyRIT](https://github.com/microsoft/PyRIT) (Microsoft's framework for automated red teaming), [promptfoo red teaming](https://www.promptfoo.dev/docs/red-team/), [MITRE ATLAS](https://atlas.mitre.org/) for attack techniques, and [NIST AI 100-2](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) for terminology. [Gandalf](https://gandalf.lakera.ai/) is a game for practicing injections.
+**Red teaming** means attacking your own system before release and on a schedule after it. Steps: list the harms that matter for this product; write attacks for each entry point (direct, indirect via each content source, tool descriptions); include automated generation of variants; run them against the full system, not just the model; record which succeeded; fix; and add every successful attack to a regression suite that runs in CI, as in [7.12.3](#7123-security-regression-tests). Tools: [garak](https://github.com/NVIDIA/garak) (probes for many vulnerability types), [PyRIT](https://github.com/microsoft/PyRIT) (Microsoft's framework for automated red teaming), [promptfoo red teaming](https://www.promptfoo.dev/docs/red-team/), [MITRE ATLAS](https://atlas.mitre.org/) for attack techniques, and [NIST AI 100-2](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) for terminology. [Gandalf: Agent Breaker](https://gandalf.lakera.ai/agent-breaker) is a game for practicing attacks on AI agents; it replaced Lakera's original Gandalf password game.
 
 **Monitoring:** alert on spikes in guardrail blocks, refusals, tool calls denied by policy, approvals rejected, unusual destinations in tool arguments, and cost per user. Sample flagged conversations for review.
 
@@ -229,7 +229,7 @@ Defences: use servers you trust or run yourself; pin versions and review tool de
 | [Embrace The Red](https://embracethered.com/blog/) | Johann Rehberger's write-ups of real exfiltration bugs in AI products, including ASCII smuggling |
 | [garak](https://github.com/NVIDIA/garak), [PyRIT](https://github.com/microsoft/PyRIT), [promptfoo](https://www.promptfoo.dev/docs/red-team/), [MITRE ATLAS](https://atlas.mitre.org/), [NIST AI 100-2](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) | Red-teaming tools and attack taxonomies |
 | [Microsoft Presidio](https://microsoft.github.io/presidio/), [Llama Guard](https://arxiv.org/abs/2312.06674) | PII detection; an open safety classifier |
-| [Gandalf](https://gandalf.lakera.ai/) | Practice prompt injection in a game |
+| [Gandalf: Agent Breaker](https://gandalf.lakera.ai/agent-breaker) | Practice prompt injection against mock AI agent applications in a game |
 
 Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
 
@@ -267,7 +267,7 @@ Answer each question out loud before reading the answer, then compare it with [7
 | [AI Engineer Interview Questions: safety, security and responsible AI](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/09-safety-security-and-responsible-ai) | A crash course followed by 58 questions | In the repository |
 | [AI Engineering Interview Questions (Amit Shekhar): AI safety, ethics and responsible AI](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-safety-ethics-and-responsible-ai) | 46 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (11 of 46) |
 | [LLMInterviewQuestions: prompt hacking](https://github.com/llmgenai/LLMInterviewQuestions#prompt-hacking) | Question list collected from interviews | Questions only; the answers are in a paid course |
-| [Gandalf](https://gandalf.lakera.ai/) | Not questions but practice: get the model to reveal a password as the defences get stronger at each level | Not applicable |
+| [Gandalf: Agent Breaker](https://gandalf.lakera.ai/agent-breaker) | Not questions but practice: attack mock AI agent applications in realistic scenarios, level by level. It replaced Lakera's original Gandalf password game. | Not applicable |
 
 ## 7.11 Interview Q&A
 

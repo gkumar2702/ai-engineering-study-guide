@@ -119,10 +119,10 @@ Worked example, Llama 3 8B in fp16: 2 × 32 × 8 × 128 × 2 = 131,072 bytes (12
 | [Chain-of-Thought Prompting](https://arxiv.org/abs/2201.11903) (Wei et al., 2022) | The paper that showed step-by-step reasoning improves multi-step tasks |
 | [InstructGPT](https://arxiv.org/abs/2203.02155) (Ouyang et al., 2022) | The SFT, reward model and PPO pipeline behind RLHF |
 | [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (2024) | A sparse MoE model: 8 experts, 2 active per token |
-| [Anthropic: Prompt engineering overview](https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview) | Practical prompting techniques from a model provider |
+| [Anthropic: Prompt engineering overview](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview) | Practical prompting techniques from a model provider |
 | [Claude docs: Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) | Constrained decoding with JSON schemas, used in [1.6.5](#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk) |
 | [Claude docs: Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting) | Counting tokens before sending a request |
-| [Claude docs: Prompt caching](https://docs.claude.com/en/docs/build-with-claude/prompt-caching) and [Pricing](https://platform.claude.com/docs/en/about-claude/pricing) | How prefix caching works and what cache reads and writes cost |
+| [Claude docs: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) and [Pricing](https://platform.claude.com/docs/en/about-claude/pricing) | How prefix caching works and what cache reads and writes cost |
 
 Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
 
@@ -330,7 +330,7 @@ Cost per day = requests × (input tokens × input price + output tokens × outpu
 <details>
 <summary><b>Q21. What is prompt caching, and how does it differ from semantic caching?</b></summary>
 
-Prompt caching (also called prefix caching) keeps the KV cache computed for a prompt prefix, such as the system prompt, tool definitions or a long document, so a later request that starts with the identical prefix skips that part of prefill. It cuts time to first token and cost: on Claude, writing to the 5-minute cache costs 1.25 times the base input price and a cache read costs 0.1 times on most models, so it pays off after one read ([pricing](https://platform.claude.com/docs/en/about-claude/pricing), [prompt caching docs](https://docs.claude.com/en/docs/build-with-claude/prompt-caching)). It needs an exact prefix match, so put static content first and the user's question last.
+Prompt caching (also called prefix caching) keeps the KV cache computed for a prompt prefix, such as the system prompt, tool definitions or a long document, so a later request that starts with the identical prefix skips that part of prefill. It cuts time to first token and cost: on Claude, writing to the 5-minute cache costs 1.25 times the base input price and a cache read costs 0.1 times on most models, so it pays off after one read ([pricing](https://platform.claude.com/docs/en/about-claude/pricing), [prompt caching docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)). It needs an exact prefix match, so put static content first and the user's question last.
 
 Semantic caching is an application-level cache: embed the incoming question, find a stored question whose cosine similarity is above a threshold, and return its stored answer without calling the model. It saves the whole call but can return a wrong answer for questions that look alike and mean different things ("cancel my order" vs "cancel my subscription"), so the threshold needs tuning and evals. Topic 6 builds one.
 

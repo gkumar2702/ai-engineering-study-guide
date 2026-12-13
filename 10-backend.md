@@ -129,7 +129,7 @@ RFC 9110 defines GET, HEAD, OPTIONS, TRACE, PUT and DELETE as idempotent. Idempo
 
 **Indexes.** A B-tree index keeps a column (or several) sorted so the database can seek instead of scanning every row. A composite index on `(user_id, created_at)` serves `WHERE user_id = ? ORDER BY created_at DESC LIMIT 20` with a seek and no sort. It can't serve a filter on `created_at` alone, because the index is sorted by `user_id` first (the leftmost-prefix rule). In [10.13.3](#10133-indexes-pagination-and-transactions) on 200,000 rows: no index 3.26 ms (full scan and sort), index on `user_id` 0.033 ms (seek, then sort), index on `(user_id, created_at)` 0.009 ms (seek, no sort). Indexes cost disk and slow writes, so add them for queries you run, and check with `EXPLAIN ANALYZE`.
 
-Other index types in Postgres: GIN for full-text search, JSONB and arrays; BRIN for very large tables ordered by time; partial indexes (`WHERE status = 'queued'`); covering indexes (`INCLUDE`) so the query never reads the table. pgvector adds HNSW and IVFFlat indexes for embeddings ([topic 2](02-rag.md)).
+Other index types in Postgres: GIN for full-text search, JSONB and arrays; BRIN for very large tables ordered by time; partial indexes (`WHERE status = 'queued'`); covering indexes (`INCLUDE`) so the query never reads the table. pgvector adds HNSW and IVFFlat indexes for embeddings ([topic 2](02-rag-and-retrieval-metrics.md)).
 
 **N+1 queries.** Loading 200 notes and then each author separately is 201 queries. In-process it took 0.18 ms; with a 0.5 ms network round trip per query it becomes about 101 ms, against 0.6 ms for one JOIN. ORMs produce this by default when you access a relation in a loop; fix it with a JOIN or eager loading (`selectinload` in SQLAlchemy).
 
@@ -249,7 +249,7 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [fastapi/full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) | A complete FastAPI project with SQLModel, Postgres, JWT login, tests, Docker Compose and CI, to compare with [10.13.1](#10131-notes-api) |
 | [Hello Interview: System design in a hurry](https://www.hellointerview.com/learn/system-design/in-a-hurry/introduction) | A free introduction to the general system design round: core concepts, key technologies and common patterns |
 | [Docker: Get started](https://docs.docker.com/get-started/) | The official tutorial |
-| [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) | The ten most common API vulnerabilities, such as broken object-level authorization, which the notes API's ownership checks prevent |
+| [OWASP API Security Top 10 (2023)](https://api-security.owasp.org/editions/2023/en/0x11-t10/) | The ten most common API vulnerabilities, such as broken object-level authorization, which the notes API's ownership checks prevent |
 | [roadmap.sh: Backend developer roadmap](https://roadmap.sh/backend) | A checklist of backend topics with free links for each |
 
 ### Practice questions online
@@ -327,7 +327,7 @@ With a slow, salted, memory-hard hash: Argon2id, or scrypt (OWASP minimum N=2^17
 <details>
 <summary><b>Q10. How do you authenticate an LLM agent that calls your API on a user's behalf?</b></summary>
 
-Give the agent a token for that user with only the scopes the task needs, not a service account with full access, and short expiry. OAuth with scopes is the standard way, and MCP servers use OAuth 2.1 for remote authorization ([topic 3](03-agents-memory-mcp.md)). The API still enforces object-level authorization on every call, so a prompt-injected agent can't reach other users' data ([topic 7](07-ai-security.md)). Destructive actions require a separate confirmation from the user. Log the agent's calls with the user id and a marker that an agent made them.
+Give the agent a token for that user with only the scopes the task needs, not a service account with full access, and short expiry. OAuth with scopes is the standard way, and MCP servers use OAuth 2.1 for remote authorization ([topic 3](03-ai-agents-memory-and-mcp.md)). The API still enforces object-level authorization on every call, so a prompt-injected agent can't reach other users' data ([topic 7](07-ai-security.md)). Destructive actions require a separate confirmation from the user. Log the agent's calls with the user id and a marker that an agent made them.
 </details>
 
 ### Data

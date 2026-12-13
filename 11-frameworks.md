@@ -182,12 +182,12 @@ Pin versions: these libraries release often (LangGraph, LangChain, CrewAI, Pydan
 | [LlamaIndex docs](https://developers.llamaindex.ai/python/framework/) and [Workflows](https://developers.llamaindex.ai/python/framework/understanding/workflows/) | Loading, indexing, querying, event-driven workflows |
 | [Haystack docs](https://docs.haystack.deepset.ai/docs/intro) | Component pipelines for search and RAG |
 | [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) ([guardrails](https://openai.github.io/openai-agents-python/guardrails/), [handoffs](https://openai.github.io/openai-agents-python/handoffs/)) | Agents, handoffs, guardrails, sessions, tracing |
-| [Claude Agent SDK](https://docs.claude.com/en/docs/agent-sdk/overview) | The Claude Code agent loop, tools and context management as a library |
-| [Google ADK](https://google.github.io/adk-docs/), [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/overview/), [CrewAI](https://docs.crewai.com/en/introduction), [Pydantic AI](https://ai.pydantic.dev/), [smolagents](https://huggingface.co/docs/smolagents/index) | The other agent frameworks in 11.6 |
+| [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) | The Claude Code agent loop, tools and context management as a library |
+| [Google ADK](https://adk.dev/), [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/overview/), [CrewAI](https://docs.crewai.com/en/introduction), [Pydantic AI](https://pydantic.dev/docs/ai/overview/), [smolagents](https://huggingface.co/docs/smolagents/index) | The other agent frameworks in 11.6 |
 | [DSPy](https://dspy.ai/) and the [DSPy paper](https://arxiv.org/abs/2310.03714) | Signatures, modules, optimizers |
 | [Instructor](https://python.useinstructor.com/), [LiteLLM](https://docs.litellm.ai/) | Structured output with Pydantic; one API for many providers |
 | [Ollama](https://ollama.com/), [vLLM](https://docs.vllm.ai/) | Local and production model serving |
-| [LangSmith](https://docs.smith.langchain.com/), [Langfuse](https://langfuse.com/docs), [Arize Phoenix](https://arize.com/docs/phoenix) | Tracing and evaluation platforms |
+| [LangSmith](https://docs.langchain.com/langsmith/observability), [Langfuse](https://langfuse.com/docs), [Arize Phoenix](https://arize.com/docs/phoenix) | Tracing and evaluation platforms |
 | [MCP specification](https://modelcontextprotocol.io/), [A2A protocol](https://github.com/a2aproject/A2A) | Framework-neutral tool and agent protocols |
 | [sentence-transformers: all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | The embedding model in 11.13.1 and its 256-token input limit |
 

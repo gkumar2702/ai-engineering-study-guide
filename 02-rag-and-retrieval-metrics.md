@@ -161,7 +161,7 @@ A practice question from the topic list: match each metric to its definition, th
 | [Pinecone: HNSW explained](https://www.pinecone.io/learn/series/faiss/hnsw/) | A readable walk-through of HNSW layers and parameters, with FAISS code |
 | [FAISS wiki](https://github.com/facebookresearch/faiss/wiki) | Index types (Flat, IVF, PQ, HNSW) and how to pick one |
 | [Okapi BM25 (Wikipedia)](https://en.wikipedia.org/wiki/Okapi_BM25) and [The Probabilistic Relevance Framework: BM25 and Beyond](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf) (Robertson and Zaragoza) | The BM25 formula, then its derivation |
-| [Reciprocal Rank Fusion](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) (Cormack et al., 2009) | The two-page paper behind RRF and k = 60 |
+| [Reciprocal Rank Fusion](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf) (Cormack et al., 2009) | The two-page paper behind RRF and k = 60 |
 | [Sentence-Transformers: cross-encoders](https://www.sbert.net/examples/cross_encoder/applications/README.html) | Bi-encoder vs cross-encoder and retrieve-then-rerank |
 | [MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard) | Compare embedding models on retrieval tasks |
 | [HyDE](https://arxiv.org/abs/2212.10496) (Gao et al., 2022) | Searching with a hypothetical answer |
@@ -169,7 +169,7 @@ A practice question from the topic list: match each metric to its definition, th
 | [GraphRAG](https://arxiv.org/abs/2404.16130) (Microsoft, 2024) | Entity graphs and community summaries for corpus-wide questions |
 | [RAPTOR](https://arxiv.org/abs/2401.18059) | A tree of recursive summaries for retrieval at several levels of detail |
 | [Self-RAG](https://arxiv.org/abs/2310.11511) | A model that decides when to retrieve and critiques its own output |
-| [LangChain: Parent document retriever](https://python.langchain.com/docs/how_to/parent_document_retriever/) | Small-to-big retrieval in code |
+| [LangChain: ParentDocumentRetriever](https://reference.langchain.com/python/langchain-classic/retrievers/parent_document_retriever/ParentDocumentRetriever) | Small-to-big retrieval: search small chunks, return their parent documents. In LangChain 1.x it lives in the `langchain-classic` package. |
 | [pgvector README](https://github.com/pgvector/pgvector#hnsw) | HNSW and IVFFlat in Postgres, filtering and iterative scans |
 | [Docling](https://github.com/docling-project/docling) | Open-source parsing of PDFs, tables and layouts |
 | [RAGAS paper](https://arxiv.org/abs/2309.15217) and [RAGAS metrics](https://docs.ragas.io/en/stable/concepts/metrics/) | Faithfulness, answer relevance, context precision and recall |

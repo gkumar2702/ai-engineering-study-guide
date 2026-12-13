@@ -201,7 +201,7 @@ For hosted APIs, pin dated model versions where offered, and treat a provider's 
 
 | Source | What you get from it |
 | --- | --- |
-| [vLLM paper: PagedAttention](https://arxiv.org/abs/2309.06180) and [vLLM blog post](https://blog.vllm.ai/2023/06/20/vllm.html) | Why KV cache memory limits batching and how paging fixes it |
+| [vLLM paper: PagedAttention](https://arxiv.org/abs/2309.06180) and [vLLM blog post](https://vllm.ai/blog/2023-06-20-vllm) | Why KV cache memory limits batching and how paging fixes it |
 | [Orca (OSDI 2022)](https://www.usenix.org/conference/osdi22/presentation/yu) and [Anyscale: Continuous batching](https://www.anyscale.com/blog/continuous-batching-llm-inference) | Iteration-level scheduling; static vs continuous batching explained with diagrams |
 | [NVIDIA: Mastering LLM techniques: inference optimization](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/) | KV cache, batching, parallelism and quantization in one article |
 | [Databricks: LLM inference performance engineering](https://www.databricks.com/blog/llm-inference-performance-engineering-best-practices) | Memory bandwidth, TTFT, time per output token, hardware comparisons |

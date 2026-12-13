@@ -181,7 +181,7 @@ RAG answer metrics as defined in [Ragas](https://docs.ragas.io/en/stable/concept
 | [Chatbot Arena paper](https://arxiv.org/abs/2403.04132) | Pairwise human votes turned into model rankings with a Bradley-Terry model |
 | [Red Teaming Language Models with Language Models](https://arxiv.org/abs/2202.03286) | Using one LLM to generate test cases that make another fail |
 | [Claude docs: Define success criteria](https://platform.claude.com/docs/en/test-and-evaluate/define-success) and [Create strong empirical evaluations](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests) | Measurable criteria; code, human and LLM grading with examples |
-| Tools: [promptfoo](https://www.promptfoo.dev/docs/intro/), [Inspect](https://inspect.aisi.org.uk/), [DeepEval](https://deepeval.com/docs/getting-started), [LangSmith evaluation](https://docs.smith.langchain.com/evaluation), [OpenAI Evals](https://github.com/openai/evals) | Eval frameworks: config-driven tests, agent evals, pytest-style LLM tests, tracing with datasets |
+| Tools: [promptfoo](https://www.promptfoo.dev/docs/intro/), [Inspect](https://inspect.aisi.org.uk/), [DeepEval](https://deepeval.com/docs/getting-started), [LangSmith evaluation](https://docs.langchain.com/langsmith/evaluation-concepts), [OpenAI Evals](https://github.com/openai/evals) | Eval frameworks: config-driven tests, agent evals, pytest-style LLM tests, tracing with datasets |
 | [pytest: parametrizing tests](https://docs.pytest.org/en/stable/how-to/parametrize.html) | One test per eval case, used in [4.8.3](#483-a-regression-gate-in-pytest) |
 
 Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.

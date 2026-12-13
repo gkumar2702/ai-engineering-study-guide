@@ -1,24 +1,28 @@
 # AI Engineering Study Guide
 
-Study notes for AI engineer, applied scientist and senior data scientist interviews. Each topic has the key concepts, primary sources to read, interview questions with model answers (click a question to show its answer), and runnable Python code with its output.
+Study notes for AI engineer, applied scientist and senior data scientist interviews. Each topic has the key concepts, primary sources to read, free videos, courses and repositories, online practice questions, interview questions with model answers (click a question to show its answer), runnable Python code with its output, and a build project.
 
-The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md)).
+**Start with the [study guide](STUDY_GUIDE.md).** It has 12-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, how the build projects connect, and how to revise and run mock interviews.
+
+In total: 11 topics, 271 key concepts, 265 interview questions with answers, 61 code samples with 85 tests, 96 free videos (about 70 hours) and 11 build projects.
+
+The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
 ## Contents
 
-| # | Topic | Start with | Status |
-| --- | --- | --- | --- |
-| 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | Done: 24 concepts, 21 Q&A, 5 code samples |
-| 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | Done: 22 concepts, 22 Q&A, 7 code samples |
-| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct | Done: 23 concepts, 23 Q&A, 4 code samples |
-| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | Done: 27 concepts, 25 Q&A, 4 code samples |
-| 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | Done: 24 concepts, 24 Q&A, 5 code samples |
-| 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | Done: 25 concepts, 25 Q&A, 6 code samples |
-| 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | Done: 25 concepts, 25 Q&A, 4 code samples |
-| 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | Done: 26 concepts, 25 Q&A, 8 code samples |
-| 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO | Done: 25 concepts, 25 Q&A, 6 code samples |
-| 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | Done: 25 concepts, 25 Q&A, 6 code samples |
-| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | Done: 25 concepts, 25 Q&A, 6 code samples |
+| # | Topic | Start with | Contents | Videos |
+| --- | --- | --- | --- | --- |
+| 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 24 concepts, 21 Q&A, 5 code samples | 12 (16.5 h) |
+| 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 22 Q&A, 7 code samples | 8 (10.4 h) |
+| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct | 23 concepts, 23 Q&A, 4 code samples | 8 (3.2 h) |
+| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 27 concepts, 25 Q&A, 4 code samples | 8 (5.1 h) |
+| 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 24 concepts, 24 Q&A, 5 code samples | 7 (2.3 h) |
+| 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 25 Q&A, 6 code samples | 10 (6.3 h) |
+| 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 25 concepts, 25 Q&A, 4 code samples | 7 (3.9 h) |
+| 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | 26 concepts, 25 Q&A, 8 code samples | 6 (1.8 h) |
+| 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO | 25 concepts, 25 Q&A, 6 code samples | 10 (5.4 h) |
+| 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 25 Q&A, 6 code samples | 12 (4.3 h) |
+| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 25 Q&A, 6 code samples | 8 (11.4 h) |
 
 ### Topic 1: LLM basics
 [1.1 Request flow](01-llm-basics.md#11-how-one-request-flows-through-the-model) · [1.2 Key concepts](01-llm-basics.md#12-key-concepts) · [1.3 Formulas](01-llm-basics.md#13-core-formulas) · [1.4 Read and watch](01-llm-basics.md#14-read-and-watch) · [1.5 Interview Q&A](01-llm-basics.md#15-interview-qa) · [1.6 Code](01-llm-basics.md#16-code) · [1.7 Build project](01-llm-basics.md#17-build-project)
@@ -55,11 +59,16 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 
 ## How to use this guide
 
-1. Work through the topics in order; each builds on the one before.
-2. Read the key concepts table, then at least the first two sources in "Read and watch".
-3. Answer each interview question out loud before opening it.
-4. Run the code, change one parameter, and predict the output before you run it again.
-5. Finish each topic with its build project.
+The [study guide](STUDY_GUIDE.md) has the full plan. The short version, for each topic:
+
+1. Watch the video marked "Watch this first", then read the overview and the Key concepts table.
+2. Work through the formulas (where the topic has them) and the core videos listed in the study guide.
+3. Run the code, change one parameter, and predict the output before you run it again.
+4. Answer each interview question out loud before opening it, and mark the ones you missed.
+5. Do 10–15 questions from the topic's "Practice questions online" table.
+6. Finish with the build project.
+
+Every topic's "Read and watch" section has three parts after the papers and docs: **Videos** (with length and year), **Courses, repositories and interactive tools** (all free; where a certificate costs money, the entry says so) and **Practice questions online** (with where the answers are, and whether they are behind a paywall). All links were checked on 13 Dec 2026.
 
 ## Running the code
 
@@ -77,13 +86,14 @@ pip install -r ../11_frameworks/requirements.txt   # pinned framework versions (
 cd ../11_frameworks && pytest -q   # LangGraph crash/resume, Agents SDK, chunking vs embedder, DSPy
 ```
 
-Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked.
+Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests passed. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
 
 ## Repository layout
 
 ```text
 .
 ├── README.md                          this file
+├── STUDY_GUIDE.md                     study plans, topic order, videos, projects, revision
 ├── 01-llm-basics.md
 ├── 02-rag-and-retrieval-metrics.md
 ├── 03-ai-agents-memory-and-mcp.md
