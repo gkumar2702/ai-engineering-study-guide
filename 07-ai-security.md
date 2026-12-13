@@ -16,6 +16,9 @@ LLM applications add attack surfaces that ordinary web applications don't have. 
 - [7.8 Poisoning and supply chain](#78-poisoning-and-supply-chain)
 - [7.9 Red teaming, monitoring and audit](#79-red-teaming-monitoring-and-audit)
 - [7.10 Read and watch](#710-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [7.11 Interview Q&A](#711-interview-qa)
   - [Prompt injection](#prompt-injection) (Q1–Q7)
   - [Jailbreaks and moderation](#jailbreaks-and-moderation) (Q8–Q10)
@@ -198,7 +201,7 @@ Defences: use servers you trust or run yourself; pin versions and review tool de
 
 ## 7.9 Red teaming, monitoring and audit
 
-**Red teaming** means attacking your own system before release and on a schedule after it. Steps: list the harms that matter for this product; write attacks for each entry point (direct, indirect via each content source, tool descriptions); include automated generation of variants; run them against the full system, not just the model; record which succeeded; fix; and add every successful attack to a regression suite that runs in CI, as in [7.12.3](#7123-security-regression-tests). Tools: [garak](https://github.com/NVIDIA/garak) (probes for many vulnerability types), [PyRIT](https://github.com/Azure/PyRIT) (Microsoft's framework for automated red teaming), [promptfoo red teaming](https://www.promptfoo.dev/docs/red-team/), [MITRE ATLAS](https://atlas.mitre.org/) for attack techniques, and [NIST AI 100-2](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) for terminology. [Gandalf](https://gandalf.lakera.ai/) is a game for practicing injections.
+**Red teaming** means attacking your own system before release and on a schedule after it. Steps: list the harms that matter for this product; write attacks for each entry point (direct, indirect via each content source, tool descriptions); include automated generation of variants; run them against the full system, not just the model; record which succeeded; fix; and add every successful attack to a regression suite that runs in CI, as in [7.12.3](#7123-security-regression-tests). Tools: [garak](https://github.com/NVIDIA/garak) (probes for many vulnerability types), [PyRIT](https://github.com/microsoft/PyRIT) (Microsoft's framework for automated red teaming), [promptfoo red teaming](https://www.promptfoo.dev/docs/red-team/), [MITRE ATLAS](https://atlas.mitre.org/) for attack techniques, and [NIST AI 100-2](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) for terminology. [Gandalf](https://gandalf.lakera.ai/) is a game for practicing injections.
 
 **Monitoring:** alert on spikes in guardrail blocks, refusals, tool calls denied by policy, approvals rejected, unusual destinations in tool arguments, and cost per user. Sample flagged conversations for review.
 
@@ -224,9 +227,47 @@ Defences: use servers you trust or run yourself; pin versions and review tool de
 | [MCP security best practices](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices) and [Invariant Labs: Tool poisoning](https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks) | MCP-specific attacks and required mitigations |
 | [Poisoning needs a near-constant number of samples](https://arxiv.org/abs/2510.07192) ([Anthropic summary](https://www.anthropic.com/research/small-samples-poison)), [Poisoning web-scale datasets](https://arxiv.org/abs/2302.10149), [Sleeper Agents](https://arxiv.org/abs/2401.05566) | Data poisoning and backdoors |
 | [Embrace The Red](https://embracethered.com/blog/) | Johann Rehberger's write-ups of real exfiltration bugs in AI products, including ASCII smuggling |
-| [garak](https://github.com/NVIDIA/garak), [PyRIT](https://github.com/Azure/PyRIT), [promptfoo](https://www.promptfoo.dev/docs/red-team/), [MITRE ATLAS](https://atlas.mitre.org/), [NIST AI 100-2](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) | Red-teaming tools and attack taxonomies |
+| [garak](https://github.com/NVIDIA/garak), [PyRIT](https://github.com/microsoft/PyRIT), [promptfoo](https://www.promptfoo.dev/docs/red-team/), [MITRE ATLAS](https://atlas.mitre.org/), [NIST AI 100-2](https://csrc.nist.gov/pubs/ai/100/2/e2025/final) | Red-teaming tools and attack taxonomies |
 | [Microsoft Presidio](https://microsoft.github.io/presidio/), [Llama Guard](https://arxiv.org/abs/2312.06674) | PII detection; an open safety classifier |
 | [Gandalf](https://gandalf.lakera.ai/) | Practice prompt injection in a game |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [IBM Technology: What is a prompt injection attack?](https://www.youtube.com/watch?v=jrHRe9lSqqA) (2024) | 11 min | What prompt injection is, why it is hard to prevent, and the main defences. Watch this first. |
+| [Simon Willison: Prompt injection, explained](https://www.youtube.com/watch?v=FgxwCaL6UTA) (2023) | 12 min | The attack from the person who named it, and why he expects many proposed fixes to fail ([7.4](#74-prompt-injection)) |
+| [LiveOverflow: Attacking LLMs, prompt injection](https://www.youtube.com/watch?v=Sv5OLj2nVAQ) (2023) | 13 min | A security researcher's first look at prompt injection against GPT-4-era APIs and what it means for application security |
+| [IBM Technology: Securing AI agents against hidden prompt injection](https://www.youtube.com/watch?v=5ZA1lTxTH3c) (2026) | 10 min | How a browsing agent can be misled by text hidden in a web page, and how to defend it ([7.7](#77-securing-agents-and-mcp)) |
+| [Johann Rehberger: SpAIware and more, advanced prompt injection exploits](https://www.youtube.com/watch?v=84NVG1c5LRI) (Black Hat, 2025) | 39 min | Demonstrations against Microsoft Copilot, Google Gemini, NotebookLM, GitHub Copilot Chat, Claude and others: automatic tool invocation, data exfiltration through markdown, persistence through the model's memory, ASCII smuggling, and the vendors' fixes |
+| [Anthropic: Defending against AI jailbreaks](https://www.youtube.com/watch?v=BaNXYqcfDyo) (2025) | 1 h 14 min | Universal jailbreaks, layered defences, and how Constitutional Classifiers work and were tested ([7.5](#75-jailbreaks-and-content-moderation)) |
+| [Microsoft: AI Red Teaming 101, full course](https://www.youtube.com/watch?v=DwFVhFdD2fs) (2025) | 1 h 17 min | Ten episodes from the Microsoft AI Red Team: prompt injection, jailbreaks, multi-turn attacks, automated testing with PyRIT, and defences such as Spotlighting ([7.9](#79-red-teaming-monitoring-and-audit)) |
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [PortSwigger Web Security Academy: Web LLM attacks](https://portswigger.net/web-security/llm-attacks) | Free with an account: hands-on labs on excessive agency, attacking an LLM's APIs, [indirect prompt injection](https://portswigger.net/web-security/llm-attacks/lab-indirect-prompt-injection) and insecure output handling |
+| [Learn Prompting: Prompt hacking](https://learnprompting.org/docs/prompt_hacking/introduction) | Free lessons on prompt injection, prompt leaking, jailbreaking and defences |
+| [DeepLearning.AI: Red Teaming LLM Applications](https://www.deeplearning.ai/short-courses/red-teaming-llm-applications/) and [Quality and Safety for LLM Applications](https://www.deeplearning.ai/short-courses/quality-safety-llm-applications/) | Short courses, free to enrol (the certificate needs a paid plan): finding and measuring vulnerabilities in an LLM application, and monitoring it for them |
+| [tldrsec/prompt-injection-defenses](https://github.com/tldrsec/prompt-injection-defenses) | A list of every practical and proposed prompt injection defence, with links to the sources |
+| [ReversecLabs/damn-vulnerable-llm-agent](https://github.com/ReversecLabs/damn-vulnerable-llm-agent) | A deliberately vulnerable ReAct agent from a security conference CTF. Attack it by injecting fake Thought, Action and Observation steps. |
+| [meta-llama/PurpleLlama](https://github.com/meta-llama/PurpleLlama) | Meta's security tools: Llama Guard classifiers, Prompt Guard, CodeShield and the CyberSecEval benchmarks |
+| [snyk/agent-scan](https://github.com/snyk/agent-scan) | A scanner for MCP servers and agent skills that checks for prompt injection, tool poisoning, tool shadowing and toxic flows; this was Invariant Labs' mcp-scan |
+| [Google: Secure AI Framework (SAIF)](https://saif.google/) | Google's framework of AI risks and controls, a useful complement to the OWASP list in [7.2](#72-owasp-top-10-for-llm-applications) |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [7.11](#711-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [AI Engineer Interview Questions: safety, security and responsible AI](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/09-safety-security-and-responsible-ai) | A crash course followed by 58 questions | In the repository |
+| [AI Engineering Interview Questions (Amit Shekhar): AI safety, ethics and responsible AI](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-safety-ethics-and-responsible-ai) | 46 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (11 of 46) |
+| [LLMInterviewQuestions: prompt hacking](https://github.com/llmgenai/LLMInterviewQuestions#prompt-hacking) | Question list collected from interviews | Questions only; the answers are in a paid course |
+| [Gandalf](https://gandalf.lakera.ai/) | Not questions but practice: get the model to reveal a password as the defences get stronger at each level | Not applicable |
 
 ## 7.11 Interview Q&A
 

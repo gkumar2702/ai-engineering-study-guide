@@ -12,6 +12,9 @@ An eval is a repeatable test of an LLM system: fixed inputs, a way to grade the 
 - [4.4 Core formulas](#44-core-formulas)
 - [4.5 RAG and agent metrics](#45-rag-and-agent-metrics)
 - [4.6 Read and watch](#46-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [4.7 Interview Q&A](#47-interview-qa)
   - [Foundations](#foundations) (Q1–Q6)
   - [LLM as a judge](#llm-as-a-judge) (Q7–Q12)
@@ -180,6 +183,42 @@ RAG answer metrics as defined in [Ragas](https://docs.ragas.io/en/stable/concept
 | [Claude docs: Define success criteria](https://platform.claude.com/docs/en/test-and-evaluate/define-success) and [Create strong empirical evaluations](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests) | Measurable criteria; code, human and LLM grading with examples |
 | Tools: [promptfoo](https://www.promptfoo.dev/docs/intro/), [Inspect](https://inspect.aisi.org.uk/), [DeepEval](https://deepeval.com/docs/getting-started), [LangSmith evaluation](https://docs.smith.langchain.com/evaluation), [OpenAI Evals](https://github.com/openai/evals) | Eval frameworks: config-driven tests, agent evals, pytest-style LLM tests, tracing with datasets |
 | [pytest: parametrizing tests](https://docs.pytest.org/en/stable/how-to/parametrize.html) | One test per eval case, used in [4.8.3](#483-a-regression-gate-in-pytest) |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [Hamel Husain: AI eval concepts explained in 15 minutes](https://www.youtube.com/watch?v=3rlYBCDK0K4) (2026) | 14 min | Product evals versus model benchmarks, traces, error analysis, automated evals and common mistakes. Watch this first. |
+| [Hamel Husain: Error analysis](https://www.youtube.com/watch?v=e2i6JbU2R-s) (2025) | 12 min | How to read traces and group failures before writing any eval ([4.1](#41-the-eval-loop)) |
+| [Hamel Husain and Shreya Shankar: LLM evals, common mistakes](https://www.youtube.com/watch?v=GL0XhAj5LPE) (2025) | 28 min | Why public benchmarks are not application evals, why generic metrics fail, and why domain experts should do the labelling |
+| [IBM Technology: LLM as a judge](https://www.youtube.com/watch?v=trfUBIDeI1Y) (2025) | 6 min | Direct assessment versus pairwise comparison, and the biases a judge model has ([4.2](#42-graders-and-types-of-evals)) |
+| [IBM Technology: What are LLM benchmarks?](https://www.youtube.com/watch?v=kDY4TodQwbg) (2024) | 6 min | What public benchmarks measure and how to use them to shortlist models |
+| [Dave Ebbelaar: How to systematically set up LLM evals](https://www.youtube.com/watch?v=a3SMraZWNNs) (2025) | 55 min | Metrics, unit tests and LLM-as-a-judge set up in code for an agent application |
+| [Lenny's Podcast: Why AI evals are the hottest new skill for product builders](https://www.youtube.com/watch?v=BsWxPI9UM4c) (Hamel Husain and Shreya Shankar, 2025) | 1 h 47 min | A long walk through real examples: error analysis first, how many evals you need, and when to use a judge |
+| [Stanford CS336, Spring 2026: Lecture 12, Evaluation](https://www.youtube.com/watch?v=JpAxdTWQJxM) | 1 h 19 min | The evaluation lecture from Stanford's language modelling course (Percy Liang and Tatsunori Hashimoto) |
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [DeepLearning.AI: Evaluating AI Agents](https://www.deeplearning.ai/short-courses/evaluating-ai-agents/) and [Automated Testing for LLMOps](https://www.deeplearning.ai/short-courses/automated-testing-llmops/) | Short courses, free to enrol (the certificate needs a paid plan): structured evaluation of an agent, and a CI pipeline that runs evals on every change ([4.8.3](#483-a-regression-gate-in-pytest)) |
+| [Hugging Face: LLM evaluation guidebook](https://github.com/huggingface/evaluation-guidebook) | Practical and theoretical notes on LLM evaluation from the Hugging Face team: automatic benchmarks, human evaluation, model judges, troubleshooting |
+| [Claude Cookbooks: Building evals](https://github.com/anthropics/claude-cookbooks/blob/main/misc/building_evals.ipynb) | A notebook with the parts of an eval and code-based, human and model-based grading |
+| [Eugene Yan: An LLM-as-judge won't save the product; fixing your process will](https://eugeneyan.com/writing/eval-process/) | Product evals as the scientific method: look at the data, form a hypothesis, run an experiment, then monitor. The process matters more than the judge model. |
+| [EleutherAI/lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) and [stanford-crfm/helm](https://github.com/stanford-crfm/helm) | The two common frameworks for running public benchmarks on models. Use them to compare base models, not to test your application |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [4.7](#47-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [AI Engineer Interview Questions: evaluation and observability](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/07-evaluation-and-observability) | A crash course followed by 61 questions: grader types, LLM-as-judge, pass@k, logging, reference-free metrics | In the repository |
+| [AI Engineering Interview Questions (Amit Shekhar): evaluation and testing](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#evaluation-and-testing) | 36 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (15 of 36) |
+| [Awesome Generative AI Guide: 62 common GenAI questions](https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/main/interview_prep/60_gen_ai_questions.md) | The "Training, inference and evaluation" section (7 questions) | In the file |
+| [LLMInterviewQuestions: evaluation of LLM systems](https://github.com/llmgenai/LLMInterviewQuestions#evaluation-of-llm-system) and [hallucination control](https://github.com/llmgenai/LLMInterviewQuestions#hallucination-control-techniques) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
 ## 4.7 Interview Q&A
 

@@ -14,6 +14,9 @@ These seven patterns come up again and again in LLM products: RAG, fine-tuning, 
 - [5.6 User feedback](#56-user-feedback)
 - [5.7 LLM observability](#57-llm-observability)
 - [5.8 Read and watch](#58-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [5.9 Interview Q&A](#59-interview-qa)
   - [Choosing patterns](#choosing-patterns) (Q1–Q3)
   - [Caching](#caching) (Q4–Q8)
@@ -132,7 +135,7 @@ With w = 1.25 and r = 0.1, two requests already cost 1.35P instead of 2P, and 10
 | --- | --- | --- | --- |
 | Input | Length limits, PII detection and redaction, prompt-injection classifiers, topic scope, rate limits | Regex and checksums, [Presidio](https://microsoft.github.io/presidio/), small classifiers, [Llama Guard](https://arxiv.org/abs/2312.06674) | Redact, refuse, or route to a human |
 | Retrieval | Access control on documents, marking retrieved text as untrusted data | Per-user filters in the vector store | Drop the document |
-| Output | Schema validation, citations that point to retrieved documents, grounding checks, safety classifiers, PII and secret leaks, canary tokens | Pydantic or JSON Schema, structured outputs, NLI or LLM judges, [Guardrails AI](https://github.com/guardrails-ai/guardrails), [NeMo Guardrails](https://github.com/NVIDIA/NeMo-Guardrails) | Retry with the error, repair, or fall back |
+| Output | Schema validation, citations that point to retrieved documents, grounding checks, safety classifiers, PII and secret leaks, canary tokens | Pydantic or JSON Schema, structured outputs, NLI or LLM judges, [Guardrails AI](https://github.com/guardrails-ai/guardrails), [NeMo Guardrails](https://github.com/NVIDIA-NeMo/Guardrails) | Retry with the error, repair, or fall back |
 | Actions (agents) | Tool allowlists, argument limits, approval for risky actions, spending caps | Code in the tool layer ([topic 3](03-ai-agents-memory-and-mcp.md#32-the-agent-loop)) | Block and ask for approval |
 | Interface (defensive UX) | Expectations, citations, confidence cues, edit and undo, confirmation before actions, feedback controls | Product design | Make errors visible and easy to fix |
 
@@ -187,7 +190,7 @@ Prompts and outputs (`gen_ai.input.messages`, `gen_ai.output.messages`) are opt-
 | [Claude docs: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) | Breakpoints, TTLs, pricing, minimum lengths, usage fields |
 | [vLLM: Automatic prefix caching](https://docs.vllm.ai/en/latest/design/prefix_caching.html) | How a self-hosted server shares KV cache blocks across requests |
 | [GPTCache](https://github.com/zilliztech/GPTCache) | An open-source semantic cache: embedding, similarity evaluation, storage |
-| [NeMo Guardrails](https://github.com/NVIDIA/NeMo-Guardrails) and [Guardrails AI](https://github.com/guardrails-ai/guardrails) | Frameworks for input, output and dialogue rails, and output validators |
+| [NeMo Guardrails](https://github.com/NVIDIA-NeMo/Guardrails) and [Guardrails AI](https://github.com/guardrails-ai/guardrails) | Frameworks for input, output and dialogue rails, and output validators |
 | [Llama Guard](https://arxiv.org/abs/2312.06674) | An LLM fine-tuned to classify prompts and responses against a safety taxonomy |
 | [Microsoft Presidio](https://microsoft.github.io/presidio/) | PII detection and anonymization |
 | [Claude docs: Reduce hallucinations](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations) and [Citations](https://platform.claude.com/docs/en/build-with-claude/citations) | Grounding techniques and API-level citations |
@@ -197,6 +200,42 @@ Prompts and outputs (`gen_ai.input.messages`, `gen_ai.output.messages`) are opt-
 | [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) and the [Python SDK](https://opentelemetry.io/docs/languages/python/) | Attribute names for LLM spans; the SDK used in [5.10.3](#5103-tracing-a-rag-request-with-opentelemetry) |
 | [Langfuse](https://langfuse.com/docs), [Arize Phoenix](https://arize.com/docs/phoenix) and [OpenLIT](https://github.com/openlit/openlit) | Open-source LLM tracing, evals and dashboards |
 | [Anthropic: Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) | Agentic evals ([topic 4](04-evals.md)) |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [Eugene Yan: Building blocks for LLM systems and products](https://www.youtube.com/watch?v=LzeC1AQ-U5o) (AI Engineer, 2023) | 17 min | The talk version of his patterns post, which [5.1](#51-the-seven-patterns-at-a-glance) is based on. Watch this first. |
+| [Chip Huyen: Building LLM applications for production](https://www.youtube.com/watch?v=spamOhG7BOA) (2023) | 35 min | The main problems in taking an LLM application to production |
+| [IBM Technology: What is prompt caching?](https://www.youtube.com/watch?v=u57EnkQaUTY) (2026) | 9 min | Reusing the stored key-value pairs of a repeated prompt prefix to cut latency and cost ([5.4](#54-caching)) |
+| [Gaurav Sen: Prompt caching with LLMs, interview question](https://www.youtube.com/watch?v=tGqvoEuoU5M) (2026) | 6 min | A real interview question answered in six minutes: exact-match caching, then semantic caching |
+| [James Briggs: NVIDIA NeMo Guardrails walkthrough](https://www.youtube.com/watch?v=SwqusllMCnE) (2023) | 21 min | Topic and safety rails, and using guardrails around RAG and agents ([5.5](#55-guardrails-and-defensive-ux)). The library's API has changed since; use the current docs for code. |
+| [Langfuse: Observability and tracing](https://www.youtube.com/watch?v=pTneXS_m1rk) (2025) | 11 min | What an LLM trace with nested spans looks like in an open-source tracing tool ([5.7](#57-llm-observability)) |
+| [Y Combinator: AI interfaces of the future, design review](https://www.youtube.com/watch?v=DBhSfROq3wU) (2025) | 36 min | A critique of real AI interfaces (agents, adaptive UI, voice) and what makes them usable |
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [Martin Fowler's site: Emerging patterns in building GenAI products](https://martinfowler.com/articles/gen-ai-patterns/) | Patterns from Thoughtworks projects (evals, embeddings, RAG, guardrails, fine-tuning), each with when to use it |
+| [DeepLearning.AI: Safe and reliable AI via guardrails](https://www.deeplearning.ai/short-courses/safe-and-reliable-ai-via-guardrails/) | Short course, free to enrol (the certificate needs a paid plan): input and output guards added to a RAG customer-service chatbot to catch hallucinations and leaks of sensitive data |
+| [Hugging Face cookbook: Semantic cache for a RAG system](https://huggingface.co/learn/cookbook/semantic_cache_chroma_vector_database) | A semantic cache built with FAISS in front of a ChromaDB RAG pipeline: a cached answer is returned when a new question is within a similarity threshold |
+| [redis/redis-vl-python](https://github.com/redis/redis-vl-python) | Includes a `SemanticCache` class to read for a production design |
+| [OpenTelemetry: Observability for LLM applications](https://opentelemetry.io/blog/2024/llm-observability/) | How to trace LLM calls with OpenTelemetry, which the GenAI semantic conventions in [5.8](#58-read-and-watch) build on |
+| [langfuse/langfuse](https://github.com/langfuse/langfuse) and [Arize-ai/phoenix](https://github.com/Arize-ai/phoenix) | Open-source tracing and evaluation tools you can run locally |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [5.9](#59-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [AI Engineer Interview Questions: inference and production](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/08-inference-and-production) | 62 questions, including caching, routing, fallbacks, rate limits and latency | In the repository |
+| [AI Engineer Interview Questions: evaluation and observability](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/07-evaluation-and-observability) | The logging and observability questions (also listed under topic 4) | In the repository |
+| [AI Engineering Interview Questions (Amit Shekhar): LLMOps and production AI](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llmops-and-production-ai) | 53 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (33 of 53) |
+| [LLMInterviewQuestions: hallucination control](https://github.com/llmgenai/LLMInterviewQuestions#hallucination-control-techniques) and [deployment of LLMs](https://github.com/llmgenai/LLMInterviewQuestions#deployment-of-llm) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
 ## 5.9 Interview Q&A
 

@@ -166,7 +166,7 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | Video | Length | What it covers |
 | --- | --- | --- |
 | [ByteByteGo: What are AI agents really about?](https://www.youtube.com/watch?v=eHEHE2fpnWQ) (2025) | 5 min | A short overview of what makes a system an agent. Watch this first. |
-| [IBM Technology: What are AI agents?](https://www.youtube.com/watch?v=F8NKVhkZZWI) (2024) | 12 min | Compound AI systems versus agents, and the ReAct pattern ([3.2](#32-the-agent-loop)) |
+| [IBM Technology: What are AI agents?](https://www.youtube.com/watch?v=F8NKVhkZZWI) (2024) | 12 min | From single models to compound AI systems to agents that use tools and data ([3.2](#32-the-agent-loop)) |
 | [Barry Zhang (Anthropic): How we build effective agents](https://www.youtube.com/watch?v=D7_ipDqhtwk) (2025) | 15 min | The talk version of "Building effective agents": when not to build an agent, and keeping it simple |
 | [Andrew Ng: What's next for AI agentic workflows](https://www.youtube.com/watch?v=sal78ACtGTc) (2024) | 13 min | Reflection, tool use, planning and multi-agent collaboration as design patterns |
 | [Andrej Karpathy: Software is changing (again)](https://www.youtube.com/watch?v=LCEmiRjPEtQ) (2025) | 39 min | Partial autonomy, human verification loops and designing software for agents |
@@ -178,8 +178,8 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 
 | Resource | What you get from it |
 | --- | --- |
-| [microsoft/ai-agents-for-beginners](https://github.com/microsoft/ai-agents-for-beginners) | 18 lessons with code: agent frameworks, tool use, agentic RAG, planning, multi-agent, memory, MCP |
-| [LangChain Academy: Introduction to LangGraph](https://academy.langchain.com/courses/intro-to-langgraph) | Free course, 55 lessons, about 6 hours: state, memory, human-in-the-loop, multi-agent graphs ([3.8.4](#384-checkpoints-and-human-approval-with-langgraph)) |
+| [microsoft/ai-agents-for-beginners](https://github.com/microsoft/ai-agents-for-beginners) | 18 lessons with code: frameworks, design patterns, tool use, agentic RAG, planning, multi-agent, memory, context engineering, MCP and A2A, security |
+| [LangChain Academy: Introduction to LangGraph](https://academy.langchain.com/courses/intro-to-langgraph) | Free course, 55 lessons, about 6 hours, in six modules: introduction, state and memory, UX and human-in-the-loop, building an assistant, long-term memory, deployment ([3.8.4](#384-checkpoints-and-human-approval-with-langgraph)) |
 | [Anthropic Academy: Introduction to Model Context Protocol](https://anthropic.skilljar.com/introduction-to-model-context-protocol) | Free course: build an MCP server and client in Python with tools, resources and prompts |
 | [DeepLearning.AI: MCP: Build Rich-Context AI Apps with Anthropic](https://www.deeplearning.ai/short-courses/mcp-build-rich-context-ai-apps-with-anthropic/) and [AI Agents in LangGraph](https://www.deeplearning.ai/short-courses/ai-agents-in-langgraph/) | Short courses, free to enrol (the certificate needs a paid plan): an MCP server and client, and an agent built from scratch and then in LangGraph |
 | [MCP: Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) and [MCP Inspector](https://github.com/modelcontextprotocol/inspector) | The official tutorial, and the tool for testing a server by hand ([3.8.2](#382-an-mcp-server-and-a-client-that-calls-it)) |
@@ -195,8 +195,8 @@ Answer each question out loud before reading the answer, then compare it with [3
 
 | Source | Questions for this topic | Answers |
 | --- | --- | --- |
-| [AI Engineer Interview Questions: agents and tool use](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/06-agents-and-tool-use) | A crash course followed by questions on agent loops, tools, memory, multi-agent systems and MCP | In the repository |
-| [AI Engineering Interview Questions (Amit Shekhar): AI agents and agentic systems](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-agents-and-agentic-systems) | Short questions on agents | Links to the author's videos and blog posts |
+| [AI Engineer Interview Questions: agents and tool use](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/06-agents-and-tool-use) | A crash course followed by 71 questions on agent loops, tools, memory, multi-agent systems and MCP | In the repository |
+| [AI Engineering Interview Questions (Amit Shekhar): AI agents and agentic systems](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-agents-and-agentic-systems) | 55 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (42 of 55) |
 | [LLMInterviewQuestions: agent-based systems](https://github.com/llmgenai/LLMInterviewQuestions#agent-based-system) | Question list collected from interviews | Questions only; the answers are in a paid course |
 | [AI Engineer Interview Questions: company question sets](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/14-company-interview-questions) | Questions reported from interviews at Anthropic, OpenAI, Google DeepMind and other companies, across all topics | In the repository |
 

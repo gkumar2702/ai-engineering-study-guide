@@ -14,6 +14,9 @@ AI system design interviews ask you to design a product around LLM calls: a supp
 - [6.6 Latency and cost levers](#66-latency-and-cost-levers)
 - [6.7 Three worked designs](#67-three-worked-designs)
 - [6.8 Read and watch](#68-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [6.9 Interview Q&A](#69-interview-qa)
   - [Process and sizing](#process-and-sizing) (Q1–Q4)
   - [Routing, gateways and tenancy](#routing-gateways-and-tenancy) (Q5–Q9)
@@ -218,6 +221,47 @@ The Python SDK retries twice by default (three attempts) for connection errors, 
 | [MDN: Using server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) | The SSE protocol used for streaming |
 | [System Design Primer](https://github.com/donnemartin/system-design-primer) | General system design: caching, queues, load balancing, estimates |
 | [Chip Huyen: AI Engineering (book repo)](https://github.com/chiphuyen/aie-book) | Book on building applications with foundation models; resources and chapter summaries |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [ByteByteGo: How ChatGPT works technically](https://www.youtube.com/watch?v=bSvTVREwSNw) (2023) | 8 min | An animated overview of the model behind ChatGPT, how it was trained, and what happens to a prompt. Watch this first. |
+| [Exponent: Design ChatGPT, system design mock interview](https://www.youtube.com/watch?v=I9-PUPYZyiw) (2023) | 35 min | Functional and non-functional requirements, scale estimates for hundreds of millions of messages a day, and the high-level design ([6.1](#61-how-to-run-a-design-interview)) |
+| [sudoCODE: System design of ChatGPT, mock interview with Gaurav Sen](https://www.youtube.com/watch?v=H9Qdm8_JBAs) (2024) | 26 min | A second mock interview of the same question, for comparison |
+| [DataInterview: Design a RAG system](https://www.youtube.com/watch?v=Gvqu0YXxlto) (2026) | 11 min | A RAG assistant over Google Cloud docs that cites sources and says "I don't know" ([6.7](#67-three-worked-designs)) |
+| [Mark Moyou: Mastering LLM inference optimization](https://www.youtube.com/watch?v=9tvJ_GYJA-o) (AI Engineer, 2025) | 34 min | Sizing a deployment: hardware, quantization, parallelism, KV cache budgets and expected token lengths ([6.4](#64-back-of-envelope-formulas)) |
+| [IBM Technology and Red Hat: How the KV cache speeds up LLMs](https://www.youtube.com/watch?v=o0gkdZBtwEg) (2026) | 11 min | KV cache and paged attention across prefill and decode |
+| [DataMListic: Continuous batching](https://www.youtube.com/watch?v=X8CwAqYxH1E) (2026) | 4 min | Why decoding one request at a time leaves the GPU idle, and how continuous batching fills it ([6.6](#66-latency-and-cost-levers)) |
+| [AI Engineer: Deep dive on LLM inference at scale](https://www.youtube.com/watch?v=y2W4FNAuPEA) (2026) | 1 h 28 min | A workshop that builds KV cache memory figures from first principles, for example why 80 users with 16k-token contexts on Mistral 7B need about 42 GB for the cache alone |
+| [Stanford CS336, Spring 2026: Lecture 10, Inference](https://www.youtube.com/watch?v=EfM546A79aM) | 1 h 25 min | The inference lecture from Stanford's language modelling course |
+| [The Pragmatic Engineer: AI engineering with Chip Huyen](https://www.youtube.com/watch?v=98o_L3jlixw) (2025) | 1 h 15 min | The author of *AI Engineering* on how teams build applications on foundation models |
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [kipply: Transformer inference arithmetic](https://kipp.ly/transformer-inference-arithmetic/) | The memory and FLOP arithmetic behind prefill and decode latency, KV cache size and batching ([6.4](#64-back-of-envelope-formulas)) |
+| [ray-project/llm-numbers](https://github.com/ray-project/llm-numbers) | "Numbers every LLM developer should know". Last updated in January 2024, so check the prices and GPU figures against current ones. |
+| [Anyscale: Continuous batching for LLM inference](https://www.anyscale.com/blog/continuous-batching-llm-inference) and [vLLM: PagedAttention](https://blog.vllm.ai/2023/06/20/vllm.html) | The two posts that explain why modern servers get much higher throughput than static batching |
+| [Lilian Weng: Large transformer model inference optimization](https://lilianweng.github.io/posts/2023-01-10-inference-optimization/), [NVIDIA: Mastering LLM techniques, inference optimization](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/), [Hugging Face: Optimizing your LLM in production](https://huggingface.co/blog/optimize-llm) | Three surveys of quantization, attention variants, KV cache handling, batching and parallelism |
+| [DeepLearning.AI: Efficiently Serving LLMs](https://www.deeplearning.ai/short-courses/efficiently-serving-llms/) | Short course, free to enrol (the certificate needs a paid plan): KV caching, the latency versus throughput trade-off of batching, and serving many LoRA adapters from one server, in code |
+| [stas00/ml-engineering](https://github.com/stas00/ml-engineering) | An open book on the hardware, networking, storage, training and inference side of large models |
+| [ByteByteGoHq/system-design-101](https://github.com/ByteByteGoHq/system-design-101) | Diagrams of general system design topics (caching, queues, load balancers, APIs) for the non-LLM half of a design interview |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [6.9](#69-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [Awesome Generative AI Guide: AI system design case studies](https://github.com/aishwaryanr/awesome-generative-ai-guide/tree/main/interview_prep/system-design) | 10 worked designs (coding agent, customer support agent, text-to-SQL, voice support agent, clinical scribe and others), each with a full answer and the follow-up questions | In the repository |
+| [AI Engineer Interview Questions: AI system design](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/11-ai-system-design) | 10 case studies: enterprise RAG, code assistant, support agent, semantic search, moderation, document pipeline, text-to-SQL, meeting assistant, voice agent, LLM gateway | In the repository |
+| [AI Engineer Interview Questions: inference and production](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/08-inference-and-production) | 62 questions on serving, latency, cost and reliability | In the repository |
+| [AI Engineering Interview Questions (Amit Shekhar): AI system design](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-system-design) and [AI infrastructure and scalability](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-infrastructure-and-scalability) | 49 and 39 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (13 of 49 and 27 of 39) |
+| [LLMInterviewQuestions: deployment of LLMs](https://github.com/llmgenai/LLMInterviewQuestions#deployment-of-llm) and [case studies](https://github.com/llmgenai/LLMInterviewQuestions#case-studies) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
 ## 6.9 Interview Q&A
 
