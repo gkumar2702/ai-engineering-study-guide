@@ -48,6 +48,16 @@ def test_nf4_rounds_normal_weights_better_than_even_levels():
     assert nf4 < even
 
 
+def test_quantize_model_keeps_the_output_layer_and_embedding():
+    from finetune import NAME, AutoModelForCausalLM, quantize_model
+    model = AutoModelForCausalLM.from_pretrained(NAME)
+    emb = model.get_input_embeddings().weight.clone()
+    q_proj = model.model.decoder.layers[0].self_attn.q_proj.weight.clone()
+    quantize_model(model, nf4_levels())
+    assert torch.equal(model.get_input_embeddings().weight, emb)
+    assert not torch.equal(model.model.decoder.layers[0].self_attn.q_proj.weight, q_proj)
+
+
 def test_order_id_in_label_appears_verbatim_in_text():
     for row in generate("train", 50, 0) + generate("eval", 20, 1):
         oid = json.loads(row["target"])["order_id"]

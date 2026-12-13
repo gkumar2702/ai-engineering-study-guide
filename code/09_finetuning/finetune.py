@@ -99,8 +99,11 @@ INT4_LEVELS = torch.arange(-8, 8) / 7.0          # evenly spaced 4-bit levels (c
 
 
 def quantize_model(model, levels):
+    """Round every Linear layer except the output layer, which QLoRA (bitsandbytes) keeps in 16-bit.
+    In OPT the output layer shares its matrix with the token embedding, so this also keeps the embedding."""
+    skip = model.get_output_embeddings()
     for m in model.modules():
-        if isinstance(m, nn.Linear) and m.weight.shape[0] != tok.vocab_size and m.weight.numel() % 64 == 0:
+        if isinstance(m, nn.Linear) and m is not skip:
             m.weight.data = quantize_4bit(m.weight.data, levels)
     return model
 

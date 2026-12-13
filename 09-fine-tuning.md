@@ -250,14 +250,14 @@ LoRA by default: much less memory, cheaper experiments, small adapters, multi-ad
 <details>
 <summary><b>Q8. What does QLoRA add on top of LoRA?</b></summary>
 
-It stores the frozen base model in 4-bit NF4 (about 0.5 bytes per parameter instead of 2), trains 16-bit LoRA adapters on top, and adds double quantization of the scales and paged optimizers for memory spikes. Memory for an 8B model drops from about 17 GB (LoRA) to about 5 GB before activations, and a 70B model fits on one 48 GB GPU. The cost is slower training (dequantizing weights on every pass) and some quality loss from the quantized base: in 9.10.2, the QLoRA-style run reached 85% exact match against 99% for LoRA on the unquantized model; small models are more sensitive to 4-bit rounding than large ones.
+It stores the frozen base model in 4-bit NF4 (about 0.5 bytes per parameter instead of 2), trains 16-bit LoRA adapters on top, and adds double quantization of the scales and paged optimizers for memory spikes. Memory for an 8B model drops from about 17 GB (LoRA) to about 5 GB before activations, and a 70B model fits on one 48 GB GPU. The cost is slower training (dequantizing weights on every pass) and some quality loss from the quantized base: in 9.10.2, the QLoRA-style run matched LoRA on the unquantized model at 99% exact match, with slightly more forgetting (perplexity 91 against 89). An earlier version also rounded the embedding matrix, which QLoRA keeps in 16-bit, and dropped to 85%.
 
 </details>
 
 <details>
 <summary><b>Q9. What is NF4, and why not evenly spaced 4-bit levels?</b></summary>
 
-Pre-trained weights are roughly normally distributed, so most values are near zero. NF4 places its 16 levels at quantiles of a normal distribution (with an exact zero), so each level covers about the same share of weights. In [9.10.2](#9102-full-fine-tuning-lora-and-qlora), on normally distributed values NF4's rounding error was 0.0085 against 0.0116 for evenly spaced levels, and rounding opt-125m's weights gave perplexity 51.8 against 52.9 (unquantized 46.1). Both use a scale per block of 64 weights.
+Pre-trained weights are roughly normally distributed, so most values are near zero. NF4 places its 16 levels at quantiles of a normal distribution (with an exact zero), so each level covers about the same share of weights. In [9.10.2](#9102-full-fine-tuning-lora-and-qlora), on normally distributed values NF4's rounding error was 0.0085 against 0.0116 for evenly spaced levels, and rounding opt-125m's weights gave perplexity 49.9 against 52.0 (unquantized 46.1). Both use a scale per block of 64 weights.
 
 </details>
 
@@ -553,23 +553,23 @@ def train(model, rows, lr: float, epochs: int = 4, batch: int = 16) -> float:
 facebook/opt-125m on cpu; 361 training and 100 held-out examples, 4 epochs
 
 NF4 levels: -1.0000, -0.6962, -0.5251, -0.3949, -0.2844, -0.1848, -0.0911, 0.0000, 0.0796, 0.1609, 0.2461, 0.3379, 0.4407, 0.5626, 0.7230, 1.0000
-  evenly spaced INT4  error on normal weights 0.01161; opt-125m perplexity after rounding 52.94
-  NF4                 error on normal weights 0.00849; opt-125m perplexity after rounding 51.79
+  evenly spaced INT4  error on normal weights 0.01161; opt-125m perplexity after rounding 51.96
+  NF4                 error on normal weights 0.00849; opt-125m perplexity after rounding 49.87
   unquantized         opt-125m perplexity 46.05
 
 Method                            trainable   share   time valid JSON  exact  intent order id  perplexity
 few-shot prompt, no training         0.00M   0.00%     0s       100%     0%     20%      20%       46.05
-full fine-tuning                   125.24M 100.00%    92s       100%    82%     82%      82%       88.29
-LoRA r=8 on q, v                     0.29M   0.24%    40s       100%    99%     99%     100%       65.81
-LoRA r=8 on all linear layers        1.33M   1.06%    53s       100%    99%     99%     100%       88.63
-QLoRA-style: NF4 base + LoRA         1.33M   1.06%    57s       100%    85%     85%      92%      105.30
+full fine-tuning                   125.24M 100.00%    86s       100%    82%     82%      82%       88.29
+LoRA r=8 on q, v                     0.29M   0.24%    37s       100%    99%     99%     100%       65.81
+LoRA r=8 on all linear layers        1.33M   1.06%    42s       100%    99%     99%     100%       88.63
+QLoRA-style: NF4 base + LoRA         1.33M   1.06%    51s       100%    99%     99%      99%       91.05
 ```
 
-- **Few-shot prompting:** opt-125m produced valid JSON every time but never the right answer. It mostly copied an example from the prompt.
-- **LoRA on q and v:** 99% exact match on phrasings it never saw, training 0.29M of 125M parameters in 40 s, with the least forgetting (perplexity on unrelated text 66 against 46 before).
+- **Few-shot prompting:** opt-125m produced valid JSON every time but never the right answer: it returned `cancel` with no order id for every message.
+- **LoRA on q and v:** 99% exact match on phrasings it never saw, training 0.29M of 125M parameters in 37 s, with the least forgetting (perplexity on unrelated text 66 against 46 before).
 - **Full fine-tuning:** 82% exact match and perplexity 88. With 361 examples and every weight free to move, it fit the training phrasings more and generalized less.
 - **LoRA on all linear layers:** the same accuracy as q and v, with more forgetting. This task is easy enough that more adapter capacity didn't help; on harder tasks, LoRA on all layers does better.
-- **QLoRA-style (NF4 base):** 85%. A 125M-parameter model loses more from 4-bit rounding than the large models QLoRA targets.
+- **QLoRA-style (NF4 base, output layer and embedding kept in full precision as in QLoRA):** 99%, the same as LoRA on the unquantized model. An earlier version also rounded the shared embedding matrix and reached only 85%; a test now checks that it stays unquantized.
 
 These results come from one run with one seed on a small task; repeat with several seeds before drawing firm conclusions.
 
@@ -671,8 +671,7 @@ def test_dpo_loss_is_log2_when_policy_equals_reference():
 
 ```text
 $ pytest -q test_finetune.py
-........                                                                 [100%]
-8 passed in 4.05s
+9 passed in 6.07s
 ```
 
 The tests check that a LoRA layer starts equal to its base layer and merges exactly; that only adapter weights train and merging removes them; that the NF4 levels match the bitsandbytes table; that NF4 rounds normal weights better than even levels; that every labelled order id appears in its message; that eval templates differ from training templates; the memory rules; and that the DPO loss equals log 2 when the policy equals the reference.
