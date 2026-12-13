@@ -2,7 +2,7 @@
 
 These seven patterns come up again and again in LLM products: RAG, fine-tuning, caching, guardrails with defensive UX, user feedback, agentic evals and LLM observability. The list follows Eugene Yan's [Patterns for building LLM-based systems and products](https://eugeneyan.com/writing/llm-patterns/), with agentic evals and observability added. Interviewers ask which pattern solves which problem, what each costs, and how they fit together in one request path. RAG, evals and fine-tuning have their own topics; this one covers all seven briefly and goes deeper into caching, guardrails and defensive UX, feedback loops and observability.
 
-[← Back to contents](README.md) · Previous: [← 4. Evals](04-evals.md) · Next: 6. AI system design (in progress)
+[← Back to contents](README.md) · Previous: [← 4. Evals](04-evals.md) · Next: [6. AI system design →](06-ai-system-design.md)
 
 ## Contents
 
@@ -33,7 +33,7 @@ flowchart LR
     U[User] --> UX[Defensive UX:<br/>expectations, edit, undo]
     UX --> IG[Input guardrails:<br/>PII, injection, scope]
     IG --> C{Cache hit?}
-    C -->|yes| OG
+    C -->|yes, already checked| UX2
     C -->|no| R[RAG:<br/>retrieve context]
     R --> L[LLM call<br/>base or fine-tuned model]
     L --> OG[Output guardrails:<br/>schema, grounding, safety]
@@ -151,7 +151,7 @@ Defensive UX, from Yan's post and design guides such as Google's [People + AI Gu
 
 | Signal | Type | Volume | What it tells you | Watch out for |
 | --- | --- | --- | --- | --- |
-| Thumbs up or down | Explicit | Low (a few percent of responses in many products) | Strong satisfaction or dissatisfaction | Mostly from users with strong reactions; noisy at low counts |
+| Thumbs up or down | Explicit | Low: most users never click | Strong satisfaction or dissatisfaction | Mostly from users with strong reactions; noisy at low counts |
 | Written comment | Explicit | Very low | Why something failed | Hard to aggregate |
 | Copied or sent unchanged | Implicit | High | The output was usable as is | Copying can also mean copying to complain |
 | Edited before use | Implicit | High | What was wrong; the edit is a corrected example | Edits can contain personal data |
@@ -420,12 +420,14 @@ class SemanticCache:
             return self.exact[key][0], "exact", 1.0
         if self.queries:
             sims = self.vecs @ model.encode(q, normalize_embeddings=True)
-            i = int(sims.argmax())
-            fresh = now - self.times[i] < self.ttl
-            same_entities = not self.guard or entities(q) == entities(self.queries[i])
-            if sims[i] >= self.threshold and fresh and same_entities:
-                self.stats["semantic"] += 1
-                return self.answers[i], f"semantic (matched {self.queries[i]!r})", float(sims[i])
+            for i in np.argsort(-sims)[:5]:                 # best candidates first
+                if sims[i] < self.threshold:
+                    break
+                fresh = now - self.times[i] < self.ttl
+                same_entities = not self.guard or entities(q) == entities(self.queries[i])
+                if fresh and same_entities:
+                    self.stats["semantic"] += 1
+                    return self.answers[i], f"semantic (matched {self.queries[i]!r})", float(sims[i])
         self.stats["miss"] += 1
         expired = key in self.exact and now - self.exact[key][1] >= self.ttl
         return None, "miss (expired)" if expired else "miss", None
@@ -594,14 +596,14 @@ def simulate_request(i: int, rng: np.random.Generator, t: int) -> None:
     uncached, cache_read, output = int(rng.integers(300, 900)), 2400, int(rng.integers(80, 400))
     slow = rng.random() < 0.06                     # a slow tail, e.g. long outputs or queueing
     error = "overloaded_error" if rng.random() < 0.02 else None
+    attrs = {"gen_ai.operation.name": "chat", "gen_ai.provider.name": "anthropic", "gen_ai.request.model": MODEL}
+    if not error:                                  # a failed call returns no usage or finish reason
+        attrs |= {"gen_ai.usage.input_tokens": uncached + cache_read,
+                  "gen_ai.usage.cache_read.input_tokens": cache_read,
+                  "gen_ai.usage.output_tokens": output,
+                  "gen_ai.response.finish_reasons": ["end_turn"]}
     t = child(root, f"chat {MODEL}", t, rng.lognormal(np.log(1800 if slow else 700), 0.25),
-              kind=SpanKind.CLIENT, error=error,
-              attrs={"gen_ai.operation.name": "chat", "gen_ai.provider.name": "anthropic",
-                     "gen_ai.request.model": MODEL,
-                     "gen_ai.usage.input_tokens": uncached + cache_read,
-                     "gen_ai.usage.cache_read.input_tokens": cache_read,
-                     "gen_ai.usage.output_tokens": output,
-                     "gen_ai.response.finish_reasons": ["end_turn"]})
+              kind=SpanKind.CLIENT, error=error, attrs=attrs)
     t = child(root, "output_guardrail", t, rng.uniform(2, 8))
     if error:                                      # no fallback here, so the request fails too
         root.set_status(Status(StatusCode.ERROR, error))
@@ -622,12 +624,12 @@ Latency by span name (ms):
   output_guardrail         n=300  p50=    4.9  p95=    7.7  errors=0
   POST /chat               n=300  p50=  784.3  p95= 1609.0  errors=5
   execute_tool get_order   n=70   p50=   83.4  p95=  147.2  errors=0
-Cost per request: mean $0.00376, p95 $0.00524, total $1.128 for 300 requests
+Cost per successful request: mean $0.00374, p95 $0.00525, total $1.105 for 295 requests
 Alert check: request p95 latency ms = 1609.000, limit 1500 -> ALERT
 Alert check: LLM error rate = 0.017, limit 0.01 -> ALERT
 ```
 
-The LLM call takes most of each request (p50 723 ms of 784 ms), so it is where latency work pays off; the guardrails add under 10 ms at p95. The 6% slow tail on the LLM call pushes request p95 to 1,609 ms, over the 1,500 ms limit, and 5 overload errors in 300 calls (1.7%) exceed the 1% error limit; both alerts fire. Cost per request comes from the token attributes: the 2,400 cached tokens cost $0.10 per million instead of $2.
+The LLM call takes most of each request (p50 723 ms of 784 ms), so it is where latency work pays off; the guardrails add under 10 ms at p95. The 6% slow tail on the LLM call pushes request p95 to 1,609 ms, over the 1,500 ms limit, and 5 overload errors in 300 calls (1.7%) exceed the 1% error limit; both alerts fire. Cost comes from the token attributes of the 295 successful calls (failed calls return no usage): the 2,400 cached tokens in each cost $0.10 per million instead of $2.
 
 ### 5.10.4 The feedback loop
 
@@ -676,7 +678,7 @@ POLICY = open("refund_policy.md").read()      # long and identical on every requ
 def ask(question: str):
     resp = client.messages.create(
         model="claude-sonnet-5-5",
-        max_tokens=1024,
+        max_tokens=4096,                 # thinking is on by default on Sonnet 5.5 and counts toward this
         system=[
             {"type": "text", "text": "Answer refund questions using only the policy below."},
             # Breakpoint at the end of the static prefix: tools + system up to here are cached.
@@ -708,4 +710,4 @@ Done when: the semantic cache has no wrong hits on your labelled pairs, the guar
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 4. Evals](04-evals.md) · Next: 6. AI system design (in progress)
+[← Back to contents](README.md) · Previous: [← 4. Evals](04-evals.md) · Next: [6. AI system design →](06-ai-system-design.md)

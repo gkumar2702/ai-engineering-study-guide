@@ -41,12 +41,14 @@ class SemanticCache:
             return self.exact[key][0], "exact", 1.0
         if self.queries:
             sims = self.vecs @ model.encode(q, normalize_embeddings=True)
-            i = int(sims.argmax())
-            fresh = now - self.times[i] < self.ttl
-            same_entities = not self.guard or entities(q) == entities(self.queries[i])
-            if sims[i] >= self.threshold and fresh and same_entities:
-                self.stats["semantic"] += 1
-                return self.answers[i], f"semantic (matched {self.queries[i]!r})", float(sims[i])
+            for i in np.argsort(-sims)[:5]:                 # best candidates first
+                if sims[i] < self.threshold:
+                    break
+                fresh = now - self.times[i] < self.ttl
+                same_entities = not self.guard or entities(q) == entities(self.queries[i])
+                if fresh and same_entities:
+                    self.stats["semantic"] += 1
+                    return self.answers[i], f"semantic (matched {self.queries[i]!r})", float(sims[i])
         self.stats["miss"] += 1
         expired = key in self.exact and now - self.exact[key][1] >= self.ttl
         return None, "miss (expired)" if expired else "miss", None

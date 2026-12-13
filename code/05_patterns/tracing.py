@@ -48,14 +48,14 @@ def simulate_request(i: int, rng: np.random.Generator, t: int) -> None:
     uncached, cache_read, output = int(rng.integers(300, 900)), 2400, int(rng.integers(80, 400))
     slow = rng.random() < 0.06                     # a slow tail, e.g. long outputs or queueing
     error = "overloaded_error" if rng.random() < 0.02 else None
+    attrs = {"gen_ai.operation.name": "chat", "gen_ai.provider.name": "anthropic", "gen_ai.request.model": MODEL}
+    if not error:                                  # a failed call returns no usage or finish reason
+        attrs |= {"gen_ai.usage.input_tokens": uncached + cache_read,
+                  "gen_ai.usage.cache_read.input_tokens": cache_read,
+                  "gen_ai.usage.output_tokens": output,
+                  "gen_ai.response.finish_reasons": ["end_turn"]}
     t = child(root, f"chat {MODEL}", t, rng.lognormal(np.log(1800 if slow else 700), 0.25),
-              kind=SpanKind.CLIENT, error=error,
-              attrs={"gen_ai.operation.name": "chat", "gen_ai.provider.name": "anthropic",
-                     "gen_ai.request.model": MODEL,
-                     "gen_ai.usage.input_tokens": uncached + cache_read,
-                     "gen_ai.usage.cache_read.input_tokens": cache_read,
-                     "gen_ai.usage.output_tokens": output,
-                     "gen_ai.response.finish_reasons": ["end_turn"]})
+              kind=SpanKind.CLIENT, error=error, attrs=attrs)
     t = child(root, "output_guardrail", t, rng.uniform(2, 8))
     if error:                                      # no fallback here, so the request fails too
         root.set_status(Status(StatusCode.ERROR, error))
@@ -97,9 +97,10 @@ if __name__ == "__main__":
     chats = by_name["chat"]
     cost = [((s.attributes["gen_ai.usage.input_tokens"] - s.attributes["gen_ai.usage.cache_read.input_tokens"])
              * PRICE["input"] + s.attributes["gen_ai.usage.cache_read.input_tokens"] * PRICE["cache_read"]
-             + s.attributes["gen_ai.usage.output_tokens"] * PRICE["output"]) / 1e6 for s in chats]
-    print(f"Cost per request: mean ${np.mean(cost):.5f}, p95 ${np.percentile(cost, 95):.5f}, "
-          f"total ${sum(cost):.3f} for 300 requests")
+             + s.attributes["gen_ai.usage.output_tokens"] * PRICE["output"]) / 1e6
+            for s in chats if "gen_ai.usage.input_tokens" in s.attributes]
+    print(f"Cost per successful request: mean ${np.mean(cost):.5f}, p95 ${np.percentile(cost, 95):.5f}, "
+          f"total ${sum(cost):.3f} for {len(cost)} requests")
 
     request_p95 = np.percentile([(s.end_time - s.start_time) / MS for s in by_name["POST /chat"]], 95)
     error_rate = sum(s.status.status_code == StatusCode.ERROR for s in chats) / len(chats)
