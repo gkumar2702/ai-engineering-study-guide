@@ -2,7 +2,7 @@
 
 An eval is a repeatable test of an LLM system: fixed inputs, a way to grade the outputs, and a score you track across versions. Interviewers test whether you can build evals from real failures instead of generic metrics, grade outputs with code, LLM judges and people, check that an LLM judge agrees with human labels before you rely on it, read eval results with the right statistics, and run evals in CI and production.
 
-[← Back to contents](README.md) · Previous: [← 3. AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) · Next: 5. Seven design patterns (in progress)
+[← Back to contents](README.md) · Previous: [← 3. AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) · Next: [5. Seven design patterns →](05-design-patterns.md)
 
 ## Contents
 
@@ -56,7 +56,7 @@ Anthropic's [Demystifying evals for AI agents](https://www.anthropic.com/enginee
 | Model-based (LLM judge) | Rubric scoring, pairwise comparison, checking an answer against a reference or the retrieved context | Handles open-ended output; scales | Costs money; varies between runs; has biases; must be checked against human labels |
 | Human | Domain-expert review, spot checks, A/B tests with users | Closest to what users and experts want; produces the labels that judges are checked against | Slow, expensive, experts are scarce |
 
-Anthropic's advice: use code graders where possible, LLM graders where necessary, and human graders to calibrate the other two.
+Anthropic's advice: "deterministic graders where possible, LLM graders where necessary or for additional flexibility, and using human graders judiciously for additional validation."
 
 | Type of eval | Question it answers | Expected pass rate |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ Anthropic's advice: use code graders where possible, LLM graders where necessary
 | Failure taxonomy | The list of failure types with counts, from error analysis | Which evals to build first |
 | Code-based grader | Assertions in code: schema, regex, unit tests, state checks, tool-call checks | First choice when the check can be written in code |
 | LLM as a judge | An LLM grades outputs against a rubric, a reference answer or the context | Prompt design, validation, cost |
-| Judge biases | Position (prefers the first or second answer), verbosity (prefers longer), self-preference (prefers its own model family's outputs), weak at checking maths and reasoning | Mitigations: swap order, rubric, reference answer, a different model family |
+| Judge biases | Position (prefers the first or second answer), verbosity (prefers longer), self-enhancement (prefers answers it generated itself), weak at checking maths and reasoning | Mitigations: swap order, rubric, reference answer, a different model family |
 | Rubric | Written criteria for pass and fail, with examples | Specific to one failure type; examples of both verdicts |
 | Binary vs Likert | Pass/fail vs a 1–5 score | Binary forces a decision and is easier to act on and to validate |
 | Pointwise vs pairwise | Grade one output alone vs choose the better of two | Pairwise for comparing versions; pointwise for absolute quality and monitoring |
@@ -228,7 +228,7 @@ Error analysis is reading traces and recording what went wrong. Open coding: wri
 <details>
 <summary><b>Q5. Code-based graders, LLM judges or human review: when do you use each?</b></summary>
 
-Code-based when the criterion can be checked in code: valid JSON, required fields, a regex for a phone number, the SQL runs and returns the right rows, the unit tests pass, the right tool was called, the refund exists in the database. They are fast, free and deterministic, so they can run on every commit. LLM judges when the criterion needs reading comprehension: is every claim supported by the context, did the reply follow the tone guide, did it answer the question. Validate them against human labels first. Human review to define the criteria, label data for judge validation, check high-stakes outputs, and spot-check production. A typical suite is mostly code checks, a few LLM judges for specific failure types, and a small amount of human labelling to keep the judges honest.
+Code-based when the criterion can be checked in code: valid JSON, required fields, a regex for a phone number, the SQL runs and returns the right rows, the unit tests pass, the right tool was called, the refund exists in the database. They are fast, free and deterministic, so they can run on every commit. LLM judges when the criterion needs reading comprehension: is every claim supported by the context, did the reply follow the tone guide, did it answer the question. Validate them against human labels first. Human review to define the criteria, label data for judge validation, check high-stakes outputs, and spot-check production. A typical suite is mostly code checks, a few LLM judges for specific failure types, and a small amount of human labelling to measure how well the judges agree with people.
 
 </details>
 
@@ -250,7 +250,7 @@ A capability eval measures what the system can do and should start with a low pa
 - Few-shot examples of both verdicts, taken from labelled data, including borderline cases.
 - Give the judge what it needs: the context for faithfulness, a reference answer for correctness.
 - Structured output (a schema with `critique` and `verdict`) so parsing never fails.
-- Where possible, use a model from a different family than the one being judged, which reduces self-preference bias.
+- Where possible, use a model from a different family than the one being judged, which reduces self-enhancement bias.
 
 The prompt in [4.8.2](#482-an-llm-judge-validated-against-human-labels) follows this pattern. Then validate it ([Q9](#llm-as-a-judge)).
 
@@ -263,7 +263,7 @@ From the MT-Bench paper and later work:
 
 - **Position bias:** in pairwise comparisons, judges prefer the answer in one position. Changing the order let Vicuna-13B beat ChatGPT on 66 of 80 queries with ChatGPT as the judge. Fix: run both orders and count a win only when both agree.
 - **Verbosity bias:** judges prefer longer answers. Fix: a rubric that says length is not quality, reference answers, and comparing answers of similar length. Swapping order does not fix it; [4.8.2](#482-an-llm-judge-validated-against-human-labels) shows a longer wrong answer winning in both orders.
-- **Self-preference:** judges favour outputs from their own model family. Fix: judge with a different family, or several judges.
+- **Self-enhancement:** judges favour answers they generated themselves. Fix: judge with a different model, ideally from another family, or use several judges.
 - **Weak at maths and multi-step reasoning:** a judge can approve a wrong calculation. Fix: give it the reference answer, or check with code.
 - **Leniency:** judges pass too much. Fix: measure TNR on labelled failures.
 
@@ -286,7 +286,7 @@ A pass/fail verdict forces a decision on a clear criterion, and the result is ea
 <details>
 <summary><b>Q11. Pointwise or pairwise judging: when do you use each?</b></summary>
 
-Pairwise (which of these two answers is better?) is more reliable for comparing two versions, because relative judgments are easier than absolute ones; Chatbot Arena turns pairwise human votes into a ranking. It needs both answers to the same input, so it suits A/B comparisons and model selection, not production monitoring. Run both orders to remove position bias. Pointwise (does this answer pass?) gives an absolute measure you can track over time and run on single production outputs. A common setup is pointwise binary judges for monitoring and regression, and pairwise judging when choosing between two candidate prompts or models.
+Pairwise (which of these two answers is better?) is more reliable for subjective qualities such as tone, clarity or overall helpfulness, because choosing the better of two is easier than scoring one on its own; Chatbot Arena turns pairwise human votes into a ranking. It needs both answers to the same input, so it suits A/B comparisons and model selection, not production monitoring. Run both orders to remove position bias. Pointwise (does this answer pass?) works well for clear criteria such as faithfulness or format, gives an absolute measure you can track over time, and runs on single production outputs. A common setup is pointwise binary judges for monitoring and regression, and pairwise judging when choosing between two candidate prompts or models.
 
 </details>
 
@@ -747,4 +747,4 @@ Done when: the judge reaches TPR and TNR of at least 0.8 on the held-out labels,
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 3. AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) · Next: 5. Seven design patterns (in progress)
+[← Back to contents](README.md) · Previous: [← 3. AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) · Next: [5. Seven design patterns →](05-design-patterns.md)

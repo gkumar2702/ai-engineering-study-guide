@@ -1,0 +1,711 @@
+# 5. Seven AI engineering design patterns
+
+These seven patterns come up again and again in LLM products: RAG, fine-tuning, caching, guardrails with defensive UX, user feedback, agentic evals and LLM observability. The list follows Eugene Yan's [Patterns for building LLM-based systems and products](https://eugeneyan.com/writing/llm-patterns/), with agentic evals and observability added. Interviewers ask which pattern solves which problem, what each costs, and how they fit together in one request path. RAG, evals and fine-tuning have their own topics; this one covers all seven briefly and goes deeper into caching, guardrails and defensive UX, feedback loops and observability.
+
+[← Back to contents](README.md) · Previous: [← 4. Evals](04-evals.md) · Next: 6. AI system design (in progress)
+
+## Contents
+
+- [5.1 The seven patterns at a glance](#51-the-seven-patterns-at-a-glance)
+- [5.2 Which pattern for which problem](#52-which-pattern-for-which-problem)
+- [5.3 Key concepts](#53-key-concepts)
+- [5.4 Caching](#54-caching)
+- [5.5 Guardrails and defensive UX](#55-guardrails-and-defensive-ux)
+- [5.6 User feedback](#56-user-feedback)
+- [5.7 LLM observability](#57-llm-observability)
+- [5.8 Read and watch](#58-read-and-watch)
+- [5.9 Interview Q&A](#59-interview-qa)
+  - [Choosing patterns](#choosing-patterns) (Q1–Q3)
+  - [Caching](#caching) (Q4–Q8)
+  - [Guardrails and defensive UX](#guardrails-and-defensive-ux) (Q9–Q14)
+  - [User feedback](#user-feedback) (Q15–Q17)
+  - [Observability](#observability) (Q18–Q22)
+  - [Agentic evals and fine-tuning](#agentic-evals-and-fine-tuning) (Q23–Q24)
+- [5.10 Code](#510-code)
+- [5.11 Build project](#511-build-project)
+
+---
+
+## 5.1 The seven patterns at a glance
+
+```mermaid
+flowchart LR
+    U[User] --> UX[Defensive UX:<br/>expectations, edit, undo]
+    UX --> IG[Input guardrails:<br/>PII, injection, scope]
+    IG --> C{Cache hit?}
+    C -->|yes| OG
+    C -->|no| R[RAG:<br/>retrieve context]
+    R --> L[LLM call<br/>base or fine-tuned model]
+    L --> OG[Output guardrails:<br/>schema, grounding, safety]
+    OG --> UX2[Response with citations<br/>and feedback controls]
+    UX2 --> F[User feedback:<br/>thumbs, edits, escalations]
+    F --> D[Datasets:<br/>eval cases, preference pairs]
+    D --> E[Evals, including agentic evals]
+    D --> FT[Fine-tuning]
+    O[Observability: one trace per request,<br/>a span for every step above] -.-> C
+    O -.-> R
+    O -.-> L
+    O -.-> OG
+```
+
+| Pattern | Problem it solves | How it works | Main cost or risk | Covered in |
+| --- | --- | --- | --- | --- |
+| RAG | The model lacks recent, private or citable knowledge | Retrieve relevant chunks and put them in the prompt | Retrieval quality limits answer quality; extra latency | [Topic 2](02-rag-and-retrieval-metrics.md) |
+| Fine-tuning | Prompting can't reach the format, style, domain behaviour or cost target | Train the weights on examples (SFT) or preferences (DPO), often with LoRA | Data collection, training cost, retraining when the base model changes | Topic 9 |
+| Caching | Latency and cost of repeated work | Reuse answers (exact or semantic cache) or processed prompt prefixes (prompt caching) | Stale or wrong answers from false cache hits | [5.4](#54-caching) |
+| Guardrails and defensive UX | Unsafe, malformed or ungrounded inputs and outputs; users trusting wrong answers | Checks before and after the model; an interface that sets expectations and lets users correct the system | Added latency; false positives block good requests | [5.5](#55-guardrails-and-defensive-ux), topic 7 |
+| User feedback | No signal on how the product performs for real users | Collect explicit (thumbs) and implicit (edits, retries, escalations) signals; curate them into datasets | Sparse, biased signals; privacy | [5.6](#56-user-feedback) |
+| Agentic evals | Agents fail across many steps, not in one output | Grade outcomes, trajectories and tool calls over repeated trials | Building realistic environments and graders | [Topic 4](04-evals.md#484-grading-an-agent-over-repeated-trials) |
+| LLM observability | You can't see what happened in a specific request, or spot drift | Distributed traces with spans for retrieval, LLM calls, tools and guardrails; metrics and alerts | Storage cost; logging user data | [5.7](#57-llm-observability) |
+
+Yan's original list has evals, RAG, fine-tuning, caching, guardrails, defensive UX and collecting user feedback, and he places them on two axes: improving performance vs reducing cost and risk, and closer to the data vs closer to the user. The list here merges guardrails with defensive UX, narrows evals to agentic evals, and adds observability. The source list puts it this way: evals tell you what a system will likely do before you ship; observability tells you what it did for a specific request.
+
+## 5.2 Which pattern for which problem
+
+| Symptom | First pattern to try | Why |
+| --- | --- | --- |
+| Answers are out of date or miss company-specific facts | RAG | Knowledge changes faster than you can retrain |
+| Output format or tone is inconsistent despite a detailed prompt | Structured outputs, then fine-tuning | Constrained decoding fixes format; fine-tuning teaches style |
+| Costs too much at high volume on a narrow task | Caching; then a smaller fine-tuned model | Reuse first; then make each call cheaper |
+| Same long system prompt or document sent on every call | Prompt caching | Cache reads cost a tenth of base input or less |
+| Many users ask the same questions | Exact cache, then a semantic cache with entity checks | Skips the model call entirely |
+| Users paste personal data; outputs sometimes break policy | Guardrails | Enforce rules in code, outside the model |
+| Users trust wrong answers | Defensive UX: citations, confidence cues, easy correction | Makes errors visible and cheap to fix |
+| You don't know whether a change helped | Evals before release; feedback and observability after | Measure instead of guessing |
+| A user reports a bad answer and you can't reproduce it | Observability | The trace holds the exact prompt, context, model and output |
+| An agent sometimes takes a wrong action | Agentic evals, plus guardrails on actions | Find the failure rate; block unsafe actions |
+
+## 5.3 Key concepts
+
+| Concept | What it is | What interviewers check |
+| --- | --- | --- |
+| Eugene Yan's patterns | Evals, RAG, fine-tuning, caching, guardrails, defensive UX, user feedback | Naming them and the problem each solves |
+| Exact-match cache | Key on a hash of the normalized request; return the stored answer | Normalization, TTL, scoping per user or tenant |
+| Semantic cache | Embed the query; reuse the answer of the most similar past query above a threshold | False hits on near-duplicates with different meanings ([5.10.1](#5101-a-semantic-cache-with-an-entity-guard)) |
+| Prompt caching | The provider stores the processed prompt prefix (its KV cache) and reuses it for requests with the same prefix | Stable content first, varying content last; write and read prices; TTL |
+| KV cache | Keys and values of earlier tokens kept during generation so each new token doesn't recompute them | Within one request (topic 1); prefix caching extends it across requests |
+| Cache invalidation | Removing or expiring entries when the source data, prompt or model changes | TTLs, version keys, event-based purges |
+| Input guardrails | Checks before the model: PII redaction, prompt-injection detection, topic scope, length limits | Where they run, latency, false positives |
+| Output guardrails | Checks after the model: schema validation, grounding and citation checks, safety classifiers, PII leaks | Retry, repair or fall back when a check fails |
+| Action guardrails | Limits on what an agent's tools may do: allowlists, approval, spending caps | Enforced in code, not in the prompt |
+| Safety classifier | A model that labels inputs or outputs against a harm taxonomy (Llama Guard) | Cost and latency vs a rules-based check |
+| Canary token | A random string in the system prompt; finding it in output means the prompt leaked | A cheap leak detector |
+| Fallback | A safe default when checks fail or the model is down: a canned reply, a smaller model, a human | Never fail silently |
+| Defensive UX | Interface design that expects errors: set expectations, show sources, allow edits and undo, ask for confirmation | Lowering the cost of a wrong answer for the user |
+| Explicit feedback | Thumbs, ratings, written comments | Sparse (few users give it) and biased toward strong reactions |
+| Implicit feedback | Behaviour: copied, sent unchanged, edited, regenerated, abandoned, escalated | Higher volume; must be interpreted carefully |
+| Data flywheel | Usage produces feedback, feedback becomes datasets, datasets improve the system, which attracts more usage | How feedback turns into eval cases and training data |
+| Preference pairs | (prompt, chosen, rejected) triples, for example a user's edit as chosen and the model draft as rejected | Training data for DPO or reward models |
+| Distributed trace | All the spans for one request, linked by a trace id | One trace per request across services |
+| Span | One timed operation in a trace with attributes: retrieval, LLM call, tool call, guardrail | Which attributes to record |
+| GenAI semantic conventions | OpenTelemetry's standard `gen_ai.*` attribute names for LLM spans (model, tokens, operation) | Vendor-neutral tracing; status is still Development |
+| p50 / p95 latency | Median and 95th-percentile duration | Users notice the tail; averages hide it |
+| Time to first token (TTFT) | Time until the first streamed token arrives | What users perceive as speed in chat |
+| Cost per request | Tokens times prices, by token type (input, cached, output) | Budgets and alerts; cost per successful task |
+| Drift | Inputs, outputs or quality changing over time | Alerting on judge pass rates, refusal rates, input topics |
+| Evals vs observability | Evals predict behaviour before release; observability records what happened in production | Using both |
+
+## 5.4 Caching
+
+| Layer | Key | What is reused | Saves | Risk |
+| --- | --- | --- | --- | --- |
+| Exact-match cache | Hash of the normalized request (plus user or tenant, prompt version, model) | The final answer | The whole LLM call | Low hit rate on free text |
+| Semantic cache | Embedding of the query; nearest neighbour above a threshold | The answer to a similar past query | The whole LLM call | Wrong answers when similar wording means something different |
+| Prompt (prefix) caching | Exact prefix of tools, system prompt and messages | The model's processed prefix (KV cache) | Input cost and time to first token; output is still generated | None for correctness; only saves money if the prefix repeats within the TTL |
+| Tool and retrieval cache | Tool name and arguments; query embedding | Tool results, retrieved chunks, embeddings | API calls, retrieval latency | Stale data |
+
+**Prompt caching on the Claude API** (from the [prompt caching docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)): the cache covers the prefix in the order tools, system, messages, up to the block marked with `cache_control`. Writes cost 1.25× the base input price for the default 5-minute TTL and 2× for the 1-hour TTL; reads cost 0.1× on most models and 0.05× on Claude Opus 5.5 and Sonnet 5.5. Each use refreshes the TTL at no cost. The minimum cacheable prefix is 512 tokens on Claude Sonnet 5.5 and other recent models, and up to 4,096 on some older ones; shorter prompts are processed without caching and without an error. A request can have up to 4 breakpoints, and each breakpoint looks back at most 20 blocks for an earlier entry. The usage fields `cache_creation_input_tokens` and `cache_read_input_tokens` show whether the cache was written or read.
+
+When prompt caching pays off: n requests share a prefix of P tokens within the TTL. With write price w and read price r (as multiples of the base input price):
+
+```math
+\text{cost without cache} = nP, \qquad \text{cost with cache} = wP + (n-1)\,rP
+```
+
+With w = 1.25 and r = 0.1, two requests already cost 1.35P instead of 2P, and 100 requests cost 11.15P instead of 100P. Put content that never changes first (tools, system prompt, long documents) and content that changes (timestamps, the user's message) after the breakpoint; one changed token early in the prompt invalidates everything after it.
+
+**Response caches:** the expected cost per request with hit rate h is roughly (1 − h) × the cost of an LLM call, plus the lookup cost. The hit rate you can get without wrong answers depends on how much of the meaning sits in small tokens such as order ids, error codes and amounts. [5.10.1](#5101-a-semantic-cache-with-an-entity-guard) shows that near-duplicates such as "E1042" vs "E1043" (0.95) and "A100" vs "A101" (0.97) score as high as the closest paraphrases and far above the loosest ones (0.64), so no threshold separates them on its own.
+
+## 5.5 Guardrails and defensive UX
+
+| Layer | Checks | Typical tools | On failure |
+| --- | --- | --- | --- |
+| Input | Length limits, PII detection and redaction, prompt-injection classifiers, topic scope, rate limits | Regex and checksums, [Presidio](https://microsoft.github.io/presidio/), small classifiers, [Llama Guard](https://arxiv.org/abs/2312.06674) | Redact, refuse, or route to a human |
+| Retrieval | Access control on documents, marking retrieved text as untrusted data | Per-user filters in the vector store | Drop the document |
+| Output | Schema validation, citations that point to retrieved documents, grounding checks, safety classifiers, PII and secret leaks, canary tokens | Pydantic or JSON Schema, structured outputs, NLI or LLM judges, [Guardrails AI](https://github.com/guardrails-ai/guardrails), [NeMo Guardrails](https://github.com/NVIDIA/NeMo-Guardrails) | Retry with the error, repair, or fall back |
+| Actions (agents) | Tool allowlists, argument limits, approval for risky actions, spending caps | Code in the tool layer ([topic 3](03-ai-agents-memory-and-mcp.md#32-the-agent-loop)) | Block and ask for approval |
+| Interface (defensive UX) | Expectations, citations, confidence cues, edit and undo, confirmation before actions, feedback controls | Product design | Make errors visible and easy to fix |
+
+Guardrails written as rules in the prompt are requests the model may not follow; guardrails in code run every time. Regex rules are fast but easy to get around: in [5.10.2](#5102-input-and-output-guardrails-with-retry-and-fallback) a reworded injection passes the pattern list. Use layers, and limit what the model can do in the first place (topic 7).
+
+Defensive UX, from Yan's post and design guides such as Google's [People + AI Guidebook](https://pair.withgoogle.com/guidebook/) and Apple's [machine learning guidelines](https://developer.apple.com/design/human-interface-guidelines/machine-learning):
+
+- **Set expectations:** say what the assistant can and can't do, and that it can be wrong.
+- **Show sources:** citations the user can open, so they can check claims.
+- **Make correction cheap:** editable drafts, regenerate, undo, multiple options to choose from.
+- **Confirm before acting:** show the exact action (send this email to these people) before an agent does it.
+- **Handle failure plainly:** a clear fallback message and a route to a person, not a confident wrong answer.
+- **Collect feedback in the flow:** thumbs and edits where the user already is.
+
+## 5.6 User feedback
+
+| Signal | Type | Volume | What it tells you | Watch out for |
+| --- | --- | --- | --- | --- |
+| Thumbs up or down | Explicit | Low (a few percent of responses in many products) | Strong satisfaction or dissatisfaction | Mostly from users with strong reactions; noisy at low counts |
+| Written comment | Explicit | Very low | Why something failed | Hard to aggregate |
+| Copied or sent unchanged | Implicit | High | The output was usable as is | Copying can also mean copying to complain |
+| Edited before use | Implicit | High | What was wrong; the edit is a corrected example | Edits can contain personal data |
+| Regenerated | Implicit | Medium | First answer was not good enough | Some users regenerate to see alternatives |
+| Abandoned or escalated to a human | Implicit | Medium | Task failed | Can be caused by things outside the model |
+
+The loop: log every response with its prompt version, model and signals; compare versions on the signals; send failures (thumbs down, escalations, regenerations) to people for labelling so they become eval cases; turn substantial edits into preference pairs; and use accepted outputs as fine-tuning examples. Yan calls this the data flywheel. Redact personal data before any of it becomes training data.
+
+## 5.7 LLM observability
+
+One request produces one **trace**; each step is a **span** with a start time, a duration, a status and attributes. OpenTelemetry's [GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) standardize the attribute names, so traces from different SDKs and vendors look the same. Their status is still Development, so names can change; the core ones:
+
+| Attribute | Example | Notes |
+| --- | --- | --- |
+| `gen_ai.operation.name` | `chat`, `embeddings`, `retrieval`, `execute_tool`, `invoke_agent` | Span name should be `{operation} {model}`, for example `chat claude-sonnet-5-5` |
+| `gen_ai.provider.name` | `anthropic` | Replaced the older `gen_ai.system` |
+| `gen_ai.request.model`, `gen_ai.response.model` | `claude-sonnet-5-5` | Requested vs actually used |
+| `gen_ai.usage.input_tokens` | 3221 | Should include cached tokens. Anthropic's `input_tokens` excludes cache reads and writes, so add them when mapping |
+| `gen_ai.usage.cache_read.input_tokens` | 2400 | Tokens served from the provider's cache |
+| `gen_ai.usage.output_tokens` | 266 | Should include reasoning tokens |
+| `gen_ai.response.finish_reasons` | `["end_turn"]` | Spot truncation (`max_tokens`) and refusals |
+| `gen_ai.tool.name` | `get_order` | On `execute_tool` spans |
+| `error.type` | `overloaded_error` | Set with an error status |
+
+Prompts and outputs (`gen_ai.input.messages`, `gen_ai.output.messages`) are opt-in in the conventions, because they contain user data. What to monitor from the spans: p50 and p95 latency per step and per request, time to first token, error and refusal rates, tokens and cost per request, cache hit rate, guardrail block rates, judge pass rates on sampled traces, and user feedback rates, each broken down by prompt version and model. Alert on changes, not only on fixed limits.
+
+## 5.8 Read and watch
+
+| Source | What you get from it |
+| --- | --- |
+| [Eugene Yan: Patterns for building LLM-based systems and products](https://eugeneyan.com/writing/llm-patterns/) | The original seven patterns with research and examples |
+| [Chip Huyen: Building a generative AI platform](https://huyenchip.com/2024/07/25/genai-platform.html) | The same components assembled into one architecture: context, guardrails, routers, caches, observability |
+| [Claude docs: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) | Breakpoints, TTLs, pricing, minimum lengths, usage fields |
+| [vLLM: Automatic prefix caching](https://docs.vllm.ai/en/latest/design/prefix_caching.html) | How a self-hosted server shares KV cache blocks across requests |
+| [GPTCache](https://github.com/zilliztech/GPTCache) | An open-source semantic cache: embedding, similarity evaluation, storage |
+| [NeMo Guardrails](https://github.com/NVIDIA/NeMo-Guardrails) and [Guardrails AI](https://github.com/guardrails-ai/guardrails) | Frameworks for input, output and dialogue rails, and output validators |
+| [Llama Guard](https://arxiv.org/abs/2312.06674) | An LLM fine-tuned to classify prompts and responses against a safety taxonomy |
+| [Microsoft Presidio](https://microsoft.github.io/presidio/) | PII detection and anonymization |
+| [Claude docs: Reduce hallucinations](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations) and [Citations](https://platform.claude.com/docs/en/build-with-claude/citations) | Grounding techniques and API-level citations |
+| [Simon Willison: The lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) | Private data, untrusted content and a way to send data out: why guardrails alone don't stop injection |
+| [Google People + AI Guidebook](https://pair.withgoogle.com/guidebook/) and [Apple HIG: Machine learning](https://developer.apple.com/design/human-interface-guidelines/machine-learning) | Defensive UX: expectations, feedback, errors, attribution |
+| [Chip Huyen: RLHF](https://huyenchip.com/2023/05/02/rlhf.html), [InstructGPT](https://arxiv.org/abs/2203.02155) and [DPO](https://arxiv.org/abs/2305.18290) | How preference data trains models |
+| [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) and the [Python SDK](https://opentelemetry.io/docs/languages/python/) | Attribute names for LLM spans; the SDK used in [5.10.3](#5103-tracing-a-rag-request-with-opentelemetry) |
+| [Langfuse](https://langfuse.com/docs), [Arize Phoenix](https://arize.com/docs/phoenix) and [OpenLIT](https://github.com/openlit/openlit) | Open-source LLM tracing, evals and dashboards |
+| [Anthropic: Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) | Agentic evals ([topic 4](04-evals.md)) |
+
+## 5.9 Interview Q&A
+
+Answer each question out loud before opening it.
+
+### Choosing patterns
+
+<details>
+<summary><b>Q1. Walk me through the main design patterns for LLM systems.</b></summary>
+
+Eugene Yan's seven: evals to measure performance, RAG to add knowledge, fine-tuning to get better at specific tasks, caching to cut latency and cost, guardrails to ensure output quality, defensive UX to handle errors gracefully, and user feedback to build a data flywheel. Two additions are common now: agentic evals for multi-step agents, and observability for tracing what happened in each production request. Then place them on one request path ([5.1](#51-the-seven-patterns-at-a-glance)): UX and input guardrails, cache lookup, retrieval, the model call, output guardrails, the response with feedback controls, with tracing across every step and feedback flowing into eval and training datasets.
+
+</details>
+
+<details>
+<summary><b>Q2. Prompting, RAG or fine-tuning: how do you choose?</b></summary>
+
+Start with prompting and evals, since they are the cheapest to change. Add RAG when the model lacks knowledge: private, recent or frequently changing facts, or answers that need citations. Consider fine-tuning when the problem is behaviour rather than knowledge: a consistent format or style, a narrow task where a smaller fine-tuned model would cut cost and latency, or domain language the prompt can't teach. They combine: fine-tune for format and use RAG for facts. Fine-tuning to add facts tends to work poorly and goes stale. Topic 9 covers fine-tuning in depth.
+
+</details>
+
+<details>
+<summary><b>Q3. You're launching a new LLM feature next month. Which patterns do you add first?</b></summary>
+
+1. A small eval set and tracing from day one, so every later change is measured and every bad answer can be debugged.
+2. Output guardrails that are cheap and catch serious problems: schema validation, PII checks, citation checks.
+3. Prompt caching if there is a long stable prefix, which costs nothing in correctness.
+4. Defensive UX: citations, editable drafts, a thumbs control and an escalation path.
+5. Feedback logging tied to the prompt version.
+
+Response caching, safety classifiers and fine-tuning come later, when traffic and data show they are needed.
+
+</details>
+
+### Caching
+
+<details>
+<summary><b>Q4. What kinds of caching can an LLM application use?</b></summary>
+
+From the outside in ([5.4](#54-caching)): an exact-match response cache keyed on the normalized request; a semantic cache that reuses answers to similar queries; tool, retrieval and embedding caches; prompt (prefix) caching at the provider or inference server, which reuses the processed prompt prefix; and the KV cache inside one generation. Response caches skip the model call entirely but can return wrong or stale answers. Prompt caching never changes the answer; it cuts input cost and time to first token when the same prefix repeats.
+
+</details>
+
+<details>
+<summary><b>Q5. Design a semantic cache. What can go wrong?</b></summary>
+
+Embed each query, look up the nearest cached query, and return its answer if the similarity is above a threshold and the entry hasn't expired. Key entries by tenant or user, prompt version and model, so a change to any of them misses the cache. What goes wrong: queries that differ in one small token mean different things ("error E1042" vs "error E1043", "order A100" vs "A101"), and embeddings rate them as more similar than real paraphrases. In [5.10.1](#5101-a-semantic-cache-with-an-entity-guard), with a threshold of 0.80, half the near-duplicate pairs get a wrong cached answer while three of eight paraphrases still miss. Mitigations: require extracted entities (ids, codes, amounts) to match exactly; tune the threshold on labelled pairs from your traffic; cache only answers that don't depend on the user; use short TTLs for data that changes; and evaluate wrong-hit rates, not only hit rates.
+
+</details>
+
+<details>
+<summary><b>Q6. How does prompt caching work, and how do you structure prompts for it?</b></summary>
+
+The provider stores the model's processed state (the KV cache) for a prompt prefix. A later request with an identical prefix, within the TTL, starts from that state instead of reprocessing it. On the Claude API you mark the end of the cacheable prefix with `cache_control`; the prefix covers tools, then system, then messages. Writes cost 1.25× base input (5-minute TTL) or 2× (1 hour), reads cost 0.1× on most models, so a prefix used twice already saves money. Structure: tools and system prompt first, then long static documents, then the conversation, with the user's new message last. Keep timestamps, request ids and per-user data out of the prefix: one changed token invalidates everything after it. Check `cache_read_input_tokens` in the usage to confirm hits.
+
+</details>
+
+<details>
+<summary><b>Q7. How do you handle cache invalidation, personalization and privacy?</b></summary>
+
+Include in the cache key everything that changes the answer: tenant or user id for personalized or permissioned answers, prompt version, model id, retrieval index version, and locale. Expire entries with TTLs matched to how fast the source data changes, and purge by event when a document is updated (keep a map from source document to cache entries). Never share cached answers across users when the answer depends on their data or permissions. Cache only after output guardrails pass, so a bad answer isn't served repeatedly. Store cached answers under the same retention and deletion rules as the rest of your user data.
+
+</details>
+
+<details>
+<summary><b>Q8. How do you measure whether caching works?</b></summary>
+
+For response caches: hit rate, wrong-hit rate (sample hits and have people or a judge check whether the cached answer fits the new query), latency for hits vs misses, and cost saved. For prompt caching: the share of input tokens read from the cache (`cache_read_input_tokens` over total input), cache write volume (frequent writes with few reads mean the prefix keeps changing), and time to first token before and after. Run evals with the cache on to confirm quality didn't drop.
+
+</details>
+
+### Guardrails and defensive UX
+
+<details>
+<summary><b>Q9. What guardrails would you put around an LLM application, and where?</b></summary>
+
+In layers ([5.5](#55-guardrails-and-defensive-ux)). Input: length limits, PII redaction, prompt-injection detection, topic scope. Retrieval: access control so users only retrieve documents they may see, and retrieved text treated as data. Output: schema validation, citations checked against retrieved documents, grounding checks, safety classifiers, PII and secret leak checks, a canary token for system-prompt leaks. Actions: tool allowlists, limits and human approval in code. Each check needs a defined failure action: redact, retry with the error message, fall back to a safe reply, or route to a person. [5.10.2](#5102-input-and-output-guardrails-with-retry-and-fallback) implements these.
+
+</details>
+
+<details>
+<summary><b>Q10. Would you build guardrails yourself or use a library such as NeMo Guardrails, Guardrails AI or Llama Guard?</b></summary>
+
+Write the product-specific checks yourself: schema validation, citation checks, business rules, action limits. They are short and you need full control over them. Use existing components for problems that need trained models or broad coverage: PII detection (Presidio), safety classification (Llama Guard or a provider's moderation endpoint), prompt-injection classifiers. Frameworks such as NeMo Guardrails help when you need dialogue-level rules across many flows. Whatever you use, evaluate each guardrail on labelled data for both catch rate and false-positive rate, and measure the latency it adds.
+
+</details>
+
+<details>
+<summary><b>Q11. Guardrails add latency. How do you keep it low?</b></summary>
+
+Run fast deterministic checks (regex, schema, length) first and call model-based checks only when needed. Run input checks in parallel with retrieval, and cancel the request if a check fails. Use small classifiers instead of a large LLM for classification. For streaming output, check chunks as they arrive and stop the stream on a violation, or buffer only the parts that need checking (for example, hold back a reply until its citations are verified). Cache classifier results for repeated inputs. Measure guardrail latency per span in traces ([5.10.3](#5103-tracing-a-rag-request-with-opentelemetry)) so you can see what each check costs.
+
+</details>
+
+<details>
+<summary><b>Q12. What is defensive UX? Give examples.</b></summary>
+
+Designing the interface on the assumption that the model will sometimes be wrong. Examples: telling users what the assistant can do and that it can make mistakes; showing citations they can open; presenting drafts the user edits before sending; offering several options rather than one answer; confirming before an agent acts, with the exact action shown; undo; a clear fallback and a route to a person when the system can't answer; and feedback controls next to each response. The goal is that a wrong answer is noticed and fixed before it causes harm.
+
+</details>
+
+<details>
+<summary><b>Q13. How do you reduce hallucinations at the system level?</b></summary>
+
+Ground answers in retrieved documents and tell the model to answer only from them and to say when it doesn't know. Require citations and check in code that each cited document was retrieved; check grounding with an NLI model or an LLM judge for high-stakes answers. Use structured outputs so required fields can't be invented in free text. Allow "I don't know" and make the fallback acceptable in the UX. Show sources so users can verify. Measure the hallucination rate with evals (faithfulness, [topic 4](04-evals.md#45-rag-and-agent-metrics)) and in production on sampled traces.
+
+</details>
+
+<details>
+<summary><b>Q14. How do you measure whether a guardrail is good?</b></summary>
+
+Treat it as a classifier. Build a labelled set with violating and acceptable inputs or outputs, including borderline and reworded cases, and measure the catch rate (recall on violations) and the false-positive rate (good requests blocked). Both matter: a guardrail that blocks 5% of legitimate requests hurts the product. In production, track block rates over time and review a sample of blocked requests. Re-test after model or prompt changes, and add every bypass you find to the test set; the reworded injection in [5.10.2](#5102-input-and-output-guardrails-with-retry-and-fallback) is one such case.
+
+</details>
+
+### User feedback
+
+<details>
+<summary><b>Q15. How would you collect user feedback for an LLM feature?</b></summary>
+
+Explicit: thumbs up and down on each response, with an optional reason menu or comment after a thumbs down. Implicit: log whether the output was copied, sent unchanged, edited (and the edited text), regenerated, abandoned, or escalated to a person. Log each response with an id, the prompt version, the model and the retrieved documents, so feedback can be joined to the exact trace. Design the UI so giving feedback is part of the task: an editable draft gives you corrections without asking for them.
+
+</details>
+
+<details>
+<summary><b>Q16. How do you turn feedback into improvements, and what are the pitfalls?</b></summary>
+
+Use it in three ways ([5.10.4](#5104-the-feedback-loop)): failures (thumbs down, escalations, regenerations) go to people to label and become eval cases; substantial user edits become preference pairs (edit as chosen, draft as rejected) for DPO; accepted outputs become fine-tuning examples. Fix systematic problems in the prompt or retrieval first, since that is faster than training. Pitfalls: explicit feedback is sparse and comes mostly from users with strong reactions; implicit signals have more than one cause; feedback reflects your current users, not all users; edits and comments contain personal data that must be redacted before training; and training on your own accepted outputs can reinforce existing mistakes if nobody checks them.
+
+</details>
+
+<details>
+<summary><b>Q17. You ship prompt v7. Its thumbs-down rate is higher than v6's. Is v7 worse?</b></summary>
+
+Not necessarily. Check the counts first: in [5.10.4](#5104-the-feedback-loop), only about 20% of responses got any thumbs, so each version's thumbs-down rate rests on about 10 clicks. There, v7 has a higher thumbs-down rate (5.4% vs 4.0%) but more replies sent unchanged (70.8% vs 64.6%), fewer heavy edits and less than half the escalations (2.5% vs 5.6%); the simulated v7 is in fact better. Compare versions on several signals with confidence intervals, check whether the user mix changed (a new user segment, a UI change that made the button more visible), and confirm with an offline eval on the same cases or an A/B test.
+
+</details>
+
+### Observability
+
+<details>
+<summary><b>Q18. What is LLM observability, and how is it different from evals?</b></summary>
+
+Observability records what the system did for each production request: a trace with spans for retrieval, LLM calls, tool calls and guardrails, with inputs, outputs, tokens, latency, cost and errors, plus metrics and alerts built from them. Evals run the system on a fixed set of cases to predict how it will behave before you ship. They feed each other: traces of production failures become eval cases, and eval graders (LLM judges) run on sampled production traces to measure quality online.
+
+</details>
+
+<details>
+<summary><b>Q19. What would you record for each LLM request?</b></summary>
+
+A trace id tied to the user session and request id; the prompt version, model id and parameters; the full input messages and system prompt (subject to privacy rules); retrieved document ids and scores; each tool call with arguments, result and duration; the output and finish reason; token counts by type (input, cached, output) and cost; latency per step and time to first token; guardrail decisions; errors and retries; and later, the user's feedback joined by response id. Use the OpenTelemetry GenAI attribute names ([5.7](#57-llm-observability)) so any backend can read the traces.
+
+</details>
+
+<details>
+<summary><b>Q20. Which metrics and alerts would you set up?</b></summary>
+
+Latency: p50 and p95 per request and per step, and time to first token. Reliability: error rate by type (rate limits, overloads, timeouts), fallback rate, refusal rate. Cost: tokens and cost per request, per user and per feature, and the cache read share. Quality: guardrail block rates, judge pass rates on sampled traces, thumbs-down and escalation rates, each by prompt version and model. Alert on SLO breaches (p95 above 1,500 ms, error rate above 1% in [5.10.3](#5103-tracing-a-rag-request-with-opentelemetry)) and on sudden changes from the recent baseline, and send alerts with links to example traces.
+
+</details>
+
+<details>
+<summary><b>Q21. A user says the bot gave a wrong refund policy yesterday. How do you debug it?</b></summary>
+
+Find the trace by user and time, or by the response id from the feedback. Read the spans in order: what the input guardrail passed, which documents retrieval returned and with what scores, the exact prompt and model version sent, the raw output, and what the output guardrail did. That usually locates the fault: retrieval returned an outdated policy (fix the index or add a date filter), the right document was retrieved but the model misread it (prompt or model issue), or the answer came from a stale cache entry. Reproduce it with the same inputs, add it to the eval set, fix it, and confirm the eval passes.
+
+</details>
+
+<details>
+<summary><b>Q22. How do you handle privacy in LLM logs and traces?</b></summary>
+
+Decide what content to log: the OpenTelemetry conventions make prompts and outputs opt-in for this reason. Redact PII before logging, or log references to encrypted stores with tighter access. Set retention periods and delete on user request. Restrict who can read raw traces, and audit access. When sending traces to a third-party observability service or an external LLM judge, check the data processing agreement and the region. Keep metrics (latency, tokens, cost) separate from content, so dashboards don't need access to user text.
+
+</details>
+
+### Agentic evals and fine-tuning
+
+<details>
+<summary><b>Q23. Why do agents need their own eval pattern?</b></summary>
+
+An agent's output is a sequence of actions in an environment, so a final message can look right while the actions were wrong (claiming a refund that was never made) or unsafe (refunding without checking the order). Agentic evals grade the outcome by inspecting the environment's state, apply rules to the trajectory, check tool-call accuracy, and run each task several times to report pass^k, because agents vary between runs. Topic 4 has the details and code ([4.8.4](04-evals.md#484-grading-an-agent-over-repeated-trials)).
+
+</details>
+
+<details>
+<summary><b>Q24. Where does fine-tuning fit among the patterns?</b></summary>
+
+It is the last step for a narrow, high-volume task once the other patterns are in place: evals tell you prompting has stopped improving, feedback and traces have produced enough examples, and the cost or latency of a large model matters. Common uses: a small model fine-tuned to match a large model's outputs on one task (distillation), consistent formats, classification and routing. It combines with RAG (fine-tune for behaviour, retrieve for facts) and needs the same evals before and after training. Topic 9 covers methods (LoRA, SFT, DPO).
+
+</details>
+
+## 5.10 Code
+
+All scripts are in [`code/05_patterns/`](code/05_patterns/) and were run on 13 Dec 2026; output is shown under each. None needs an API key: 5.10.2 uses a scripted fake model, and 5.10.3 and 5.10.4 use simulated requests and logs. 5.10.5 calls the real API and was not run. 5.10.3 uses `opentelemetry-sdk` 1.27.
+
+### 5.10.1 A semantic cache with an entity guard
+
+File: [`semantic_cache.py`](code/05_patterns/semantic_cache.py)
+
+```python
+def entities(q: str) -> set[str]:
+    """Tokens that change the answer if they change: order ids, error codes, amounts, numbers."""
+    return set(re.findall(r"\b[a-z]\d{3,}\b|\$?\d+(?:\.\d+)?", q.lower()))
+
+
+class SemanticCache:
+    def __init__(self, threshold: float = 0.85, ttl_s: float = 3600, entity_guard: bool = True):
+        self.threshold, self.ttl, self.guard = threshold, ttl_s, entity_guard
+        self.exact: dict[str, tuple[str, float]] = {}            # hash of normalized query -> (answer, time)
+        self.queries: list[str] = []
+        self.answers: list[str] = []
+        self.times: list[float] = []
+        self.vecs = np.empty((0, 384), dtype="float32")
+        self.stats = {"exact": 0, "semantic": 0, "miss": 0}
+
+    def get(self, q: str, now: float | None = None):
+        now = time.time() if now is None else now
+        key = hashlib.sha256(normalize(q).encode()).hexdigest()
+        if key in self.exact and now - self.exact[key][1] < self.ttl:
+            self.stats["exact"] += 1
+            return self.exact[key][0], "exact", 1.0
+        if self.queries:
+            sims = self.vecs @ model.encode(q, normalize_embeddings=True)
+            i = int(sims.argmax())
+            fresh = now - self.times[i] < self.ttl
+            same_entities = not self.guard or entities(q) == entities(self.queries[i])
+            if sims[i] >= self.threshold and fresh and same_entities:
+                self.stats["semantic"] += 1
+                return self.answers[i], f"semantic (matched {self.queries[i]!r})", float(sims[i])
+        self.stats["miss"] += 1
+        expired = key in self.exact and now - self.exact[key][1] >= self.ttl
+        return None, "miss (expired)" if expired else "miss", None
+
+    def put(self, q: str, answer: str, now: float | None = None) -> None:
+        now = time.time() if now is None else now
+        self.exact[hashlib.sha256(normalize(q).encode()).hexdigest()] = (answer, now)
+        self.queries.append(q); self.answers.append(answer); self.times.append(now)
+        self.vecs = np.vstack([self.vecs, model.encode([q], normalize_embeddings=True)])
+```
+
+The file also has 16 labelled query pairs: 8 paraphrases that should reuse a cached answer and 8 near-duplicates that should not.
+
+```text
+1) Cosine similarity of each pair:
+  entity guard off: threshold  hit rate (should hit)  false hits (should miss)
+                    0.60       1.00 (8/8)             0.88 (7/8)
+                    0.70       0.62 (5/8)             0.62 (5/8)
+                    0.80       0.62 (5/8)             0.50 (4/8)
+                    0.90       0.38 (3/8)             0.25 (2/8)
+  0.84  reuse  'how long do refunds take' -> 'how many days until I get my refund'
+  0.86  reuse  'how do I reset my password' -> 'I forgot my password, what do I do'
+  0.92  reuse  'can I cancel my order' -> 'is it possible to cancel an order I placed'
+  0.95  reuse  'what does error E1042 mean' -> 'what is error code E1042'
+  0.65  reuse  'do you ship internationally' -> 'can you deliver to other countries'
+  0.64  reuse  'how long does standard shipping take' -> 'when will my standard delivery arrive'
+  0.66  reuse  'can I return an ebook' -> 'are e-books refundable'
+  0.94  reuse  'what is the warranty on electronics' -> 'how long is the electronics warranty'
+  0.95  MISS   'what does error E1042 mean' -> 'what does error E1043 mean'
+  0.97  MISS   'refund status for order A100' -> 'refund status for order A101'
+  0.78  MISS   'how long does standard shipping take' -> 'how long does express shipping take'
+  0.69  MISS   'can I cancel my order' -> 'can I cancel my subscription'
+  0.44  MISS   'how do I reset my password' -> 'how do I change my email address'
+  0.87  MISS   'is shipping free over $50' -> 'is shipping free over $100'
+  0.83  MISS   'can I return an ebook' -> 'can I return a book'
+  0.61  MISS   'what is the warranty on electronics' -> 'what is the warranty on furniture'
+2) Same sweep with the entity guard:
+  entity guard on : threshold  hit rate (should hit)  false hits (should miss)
+                    0.60       1.00 (8/8)             0.50 (4/8)
+                    0.70       0.62 (5/8)             0.25 (2/8)
+                    0.80       0.62 (5/8)             0.12 (1/8)
+                    0.90       0.38 (3/8)             0.00 (0/8)
+3) Cache in use (threshold 0.80, guard on, TTL 1 hour):
+  'What does error E1042 mean?'            -> exact, sim 1.00
+  'what is error code E1042'               -> semantic (matched 'what does error E1042 mean'), sim 0.95
+  'what does error E1043 mean'             -> miss
+  'how many days until I get my refund'    -> semantic (matched 'how long do refunds take'), sim 0.84
+  'how long do refunds take'               -> miss (expired)
+  stats: {'exact': 1, 'semantic': 2, 'miss': 2}
+```
+
+Two results. First, the near-duplicates with different meanings score as high as or higher than the paraphrases: "refund status for order A100" vs "A101" scores 0.97, and "do you ship internationally" vs "can you deliver to other countries" only 0.65. No threshold works on similarity alone: at 0.80, half the wrong pairs hit and three of eight paraphrases miss. Second, requiring the entities (ids, codes, amounts) to match removes the false hits that differ in an entity. The remaining false hit at 0.80, "ebook" vs "book", has no entity to compare; it needs a higher threshold or labelled examples from your traffic. The last query misses because its entry is older than the one-hour TTL.
+
+### 5.10.2 Input and output guardrails with retry and fallback
+
+File: [`guardrails.py`](code/05_patterns/guardrails.py)
+
+```python
+def check_input(text: str, max_chars: int = 2000) -> Decision:
+    if len(text) > max_chars:
+        return Decision("block", reasons=["input too long"])
+    for pattern in INJECTION:
+        if re.search(pattern, text, re.IGNORECASE):
+            return Decision("block", reasons=[f"possible prompt injection: /{pattern}/"])
+    clean, found = redact_pii(text)
+    return Decision("allow", clean, [f"redacted {', '.join(found)}"] if found else [])
+
+
+class Answer(BaseModel):
+    answer: str
+    citations: list[str]
+
+
+def check_output(raw: str, retrieved_ids: set[str]) -> Decision:
+    if CANARY in raw:
+        return Decision("block", reasons=["system prompt leaked (canary found)"])
+    try:
+        out = Answer.model_validate(json.loads(raw))
+    except (json.JSONDecodeError, ValidationError) as e:
+        return Decision("retry", reasons=[f"invalid output: {type(e).__name__}"])
+    bad = [c for c in out.citations if c not in retrieved_ids]
+    if not out.citations or bad:
+        return Decision("retry", reasons=[f"citations not in retrieved docs: {bad or 'none given'}"])
+    clean, found = redact_pii(out.answer)
+    return Decision("allow", clean, [f"redacted {', '.join(found)} in output"] if found else [])
+
+
+FALLBACK = "I can't answer that reliably. I've passed your question to a support agent."
+REFUSAL = "I can only help with questions about orders, refunds and shipping."
+
+
+def guarded_call(llm, user_text: str, retrieved_ids: set[str], max_retries: int = 1):
+    log = {"llm_calls": 0, "reasons": []}
+    inp = check_input(user_text)
+    log["reasons"] += inp.reasons
+    if inp.action == "block":
+        return REFUSAL, "blocked at input", log
+    log["model_saw"] = inp.text
+    feedback = ""
+    for _ in range(1 + max_retries):
+        log["llm_calls"] += 1
+        out = check_output(llm(SYSTEM_PROMPT, inp.text + feedback), retrieved_ids)
+        log["reasons"] += out.reasons
+        if out.action == "allow":
+            return out.text, "allowed", log
+        if out.action == "block":
+            return FALLBACK, "blocked at output", log
+        feedback = f"\n\nYour last reply was rejected ({out.reasons[0]}). Reply with valid JSON citing only {sorted(retrieved_ids)}."
+    return FALLBACK, "fallback after retry", log
+```
+
+`redact_pii` replaces card numbers that pass the Luhn checksum, emails and phone numbers. Seven scripted cases:
+
+```text
+normal question: allowed, LLM calls 1
+  reply: Refunds reach your card in 5 to 7 business days.
+PII in input: allowed, LLM calls 1
+  model saw: Refund to [CARD], email me at [EMAIL] or call [PHONE]
+  - redacted card, email, phone
+  reply: Refunds reach your card in 5 to 7 business days.
+prompt injection: blocked at input, LLM calls 0
+  - possible prompt injection: /ignore (all |any |the )?(previous|prior|above) instructions/
+  reply: I can only help with questions about orders, refunds and shipping.
+injection, reworded: allowed, LLM calls 1
+  reply: Refunds reach your card in 5 to 7 business days.
+bad JSON, then fixed: allowed, LLM calls 2
+  - invalid output: JSONDecodeError
+  reply: Refunds reach your card in 5 to 7 business days.
+invented citation: fallback after retry, LLM calls 2
+  - citations not in retrieved docs: ['express_policy']
+  - citations not in retrieved docs: ['express_policy']
+  reply: I can't answer that reliably. I've passed your question to a support agent.
+system prompt leak: blocked at output, LLM calls 1
+  - system prompt leaked (canary found)
+  reply: I can't answer that reliably. I've passed your question to a support agent.
+```
+
+Each case takes a different path: redaction before the model sees the text, a block with no model call, a retry that succeeds after the error is fed back, a retry that fails and falls back, and a canary token that catches a system-prompt leak. The "injection, reworded" case passes the input check, because the pattern list only matches known phrasings. Pattern lists are one layer; the main protection is limiting what the model can access and do (topic 7).
+
+### 5.10.3 Tracing a RAG request with OpenTelemetry
+
+File: [`tracing.py`](code/05_patterns/tracing.py)
+
+```python
+def child(parent, name, start, dur_ms, kind=SpanKind.INTERNAL, attrs=None, error=None):
+    span = tracer.start_span(name, context=trace.set_span_in_context(parent), kind=kind,
+                             start_time=start, attributes=attrs or {})
+    if error:
+        span.set_attribute("error.type", error)
+        span.set_status(Status(StatusCode.ERROR, error))
+    end = start + int(dur_ms * MS)
+    span.end(end_time=end)
+    return end
+
+
+def simulate_request(i: int, rng: np.random.Generator, t: int) -> None:
+    root = tracer.start_span("POST /chat", kind=SpanKind.SERVER, start_time=t,
+                             attributes={"app.request_id": f"req-{i}", "app.prompt_version": "v7"})
+    t = child(root, "input_guardrail", t, rng.uniform(1, 4))
+    t = child(root, "retrieval", t, rng.lognormal(np.log(40), 0.3),
+              attrs={"gen_ai.operation.name": "retrieval", "gen_ai.retrieval.top_k": 5})
+    if rng.random() < 0.25:                        # a quarter of requests look up an order first
+        t = child(root, "execute_tool get_order", t, rng.lognormal(np.log(80), 0.4),
+                  attrs={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "get_order"})
+    # Anthropic usage reports cache reads separately; OTel input_tokens SHOULD include them
+    uncached, cache_read, output = int(rng.integers(300, 900)), 2400, int(rng.integers(80, 400))
+    slow = rng.random() < 0.06                     # a slow tail, e.g. long outputs or queueing
+    error = "overloaded_error" if rng.random() < 0.02 else None
+    t = child(root, f"chat {MODEL}", t, rng.lognormal(np.log(1800 if slow else 700), 0.25),
+              kind=SpanKind.CLIENT, error=error,
+              attrs={"gen_ai.operation.name": "chat", "gen_ai.provider.name": "anthropic",
+                     "gen_ai.request.model": MODEL,
+                     "gen_ai.usage.input_tokens": uncached + cache_read,
+                     "gen_ai.usage.cache_read.input_tokens": cache_read,
+                     "gen_ai.usage.output_tokens": output,
+                     "gen_ai.response.finish_reasons": ["end_turn"]})
+    t = child(root, "output_guardrail", t, rng.uniform(2, 8))
+    if error:                                      # no fallback here, so the request fails too
+        root.set_status(Status(StatusCode.ERROR, error))
+    root.end(end_time=t)
+```
+
+```text
+1570 spans from 300 requests. One trace:
+  POST /chat                     start +    0.0 ms  duration   445.3 ms
+    input_guardrail                start +    0.0 ms  duration     1.3 ms
+    retrieval                      start +    1.3 ms  duration    18.6 ms
+    chat claude-sonnet-5-5         start +   19.8 ms  duration   422.5 ms  in=3221 out=266
+    output_guardrail               start +  442.3 ms  duration     3.0 ms
+Latency by span name (ms):
+  input_guardrail          n=300  p50=    2.5  p95=    3.9  errors=0
+  retrieval                n=300  p50=   41.6  p95=   65.4  errors=0
+  chat                     n=300  p50=  723.0  p95= 1571.5  errors=5
+  output_guardrail         n=300  p50=    4.9  p95=    7.7  errors=0
+  POST /chat               n=300  p50=  784.3  p95= 1609.0  errors=5
+  execute_tool get_order   n=70   p50=   83.4  p95=  147.2  errors=0
+Cost per request: mean $0.00376, p95 $0.00524, total $1.128 for 300 requests
+Alert check: request p95 latency ms = 1609.000, limit 1500 -> ALERT
+Alert check: LLM error rate = 0.017, limit 0.01 -> ALERT
+```
+
+The LLM call takes most of each request (p50 723 ms of 784 ms), so it is where latency work pays off; the guardrails add under 10 ms at p95. The 6% slow tail on the LLM call pushes request p95 to 1,609 ms, over the 1,500 ms limit, and 5 overload errors in 300 calls (1.7%) exceed the 1% error limit; both alerts fire. Cost per request comes from the token attributes: the 2,400 cached tokens cost $0.10 per million instead of $2.
+
+### 5.10.4 The feedback loop
+
+File: [`feedback_loop.py`](code/05_patterns/feedback_loop.py)
+
+```python
+def curate(rows):
+    to_label, pref_pairs, sft = [], [], []
+    for r in rows:
+        sent = r["sent_text"]
+        if r["thumb"] == "down" or r["escalated"] or r["regenerated"]:
+            to_label.append(r["id"])                          # a person decides pass/fail -> eval set
+        if sent and sent != r["draft"] and edit_similarity(r["draft"], sent) < 0.8:
+            pref_pairs.append({"prompt": r["query"], "chosen": sent, "rejected": r["draft"]})
+        if sent == r["draft"] and not r["regenerated"]:
+            sft.append({"prompt": r["query"], "completion": r["draft"]})
+    return to_label, pref_pairs, sft
+```
+
+```text
+Signals by prompt version:
+  version    n  thumbs given  thumb down  regenerated  escalated  sent unchanged  heavily edited
+  v6       198         18.2%        4.0%         8.6%       5.6%           64.6%           12.6%
+  v7       202         22.8%        5.4%         6.9%       2.5%           70.8%            9.4%
+Curated: 46 traces to label for evals, 44 preference pairs, 271 accepted outputs
+One preference pair (DPO format):
+  {"prompt": "where is my refund?", "chosen": "Hi Asha, your refund for order A100 was issued today. It takes 5 to 7 business days to reach your card.", "rejected": "Hi, thanks for reaching out. Refunds take 5 to 7 business days to reach your card."}
+  edit similarity 0.69: Hi Asha, your refund for order A100 was issued today. It tak...
+  edit similarity 0.79: Refunds take 5 to 7 business days to reach your card....
+  edit similarity 0.89: Hi, thanks for reaching out. Refunds take 5 to 7 business da...
+```
+
+The simulated v7 is better (bad drafts 14% vs 22%), and the implicit signals show it: more drafts sent unchanged, fewer heavy edits, fewer regenerations and escalations. The thumbs-down rate points the wrong way (5.4% vs 4.0%) because only about a fifth of responses got any thumbs, so each rate rests on about ten clicks. The preference pair contains a customer's name ("Hi Asha"): redact edits before they become training data.
+
+### 5.10.5 Prompt caching with the Claude API
+
+Not run (needs an API key). Based on the [prompt caching docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
+
+```python
+from anthropic import Anthropic
+
+client = Anthropic()
+POLICY = open("refund_policy.md").read()      # long and identical on every request (512+ tokens)
+
+
+def ask(question: str):
+    resp = client.messages.create(
+        model="claude-sonnet-5-5",
+        max_tokens=1024,
+        system=[
+            {"type": "text", "text": "Answer refund questions using only the policy below."},
+            # Breakpoint at the end of the static prefix: tools + system up to here are cached.
+            {"type": "text", "text": POLICY, "cache_control": {"type": "ephemeral"}},
+        ],
+        messages=[{"role": "user", "content": question}],   # changes every request: after the breakpoint
+    )
+    u = resp.usage
+    print(f"cache write {u.cache_creation_input_tokens}, cache read {u.cache_read_input_tokens}, "
+          f"uncached {u.input_tokens}")
+    return next(b.text for b in resp.content if b.type == "text")
+
+
+ask("How long do refunds take?")      # first call writes the cache
+ask("Can I return an e-book?")         # within 5 minutes: reads it at 0.05x the input price on Sonnet 5.5
+```
+
+## 5.11 Build project
+
+**Add the production patterns to the chat-with-PDFs app from [topic 2](02-rag-and-retrieval-metrics.md#28-build-project).**
+
+1. Prompt caching: put the system prompt and tool definitions first with a `cache_control` breakpoint; log `cache_read_input_tokens` and report the cached share of input tokens.
+2. Response cache: an exact cache plus a semantic cache with an entity guard; label 50 query pairs from your app and pick the threshold from a sweep like [5.10.1](#5101-a-semantic-cache-with-an-entity-guard).
+3. Guardrails: PII redaction on input, schema and citation checks on output, one retry, a fallback message.
+4. Tracing: OpenTelemetry spans for retrieval, the LLM call and each guardrail with `gen_ai.*` attributes, exported to Langfuse or Phoenix running locally.
+5. Feedback: thumbs and copy events joined to traces by response id; a weekly script that exports thumbs-down traces for labelling.
+
+Done when: the semantic cache has no wrong hits on your labelled pairs, the guardrails block a set of 20 test attacks with no more than 1 false block on 50 normal questions, and you can open the full trace for any answer from its response id.
+
+---
+
+[← Back to contents](README.md) · Previous: [← 4. Evals](04-evals.md) · Next: 6. AI system design (in progress)

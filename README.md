@@ -12,7 +12,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | Done: 22 concepts, 22 Q&A, 7 code samples |
 | 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct | Done: 23 concepts, 23 Q&A, 4 code samples |
 | 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | Done: 27 concepts, 25 Q&A, 4 code samples |
-| 5 | Seven AI engineering design patterns | RAG, caching, guardrails | Planned |
+| 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | Done: 24 concepts, 24 Q&A, 5 code samples |
 | 6 | AI system design | Model routing, fallbacks, semantic caching | Planned |
 | 7 | AI security | Prompt injection, indirect injection, jailbreaks | Planned |
 | 8 | Deployment and inference | API vs self-hosting, vLLM, continuous batching | Planned |
@@ -31,6 +31,9 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 
 ### Topic 4: Evals
 [4.1 Eval loop](04-evals.md#41-the-eval-loop) · [4.2 Graders and types](04-evals.md#42-graders-and-types-of-evals) · [4.3 Key concepts](04-evals.md#43-key-concepts) · [4.4 Formulas](04-evals.md#44-core-formulas) · [4.5 RAG and agent metrics](04-evals.md#45-rag-and-agent-metrics) · [4.6 Read and watch](04-evals.md#46-read-and-watch) · [4.7 Interview Q&A](04-evals.md#47-interview-qa) · [4.8 Code](04-evals.md#48-code) · [4.9 Build project](04-evals.md#49-build-project)
+
+### Topic 5: Seven AI engineering design patterns
+[5.1 At a glance](05-design-patterns.md#51-the-seven-patterns-at-a-glance) · [5.2 Which pattern](05-design-patterns.md#52-which-pattern-for-which-problem) · [5.3 Key concepts](05-design-patterns.md#53-key-concepts) · [5.4 Caching](05-design-patterns.md#54-caching) · [5.5 Guardrails and defensive UX](05-design-patterns.md#55-guardrails-and-defensive-ux) · [5.6 User feedback](05-design-patterns.md#56-user-feedback) · [5.7 Observability](05-design-patterns.md#57-llm-observability) · [5.8 Read and watch](05-design-patterns.md#58-read-and-watch) · [5.9 Interview Q&A](05-design-patterns.md#59-interview-qa) · [5.10 Code](05-design-patterns.md#510-code) · [5.11 Build project](05-design-patterns.md#511-build-project)
 
 ## How to use this guide
 
@@ -60,10 +63,12 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 02-rag-and-retrieval-metrics.md
 ├── 03-ai-agents-memory-and-mcp.md
 ├── 04-evals.md
+├── 05-design-patterns.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
 │   ├── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
 │   ├── 03_agents/                     agent loop with guards, MCP server + client, memory, LangGraph approval
-│   └── 04_evals/                      eval statistics, LLM judge + calibration, pytest regression gate, agent eval
+│   ├── 04_evals/                      eval statistics, LLM judge + calibration, pytest regression gate, agent eval
+│   └── 05_patterns/                   semantic cache, guardrails, OpenTelemetry tracing, feedback loop
 └── requirements.txt
 ```

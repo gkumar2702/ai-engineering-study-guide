@@ -6,3 +6,4 @@ pydantic>=2.0
 mcp>=2.0
 langgraph>=1.0
 pytest>=8.0
+opentelemetry-sdk>=1.27
