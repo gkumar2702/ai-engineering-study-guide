@@ -1,0 +1,10 @@
+# Versions used on 13 Dec 2026
+langgraph==1.3.3
+langgraph-checkpoint-sqlite==3.2.0
+langchain-core==1.9.4
+langchain-text-splitters==1.2.0
+llama-index-core==0.14.26
+openai-agents==0.27.0
+dspy==3.5.0
+sentence-transformers>=3.0
+pytest>=8.0

@@ -40,6 +40,23 @@ def test_alg_none_token_is_rejected():
         verify_jwt(f"{header}.{payload}.")
 
 
+def test_malformed_input_gets_4xx_not_500(client):
+    h = login(client)
+    for bad in ["Bearer abc", "Bearer a.b.c", "Bearer e30.e30.!!!", f"Bearer {make_jwt('x')}"]:
+        assert client.get("/notes", headers={"Authorization": bad}).status_code == 401
+    assert client.get("/notes", params={"cursor": "nope"}, headers=h).status_code == 400
+    nid = client.post("/notes", json={"title": "t"}, headers=h).json()["id"]
+    assert client.patch(f"/notes/{nid}", json={"title": "x"}, headers={**h, "If-Match": "*"}).status_code == 400
+
+
+def test_login_attempts_are_rate_limited():
+    c = TestClient(create_app(rate=0.1, burst=3))
+    c.post("/auth/register", json={"email": "a@example.com", "password": "correct-horse"})
+    codes = [c.post("/auth/login", json={"email": "a@example.com", "password": "wrong-pass"}).status_code
+             for _ in range(5)]
+    assert codes == [401, 401, 401, 429, 429]
+
+
 def test_auth_required_and_login_errors_do_not_reveal_which_part_was_wrong(client):
     assert client.get("/notes").status_code == 401
     login(client)

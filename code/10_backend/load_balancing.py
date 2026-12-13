@@ -13,10 +13,11 @@ SERVERS, SLOTS = 10, 4
 
 
 def simulate(policy: str, utilization: float, n: int = 40_000, seed: int = 0) -> tuple[float, float, float]:
-    rng = random.Random(seed)
-    durations = [rng.lognormvariate(0, 1.0) for _ in range(n)]
-    mean = statistics.fmean(durations)
-    rate = utilization * SERVERS * SLOTS / mean                     # arrivals per second for the target load
+    work = random.Random(seed)                                     # same arrivals and durations for every policy
+    durations = [work.lognormvariate(0, 1.0) for _ in range(n)]
+    rate = utilization * SERVERS * SLOTS / statistics.fmean(durations)   # arrivals per second for the target load
+    gaps = [work.expovariate(rate) for _ in range(n)]
+    rng = random.Random(seed + 1)                                  # the policy's own random choices
     t, events = 0.0, []                                             # events: (finish time, server)
     running = [0] * SERVERS
     queues: list[list[tuple[float, float]]] = [[] for _ in range(SERVERS)]   # (arrival, duration)
@@ -26,15 +27,18 @@ def simulate(policy: str, utilization: float, n: int = 40_000, seed: int = 0) ->
         running[s] += 1
         heapq.heappush(events, (now + dur, s, arrival))
 
-    for i in range(n):
-        t += rng.expovariate(rate)
-        while events and events[0][0] <= t:                         # finish requests that end before this arrival
+    def finish_until(limit):
+        while events and events[0][0] <= limit:                   # finish requests that end before `limit`
             end, s, arrival = heapq.heappop(events)
             latencies.append(end - arrival)
             running[s] -= 1
             if queues[s]:
                 a, d = queues[s].pop(0)
                 start(s, a, d, end)
+
+    for i in range(n):
+        t += gaps[i]
+        finish_until(t)
         load = [running[s] + len(queues[s]) for s in range(SERVERS)]
         if policy == "random":
             s = rng.randrange(SERVERS)
@@ -49,6 +53,8 @@ def simulate(policy: str, utilization: float, n: int = 40_000, seed: int = 0) ->
             start(s, t, durations[i], t)
         else:
             queues[s].append((t, durations[i]))
+    finish_until(float("inf"))                                      # include requests still running at the end
+    assert len(latencies) == n
     lat = sorted(latencies)
     return statistics.median(lat), lat[int(0.95 * len(lat))], lat[int(0.99 * len(lat))]
 

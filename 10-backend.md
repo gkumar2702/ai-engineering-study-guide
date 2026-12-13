@@ -2,7 +2,7 @@
 
 An AI feature runs inside an ordinary web service. Users log in, call an API, wait for a slow model call or a streamed answer, and expect retries not to charge them twice. Interviews for AI engineering roles test this layer as much as the model layer: API design, authentication, databases and indexes, caching, queues and background jobs, webhooks, rate limits, retries and timeouts, streaming, load balancing, and how the service is built, deployed and monitored. This topic covers each one and builds a small notes API that uses all of them.
 
-[← Back to contents](README.md) · Previous: [← 9. Fine-tuning](09-fine-tuning.md) · Next: 11. Frameworks (in progress)
+[← Back to contents](README.md) · Previous: [← 9. Fine-tuning](09-fine-tuning.md) · Next: [11. Frameworks →](11-frameworks.md)
 
 ## Contents
 
@@ -170,7 +170,7 @@ The notes API uses an in-process class with the same `get`, `set(ex=)` and `dele
 
 **Retries.** Retry only transient errors (timeouts, connection resets, 429, 502, 503, 504) and only idempotent operations or those with an idempotency key. Use exponential backoff with jitter: `sleep = random(0, min(cap, base * 2^attempt))`. Without jitter, clients that failed together retry together. Limit attempts and use a retry budget (for example retries at most 10% of requests) so retries can't multiply load during an outage; retrying at every layer of a 3-layer stack with 3 attempts each turns one request into up to 27. Respect `Retry-After`. Circuit breakers stop calling a dependency that keeps failing ([topic 6](06-ai-system-design.md)).
 
-**Load balancing.** A layer 4 balancer routes TCP connections; a layer 7 balancer reads HTTP and can route by path or header, terminate TLS and retry. Policies: round robin (equal turns), least connections (fewest in-flight requests), power of two choices (pick two at random, use the less loaded one), consistent hashing (same key to the same server, used for cache locality and sticky sessions). Health checks remove failed instances. Request durations for model calls vary by orders of magnitude, so policies that look at current load matter. In [10.13.5](#10135-load-balancing-policies) at 85% load, p95 latency was 12.4 s with random, 9.6 s with round robin, 5.3 s with least connections and 5.6 s with power of two choices, against 5.2 s for the request durations alone. Power of two choices gets most of the benefit while needing load information from only two servers per decision, which matters when many balancers share the servers.
+**Load balancing.** A layer 4 balancer routes TCP connections; a layer 7 balancer reads HTTP and can route by path or header, terminate TLS and retry. Policies: round robin (equal turns), least connections (fewest in-flight requests), power of two choices (pick two at random, use the less loaded one), consistent hashing (same key to the same server, used for cache locality and sticky sessions). Health checks remove failed instances. Request durations for model calls vary by orders of magnitude, so policies that look at current load matter. In [10.13.5](#10135-load-balancing-policies) at 85% load, p95 latency was 12.6 s with random, 9.6 s with round robin, 5.3 s with least connections and 5.55 s with power of two choices, against 5.2 s for the request durations alone. Power of two choices gets most of the benefit while needing load information from only two servers per decision, which matters when many balancers share the servers.
 
 **Graceful shutdown.** On a deploy, an instance should stop accepting new requests, finish in-flight ones (including open streams) within a grace period, and then exit. Kubernetes sends SIGTERM and waits `terminationGracePeriodSeconds`; long streams need a longer period or a client that resumes.
 
@@ -362,7 +362,7 @@ Set a connect timeout of a few seconds and, for streamed calls, a time-to-first-
 <details>
 <summary><b>Q22. Which load-balancing policy would you use for LLM inference servers, and why?</b></summary>
 
-Least connections or power of two choices, because request durations vary from under a second to over a minute, so equal turns (round robin) leave some servers with long queues while others are idle. In the simulation at 85% load, p95 latency was 12.4 s with random, 9.6 s with round robin, 5.3 s with least connections and 5.6 s with power of two choices, against 5.2 s for durations alone. Power of two choices is nearly as good and works when many balancer instances each have only stale or partial load information. For self-hosted models, routing by prompt prefix (consistent hashing on the system prompt or conversation id) improves KV cache reuse, and LLM-aware gateways route on queue depth and KV cache usage reported by the servers ([topic 8](08-deployment.md)).
+Least connections or power of two choices, because request durations vary from under a second to over a minute, so equal turns (round robin) leave some servers with long queues while others are idle. In the simulation at 85% load, p95 latency was 12.6 s with random, 9.6 s with round robin, 5.3 s with least connections and 5.55 s with power of two choices, against 5.2 s for durations alone. Power of two choices is nearly as good and works when many balancer instances each have only stale or partial load information. For self-hosted models, routing by prompt prefix (consistent hashing on the system prompt or conversation id) improves KV cache reuse, and LLM-aware gateways route on queue depth and KV cache usage reported by the servers ([topic 8](08-deployment.md)).
 </details>
 
 <details>
@@ -389,7 +389,7 @@ All scripts are in [`code/10_backend/`](code/10_backend/) and were run on 13 Dec
 
 ### 10.13.1 Notes API
 
-File: [`app.py`](code/10_backend/app.py). One FastAPI app with registration and login (scrypt, HS256 JWT written from scratch), notes stored in SQLite with a composite index and keyset pagination, cache-aside reads, a per-user token bucket, idempotency keys, ETag/If-Match updates, an SSE stream, JSON logs with request ids, and Prometheus-format metrics. Run `uvicorn app:app --reload` and open `/docs` for the interactive API.
+File: [`app.py`](code/10_backend/app.py). One FastAPI app with registration and login (scrypt, HS256 JWT written from scratch), notes stored in SQLite with a composite index and keyset pagination, cache-aside reads, a per-user token bucket, idempotency keys, ETag/If-Match updates, an SSE stream, JSON logs with request ids, and Prometheus-format metrics. Login attempts are rate-limited per email. Malformed tokens, cursors and `If-Match` values get 401 or 400, not 500. Run `uvicorn app:app --reload` and open `/docs` for the interactive API.
 
 The JWT and password code:
 
@@ -403,18 +403,22 @@ def make_jwt(sub: str, now: float | None = None, ttl: int = TOKEN_TTL_S) -> str:
 
 
 def verify_jwt(token: str, now: float | None = None) -> dict:
-    try:
+    try:                                                     # any decoding problem is a 401, never a 500
         h, p, s = token.split(".")
-        header, payload = json.loads(_unb64(h)), json.loads(_unb64(p))
-    except ValueError:
+        header, payload, sig = json.loads(_unb64(h)), json.loads(_unb64(p)), _unb64(s)
+        if not isinstance(header, dict) or not isinstance(payload, dict):
+            raise ValueError
+    except ValueError:                                       # includes binascii.Error and JSONDecodeError
         raise HTTPException(401, "malformed token")
     if header.get("alg") != "HS256":                         # never accept "none" or an algorithm the client picks
         raise HTTPException(401, "unsupported algorithm")
     expected = hmac.new(SECRET, f"{h}.{p}".encode(), hashlib.sha256).digest()
-    if not hmac.compare_digest(expected, _unb64(s)):         # constant-time comparison
+    if not hmac.compare_digest(expected, sig):               # constant-time comparison
         raise HTTPException(401, "bad signature")
-    if payload.get("exp", 0) < (now if now is not None else time.time()):
+    if not isinstance(payload.get("exp"), (int, float)) or payload["exp"] < (now if now is not None else time.time()):
         raise HTTPException(401, "token expired")
+    if not str(payload.get("sub", "")).isdigit():
+        raise HTTPException(401, "malformed token")
     return payload
 
 
@@ -474,7 +478,10 @@ Update with a version check, then cache invalidation:
                     if_match: str | None = Header(default=None)):
         if if_match is None:
             raise HTTPException(428, "If-Match header required")
-        version = int(if_match.strip('"'))
+        try:
+            version = int(if_match.strip('"'))
+        except ValueError:
+            raise HTTPException(400, 'If-Match must be a version ETag such as "3"')
         fields = {k: v for k, v in patch.model_dump().items() if v is not None}
         sets = ", ".join(f"{k} = ?" for k in fields)
         with app.state.db.lock:                 # compare-and-set in one statement: no lost updates
@@ -519,7 +526,7 @@ metrics excerpt:
 
 The second registration gets 409, and a wrong password gets the same 401 message as an unknown email. Retrying the POST with the same key returns the stored note (`Idempotent-Replayed: true`); reusing the key with a different body gets 422. The second read is a cache hit. The first PATCH with `If-Match: "1"` succeeds and moves the note to version 2, so the second one with `"1"` gets 412. The SSE stream sends 5 `data:` events and a `done` event. The rate limiter allows a burst of 12 at 2 per second; earlier calls in the script had used 8 tokens, so 4 of the 8 quick list requests pass and 4 get 429. The metrics count requests by route template and status.
 
-Three fixes came from reviewing the first version. The login skipped the hash for unknown emails, so they were answered faster than wrong passwords; it now checks a dummy hash. The idempotency check and the insert ran in separate transactions, so two concurrent retries could both create a note; they now run in one, and a test sends 8 concurrent requests. The scrypt cost was N=2^14; it is now the OWASP minimum, 2^17, stored with each hash.
+Five fixes came from reviewing the first version. The login skipped the hash for unknown emails, so they were answered faster than wrong passwords; it now checks a dummy hash. The idempotency check and the insert ran in separate transactions, so two concurrent retries could both create a note; they now run in one, and a test sends 8 concurrent requests. The scrypt cost was N=2^14; it is now the OWASP minimum, 2^17, stored with each hash. A bad base64 signature, cursor or `If-Match` value raised an exception and returned 500. Login had no rate limit, so passwords could be guessed at full speed; it now has a per-email bucket.
 
 Production differences: Redis instead of the in-process cache and rate-limit dictionary (both are per instance here, and the bucket dictionary grows without bound); Postgres with a connection pool instead of SQLite with one lock; idempotency keys deleted after 24 hours; refresh tokens; the secret from a secrets manager.
 
@@ -537,13 +544,13 @@ def test_our_jwt_is_valid_for_pyjwt_and_rejects_tampering_and_expiry():
         verify_jwt(f"{h}.{forged}.{s}")
     with pytest.raises(Exception, match="expired"):
         verify_jwt(make_jwt("42", now=time.time() - 3600, ttl=60))
-
-
-def test_alg_none_token_is_rejected():
-    header = base64.urlsafe_b64encode(b'{"alg":"none","typ":"JWT"}').rstrip(b"=").decode()
-    payload = base64.urlsafe_b64encode(b'{"sub":"1","exp":9999999999}').rstrip(b"=").decode()
-    with pytest.raises(Exception, match="unsupported algorithm"):
-        verify_jwt(f"{header}.{payload}.")
+def test_malformed_input_gets_4xx_not_500(client):
+    h = login(client)
+    for bad in ["Bearer abc", "Bearer a.b.c", "Bearer e30.e30.!!!", f"Bearer {make_jwt('x')}"]:
+        assert client.get("/notes", headers={"Authorization": bad}).status_code == 401
+    assert client.get("/notes", params={"cursor": "nope"}, headers=h).status_code == 400
+    nid = client.post("/notes", json={"title": "t"}, headers=h).json()["id"]
+    assert client.patch(f"/notes/{nid}", json={"title": "x"}, headers={**h, "If-Match": "*"}).status_code == 400
 def test_concurrent_retries_with_one_key_create_one_note(client):
     from concurrent.futures import ThreadPoolExecutor
     h = {**login(client), "Idempotency-Key": "same"}
@@ -566,10 +573,10 @@ def test_keyset_pagination_returns_every_note_once(client):
 
 ```text
 $ pytest -q test_app.py test_backend.py
-17 passed in 6.61s
+19 passed in 8.26s
 ```
 
-The tests check that the hand-written JWT verifies with PyJWT and that tampered, expired and `alg: none` tokens are rejected; that login errors don't reveal which part was wrong; that users can't see each other's notes; idempotent replay, rejection of a reused key with a different body, and one note from 8 concurrent retries; cache invalidation after an update; 428 without `If-Match` and 412 with a stale one; that keyset pagination returns every note exactly once; 429 with `Retry-After`; and the SSE format and metrics. `test_backend.py` covers the code in 10.13.4 and 10.13.5.
+The tests check that the hand-written JWT verifies with PyJWT and that tampered, expired and `alg: none` tokens are rejected; that malformed tokens, cursors and `If-Match` values get 4xx; that login attempts are rate-limited; that login errors don't reveal which part was wrong; that users can't see each other's notes; idempotent replay, rejection of a reused key with a different body, and one note from 8 concurrent retries; cache invalidation after an update; 428 without `If-Match` and 412 with a stale one; that keyset pagination returns every note exactly once; 429 with `Retry-After`; and the SSE format and metrics. `test_backend.py` covers the code in 10.13.4 and 10.13.5.
 
 ### 10.13.3 Indexes, pagination and transactions
 
@@ -702,25 +709,27 @@ File: [`load_balancing.py`](code/10_backend/load_balancing.py). 10 servers, each
             start(s, t, durations[i], t)
         else:
             queues[s].append((t, durations[i]))
+    finish_until(float("inf"))                                      # include requests still running at the end
+    assert len(latencies) == n
 ```
 
 ```text
 10 servers x 4 concurrent requests; durations lognormal, median 1.0 s, mean 1.65 s
 
 load  policy                   p50     p95     p99
-60%   random                 1.31s   6.03s  10.96s
-60%   round robin            1.10s   5.45s  10.50s
-60%   least connections      1.00s   5.22s  10.27s
-60%   power of two choices   1.02s   5.24s  10.30s
-85%   random                 2.79s  12.39s  18.54s
-85%   round robin            1.93s   9.60s  16.61s
-85%   least connections      1.09s   5.30s  10.30s
-85%   power of two choices   1.29s   5.59s  10.61s
+60%   random                 1.28s   5.94s  10.86s
+60%   round robin            1.10s   5.46s  10.51s
+60%   least connections      1.00s   5.22s  10.28s
+60%   power of two choices   1.02s   5.24s  10.28s
+85%   random                 2.74s  12.59s  28.90s
+85%   round robin            1.93s   9.61s  16.66s
+85%   least connections      1.08s   5.30s  10.32s
+85%   power of two choices   1.27s   5.55s  10.55s
 
 With no queueing at all, the durations alone have p50 1.00 s, p95 5.18 s, p99 10.24 s.
 ```
 
-At 60% load all policies are close to the no-queueing durations, except random, which already queues. At 85% load random and round robin build long queues on servers that happen to get several long requests (p95 12.4 s and 9.6 s), while least connections stays at the floor (5.3 s against 5.2 s) and power of two choices is close (5.6 s). Round robin balances request counts but not work, because it ignores how long each request runs. The simulation gives least connections perfect, instant load information; with many balancers each seeing only its own traffic, that advantage shrinks and power of two choices is the usual choice.
+At 60% load all policies are close to the no-queueing durations, except random, which already queues. At 85% load random and round robin build long queues on servers that happen to get several long requests (p95 12.6 s and 9.6 s; p99 28.9 s for random), while least connections stays at the floor (5.3 s against 5.2 s) and power of two choices is close (5.55 s). Every policy sees the same arrivals and durations, and requests still running when arrivals stop are finished before computing percentiles; an earlier version dropped them, which left out the longest-queued requests and understated random's p99 as 18.5 s. Round robin balances request counts but not work, because it ignores how long each request runs. The simulation gives least connections perfect, instant load information; with many balancers each seeing only its own traffic, that advantage shrinks and power of two choices is the usual choice.
 
 ### 10.13.6 Dockerfile and CI workflow
 
@@ -741,7 +750,10 @@ USER appuser
 
 EXPOSE 8000
 # JWT_SECRET comes from the environment (a secrets manager in production), never from the image
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+# One worker: the demo keeps its database (SQLite), cache and rate-limit buckets in the process, and
+# separate workers would each have their own copy. With Postgres and Redis, raise --workers or add replicas.
+ENV DB_PATH=/tmp/notes.db
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
 ```
 
 ```yaml
@@ -786,7 +798,7 @@ jobs:
           tags: ghcr.io/${{ github.repository }}/notes-api:${{ github.sha }}
 ```
 
-The Dockerfile installs dependencies before copying the code so the dependency layer is reused when only code changes, runs as a non-root user, and takes `JWT_SECRET` from the environment. The workflow runs the tests on every push and pull request and, on main only, builds the image and pushes it to GitHub Container Registry tagged with the commit SHA, using the job's built-in `GITHUB_TOKEN` with `packages: write` permission. A deploy step (to Kubernetes, Cloud Run, ECS or Fly) would follow, with a canary and rollback as in [topic 8](08-deployment.md).
+The Dockerfile installs dependencies before copying the code so the dependency layer is reused when only code changes, runs as a non-root user, and takes `JWT_SECRET` from the environment. It runs one worker: the first version started two, but each worker process would have had its own in-memory database, cache and rate-limit buckets, so a user registered on one worker couldn't log in on the other. Scaling out needs the shared Postgres and Redis from the build project. The workflow runs the tests on every push and pull request and, on main only, builds the image and pushes it to GitHub Container Registry tagged with the commit SHA, using the job's built-in `GITHUB_TOKEN` with `packages: write` permission. A deploy step (to Kubernetes, Cloud Run, ECS or Fly) would follow, with a canary and rollback as in [topic 8](08-deployment.md).
 
 ## 10.14 Build project
 
@@ -804,4 +816,4 @@ Done when: two instances serve the API behind a load balancer, a killed worker's
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 9. Fine-tuning](09-fine-tuning.md) · Next: 11. Frameworks (in progress)
+[← Back to contents](README.md) · Previous: [← 9. Fine-tuning](09-fine-tuning.md) · Next: [11. Frameworks →](11-frameworks.md)

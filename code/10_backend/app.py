@@ -48,18 +48,22 @@ def make_jwt(sub: str, now: float | None = None, ttl: int = TOKEN_TTL_S) -> str:
 
 
 def verify_jwt(token: str, now: float | None = None) -> dict:
-    try:
+    try:                                                     # any decoding problem is a 401, never a 500
         h, p, s = token.split(".")
-        header, payload = json.loads(_unb64(h)), json.loads(_unb64(p))
-    except ValueError:
+        header, payload, sig = json.loads(_unb64(h)), json.loads(_unb64(p)), _unb64(s)
+        if not isinstance(header, dict) or not isinstance(payload, dict):
+            raise ValueError
+    except ValueError:                                       # includes binascii.Error and JSONDecodeError
         raise HTTPException(401, "malformed token")
     if header.get("alg") != "HS256":                         # never accept "none" or an algorithm the client picks
         raise HTTPException(401, "unsupported algorithm")
     expected = hmac.new(SECRET, f"{h}.{p}".encode(), hashlib.sha256).digest()
-    if not hmac.compare_digest(expected, _unb64(s)):         # constant-time comparison
+    if not hmac.compare_digest(expected, sig):               # constant-time comparison
         raise HTTPException(401, "bad signature")
-    if payload.get("exp", 0) < (now if now is not None else time.time()):
+    if not isinstance(payload.get("exp"), (int, float)) or payload["exp"] < (now if now is not None else time.time()):
         raise HTTPException(401, "token expired")
+    if not str(payload.get("sub", "")).isdigit():
+        raise HTTPException(401, "malformed token")
     return payload
 
 
@@ -253,6 +257,9 @@ def create_app(db_path: str = ":memory:", rate: float = 5.0, burst: int = 10) ->
 
     @app.post("/auth/login")
     def login(c: Credentials):
+        wait = app.state.limiter.take(f"login:{c.email.lower()}", time.monotonic())   # slows password guessing
+        if wait:
+            raise HTTPException(429, "too many login attempts", headers={"Retry-After": str(max(1, round(wait)))})
         rows = app.state.db.query("SELECT id, password FROM users WHERE email = ?", (c.email.lower(),))
         ok = check_password(c.password, rows[0]["password"] if rows else dummy_hash)
         if not rows or not ok:
@@ -293,9 +300,12 @@ def create_app(db_path: str = ":memory:", rate: float = 5.0, burst: int = 10) ->
         limit = max(1, min(limit, 100))
         sql, args = "SELECT * FROM notes WHERE user_id = ?", [user]
         if cursor:                              # keyset pagination: continue after the last (created_at, id) seen
-            created, nid = cursor.split("_")
+            try:
+                created, nid = cursor.split("_")
+                args += [float(created), int(nid)]
+            except ValueError:
+                raise HTTPException(400, "invalid cursor")
             sql += " AND (created_at, id) < (?, ?)"
-            args += [float(created), int(nid)]
         rows = app.state.db.query(sql + " ORDER BY created_at DESC, id DESC LIMIT ?", (*args, limit + 1))
         items = [note_json(r) for r in rows[:limit]]
         nxt = f"{rows[limit - 1]['created_at']}_{rows[limit - 1]['id']}" if len(rows) > limit else None
@@ -323,7 +333,10 @@ def create_app(db_path: str = ":memory:", rate: float = 5.0, burst: int = 10) ->
                     if_match: str | None = Header(default=None)):
         if if_match is None:
             raise HTTPException(428, "If-Match header required")
-        version = int(if_match.strip('"'))
+        try:
+            version = int(if_match.strip('"'))
+        except ValueError:
+            raise HTTPException(400, 'If-Match must be a version ETag such as "3"')
         fields = {k: v for k, v in patch.model_dump().items() if v is not None}
         sets = ", ".join(f"{k} = ?" for k in fields)
         with app.state.db.lock:                 # compare-and-set in one statement: no lost updates
@@ -370,7 +383,7 @@ def create_app(db_path: str = ":memory:", rate: float = 5.0, burst: int = 10) ->
     return app
 
 
-app = create_app()
+app = create_app(os.environ.get("DB_PATH", ":memory:"))
 
 if __name__ == "__main__":
     from fastapi.testclient import TestClient

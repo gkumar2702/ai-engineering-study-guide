@@ -18,7 +18,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | Done: 26 concepts, 25 Q&A, 8 code samples |
 | 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO | Done: 25 concepts, 25 Q&A, 6 code samples |
 | 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | Done: 25 concepts, 25 Q&A, 6 code samples |
-| 11 | Frameworks | LangGraph, LlamaIndex, vLLM | Planned |
+| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | Done: 25 concepts, 25 Q&A, 6 code samples |
 
 ### Topic 1: LLM basics
 [1.1 Request flow](01-llm-basics.md#11-how-one-request-flows-through-the-model) · [1.2 Key concepts](01-llm-basics.md#12-key-concepts) · [1.3 Formulas](01-llm-basics.md#13-core-formulas) · [1.4 Read and watch](01-llm-basics.md#14-read-and-watch) · [1.5 Interview Q&A](01-llm-basics.md#15-interview-qa) · [1.6 Code](01-llm-basics.md#16-code) · [1.7 Build project](01-llm-basics.md#17-build-project)
@@ -50,6 +50,9 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 ### Topic 10: Backend
 [10.1 Request path](10-backend.md#101-the-request-path-of-an-ai-service) · [10.2 Key concepts](10-backend.md#102-key-concepts) · [10.3 API design](10-backend.md#103-api-design) · [10.4 Auth](10-backend.md#104-authentication-and-authorization) · [10.5 Postgres and indexes](10-backend.md#105-postgres-sql-and-indexes) · [10.6 Redis](10-backend.md#106-caching-with-redis) · [10.7 Queues and webhooks](10-backend.md#107-queues-background-jobs-and-webhooks) · [10.8 Rate limits and retries](10-backend.md#108-rate-limits-timeouts-retries-and-load-balancing) · [10.9 SSE and WebSockets](10-backend.md#109-streaming-sse-and-websockets) · [10.10 Docker and CI/CD](10-backend.md#1010-docker-cicd-logs-and-metrics) · [10.11 Read and watch](10-backend.md#1011-read-and-watch) · [10.12 Interview Q&A](10-backend.md#1012-interview-qa) · [10.13 Code](10-backend.md#1013-code) · [10.14 Build project](10-backend.md#1014-build-project)
 
+### Topic 11: Frameworks
+[11.1 Do you need one?](11-frameworks.md#111-do-you-need-a-framework) · [11.2 Landscape](11-frameworks.md#112-the-landscape-by-layer) · [11.3 Key concepts](11-frameworks.md#113-key-concepts) · [11.4 LangChain and LangGraph](11-frameworks.md#114-langchain-and-langgraph) · [11.5 LlamaIndex and Haystack](11-frameworks.md#115-llamaindex-and-haystack) · [11.6 Agent SDKs](11-frameworks.md#116-agent-sdks-and-multi-agent-frameworks) · [11.7 DSPy](11-frameworks.md#117-dspy-and-prompt-optimization) · [11.8 Models and vector stores](11-frameworks.md#118-models-serving-and-vector-stores) · [11.9 Observability and protocols](11-frameworks.md#119-observability-and-protocols) · [11.10 Choosing](11-frameworks.md#1110-choosing-a-framework) · [11.11 Read and watch](11-frameworks.md#1111-read-and-watch) · [11.12 Interview Q&A](11-frameworks.md#1112-interview-qa) · [11.13 Code](11-frameworks.md#1113-code) · [11.14 Build project](11-frameworks.md#1114-build-project)
+
 ## How to use this guide
 
 1. Work through the topics in order; each builds on the one before.
@@ -70,6 +73,8 @@ cd ../07_security && pytest -q      # security regression tests
 cd ../08_deployment && pytest -q    # deployment calculators and simulations
 cd ../09_finetuning && pytest -q    # LoRA, NF4, data and DPO checks
 cd ../10_backend && pytest -q       # notes API, queue, webhooks, load balancing
+pip install -r ../11_frameworks/requirements.txt   # pinned framework versions (use a separate venv)
+cd ../11_frameworks && pytest -q   # LangGraph crash/resume, Agents SDK, chunking vs embedder, DSPy
 ```
 
 Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked.
@@ -89,6 +94,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 08-deployment.md
 ├── 09-fine-tuning.md
 ├── 10-backend.md
+├── 11-frameworks.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
 │   ├── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
@@ -99,6 +105,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 │   ├── 07_security/                   prompt-injection lab, RAG access control, security tests
 │   ├── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary
 │   ├── 09_finetuning/                 synthetic data, LoRA and QLoRA from scratch, DPO, memory, tests
-│   └── 10_backend/                    notes API (JWT, cache, idempotency, SSE), SQL demo, job queue, webhooks, load balancing, Dockerfile, CI
+│   ├── 10_backend/                    notes API (JWT, cache, idempotency, SSE), SQL demo, job queue, webhooks, load balancing, Dockerfile, CI
+│   └── 11_frameworks/                 RAG in 3 frameworks, LangGraph crash/resume, Agents SDK, DSPy, overhead
 └── requirements.txt
 ```

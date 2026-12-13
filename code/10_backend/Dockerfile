@@ -13,4 +13,7 @@ USER appuser
 
 EXPOSE 8000
 # JWT_SECRET comes from the environment (a secrets manager in production), never from the image
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+# One worker: the demo keeps its database (SQLite), cache and rate-limit buckets in the process, and
+# separate workers would each have their own copy. With Postgres and Redis, raise --workers or add replicas.
+ENV DB_PATH=/tmp/notes.db
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
