@@ -15,7 +15,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | Done: 24 concepts, 24 Q&A, 5 code samples |
 | 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | Done: 25 concepts, 25 Q&A, 6 code samples |
 | 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | Done: 25 concepts, 25 Q&A, 4 code samples |
-| 8 | Deployment and inference | API vs self-hosting, vLLM, continuous batching | Planned |
+| 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | Done: 26 concepts, 25 Q&A, 8 code samples |
 | 9 | Fine-tuning and adaptation | Fine-tune vs RAG vs prompt, LoRA, DPO | Planned |
 | 10 | Backend for AI engineers | HTTP and REST, API design, auth | Planned |
 | 11 | Frameworks | LangGraph, LlamaIndex, vLLM | Planned |
@@ -41,6 +41,9 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 ### Topic 7: AI security
 [7.1 Threat model](07-ai-security.md#71-threat-model) · [7.2 OWASP Top 10](07-ai-security.md#72-owasp-top-10-for-llm-applications) · [7.3 Key concepts](07-ai-security.md#73-key-concepts) · [7.4 Prompt injection](07-ai-security.md#74-prompt-injection) · [7.5 Jailbreaks](07-ai-security.md#75-jailbreaks-and-content-moderation) · [7.6 Protecting data](07-ai-security.md#76-protecting-data) · [7.7 Agents and MCP](07-ai-security.md#77-securing-agents-and-mcp) · [7.8 Poisoning](07-ai-security.md#78-poisoning-and-supply-chain) · [7.9 Red teaming](07-ai-security.md#79-red-teaming-monitoring-and-audit) · [7.10 Read and watch](07-ai-security.md#710-read-and-watch) · [7.11 Interview Q&A](07-ai-security.md#711-interview-qa) · [7.12 Code](07-ai-security.md#712-code) · [7.13 Build project](07-ai-security.md#713-build-project)
 
+### Topic 8: Deployment
+[8.1 API or self-hosting](08-deployment.md#81-api-or-self-hosting) · [8.2 Serving stack](08-deployment.md#82-serving-stack) · [8.3 Key concepts](08-deployment.md#83-key-concepts) · [8.4 GPU memory](08-deployment.md#84-gpu-memory-and-the-formulas-behind-it) · [8.5 Inference optimizations](08-deployment.md#85-inference-optimizations) · [8.6 Engines and platforms](08-deployment.md#86-serving-engines-and-platforms) · [8.7 Scaling](08-deployment.md#87-scaling-autoscaling-cold-starts-regions) · [8.8 Releases](08-deployment.md#88-releasing-models-safely) · [8.9 Monitoring](08-deployment.md#89-monitoring) · [8.10 Read and watch](08-deployment.md#810-read-and-watch) · [8.11 Interview Q&A](08-deployment.md#811-interview-qa) · [8.12 Code](08-deployment.md#812-code) · [8.13 Build project](08-deployment.md#813-build-project)
+
 ## How to use this guide
 
 1. Work through the topics in order; each builds on the one before.
@@ -58,6 +61,7 @@ cd code/02_rag && python hybrid_eval.py
 cd ../04_evals && pytest -q          # regression gate on the topic 2 retriever
 cd ../06_system_design && pytest -q # gateway tests
 cd ../07_security && pytest -q      # security regression tests
+cd ../08_deployment && pytest -q    # deployment calculators and simulations
 ```
 
 Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked.
@@ -74,6 +78,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 05-design-patterns.md
 ├── 06-ai-system-design.md
 ├── 07-ai-security.md
+├── 08-deployment.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
 │   ├── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
@@ -81,6 +86,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 │   ├── 04_evals/                      eval statistics, LLM judge + calibration, pytest regression gate, agent eval
 │   ├── 05_patterns/                   semantic cache, guardrails, OpenTelemetry tracing, feedback loop
 │   ├── 06_system_design/              capacity and cost calculator, LLM gateway + tests, router evaluation
-│   └── 07_security/                   prompt-injection lab, RAG access control, security tests
+│   ├── 07_security/                   prompt-injection lab, RAG access control, security tests
+│   └── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary
 └── requirements.txt
 ```

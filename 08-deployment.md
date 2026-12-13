@@ -1,0 +1,806 @@
+# 8. Deployment
+
+Deployment questions cover two paths: calling a hosted model through an API, or running an open model on your own GPUs. Self-hosting interviews go into how inference works on a GPU: why decoding is limited by memory bandwidth, what fills GPU memory (weights and the KV cache), and the techniques serving engines use to get more out of each GPU (continuous batching, PagedAttention, prefix caching, quantization, speculative decoding). Both paths share the operational questions: autoscaling and cold starts, versioning, shadow and canary releases, latency SLOs, drift and cost monitoring.
+
+[← Back to contents](README.md) · Previous: [← 7. AI security](07-ai-security.md) · Next: 9. Fine-tuning (in progress)
+
+## Contents
+
+- [8.1 API or self-hosting](#81-api-or-self-hosting)
+- [8.2 Serving stack](#82-serving-stack)
+- [8.3 Key concepts](#83-key-concepts)
+- [8.4 GPU memory and the formulas behind it](#84-gpu-memory-and-the-formulas-behind-it)
+- [8.5 Inference optimizations](#85-inference-optimizations)
+- [8.6 Serving engines and platforms](#86-serving-engines-and-platforms)
+- [8.7 Scaling: autoscaling, cold starts, regions](#87-scaling-autoscaling-cold-starts-regions)
+- [8.8 Releasing models safely](#88-releasing-models-safely)
+- [8.9 Monitoring](#89-monitoring)
+- [8.10 Read and watch](#810-read-and-watch)
+- [8.11 Interview Q&A](#811-interview-qa)
+  - [Choosing how to serve](#choosing-how-to-serve) (Q1–Q4)
+  - [GPU memory and inference](#gpu-memory-and-inference) (Q5–Q11)
+  - [Scaling](#scaling) (Q12–Q16)
+  - [Releases](#releases) (Q17–Q20)
+  - [Monitoring and cost](#monitoring-and-cost) (Q21–Q25)
+- [8.12 Code](#812-code)
+- [8.13 Build project](#813-build-project)
+
+---
+
+## 8.1 API or self-hosting
+
+| Factor | Hosted API (Claude, other providers, or the same models through Bedrock or Vertex AI) | Self-hosted open model (vLLM, SGLang, TensorRT-LLM on your GPUs) |
+| --- | --- | --- |
+| Quality | Frontier models | Open models; often enough for narrow tasks, especially after fine-tuning |
+| Cost shape | Per token; no cost when idle | Per GPU-hour; cost per request depends on utilization ([8.12.5](#8125-cost-per-1000-requests)) |
+| Effort | An HTTP call | Serving engine, GPUs, autoscaling, upgrades, on-call |
+| Latency | Provider's; network round trip | You control it: model size, hardware, batching, placement |
+| Data control | Provider's retention terms; regional endpoints | Data stays in your environment |
+| Customization | Prompts, caching, provider fine-tuning where offered | Full fine-tuning, LoRA adapters, custom decoding |
+| Capacity | Rate limits and tiers | GPU availability and quotas |
+
+A common pattern: use an API for the main product and for anything that needs frontier quality, and self-host a small fine-tuned model for one high-volume, narrow task (classification, extraction, routing) once its volume keeps GPUs busy, or when data must not leave your environment.
+
+## 8.2 Serving stack
+
+```mermaid
+flowchart LR
+    C[Clients] --> G[LLM gateway<br/>topic 6]
+    G -->|frontier tasks| API[Hosted APIs]
+    G -->|narrow high-volume tasks| LB[Load balancer]
+    LB --> R1[Replica 1: vLLM<br/>model on 1-8 GPUs]
+    LB --> R2[Replica 2]
+    LB -.-> RN[Replica N]
+    AS[Autoscaler] -->|queue depth, KV cache use| LB
+    REG[(Model registry:<br/>weights, version, eval results)] --> R1
+    REG --> R2
+    R1 --> M[Metrics: TTFT, tokens/s,<br/>queue, KV cache, errors]
+    R2 --> M
+    M --> AS
+    M --> D[Dashboards and alerts:<br/>SLOs, cost, drift]
+```
+
+## 8.3 Key concepts
+
+| Concept | What it is | What interviewers check |
+| --- | --- | --- |
+| API vs self-hosting | Pay per token, or run open models on your GPUs | Utilization, quality, data control, team effort |
+| GPU vs API cost | Per-token price against GPU-hours divided by requests served | Break-even volume; idle replicas cost money |
+| Prefill and decode | Processing the prompt in one parallel pass, then generating one token per step | Prefill is compute-bound; decode is memory-bandwidth-bound |
+| GPU memory | Weights + KV cache + activations and overhead | Estimating whether a model fits and how many requests run at once |
+| KV cache | Stored keys and values of every past token, per layer, so decoding doesn't recompute them | Formula; grows with context length and concurrency |
+| Grouped-query attention | Several query heads share one key/value head | 4× smaller KV cache for Llama 3.1 8B (8 KV heads instead of 32) |
+| vLLM | Open-source serving engine with PagedAttention, continuous batching and an OpenAI-compatible API | What it does differently from plain `generate` |
+| PagedAttention | KV cache stored in fixed-size blocks allocated on demand, like virtual memory pages | Removes fragmentation, so more requests fit |
+| Continuous batching | Requests join and leave the batch at every decoding step | Higher throughput and lower waiting than static batching |
+| Prefix caching | Reusing the KV cache of a shared prompt prefix across requests | Same idea as provider prompt caching |
+| Quantization | Storing weights (and sometimes activations or the KV cache) in fewer bits | INT8, FP8, INT4; quality and speed trade-offs |
+| INT8 and 4-bit quantization | LLM.int8, SmoothQuant (8-bit); GPTQ, AWQ (4-bit weights) | Why scales per group; outliers |
+| Local models (GGUF) | llama.cpp's single-file format with weights and metadata, with many quantization types | Laptops, edge devices, Ollama |
+| Speculative decoding | A draft model proposes tokens; the target verifies several in one pass | Same output; speedup depends on acceptance rate |
+| Tensor and pipeline parallelism | Splitting one model across GPUs by layer slices or by layers | When the model doesn't fit on one GPU |
+| Autoscaling | Adding and removing replicas with load | Which metric to scale on; minimum replicas |
+| Cold starts | Time for a new replica to download weights, load them and start serving | Minutes for large models; warm pools |
+| Serverless inference | Per-second or per-request GPU billing with scale to zero | Cold starts vs paying for idle GPUs |
+| Model versioning | Every deployed model and prompt has an immutable version with its eval results | Rollback; reproducing an old answer |
+| Shadow traffic | Sending copies of real requests to a new version without showing its output | Testing load and quality safely |
+| Canary releases | Sending a small, growing share of traffic to the new version with automatic rollback | Stages, metrics, statistical checks |
+| Latency SLOs | Targets such as p95 TTFT under 1 s for 99.9% of minutes | SLIs, error budgets |
+| Monitoring | Latency, throughput, queue, KV cache use, errors, quality signals | Which metrics an LLM server exposes |
+| Drift monitoring | Detecting changes in inputs or outputs relative to a reference period | PSI, embedding drift, eval scores over time |
+| Multi-region and fallback providers | Serving from several regions or providers for availability and data residency | [Topic 6](06-ai-system-design.md#65-reliability-errors-retries-fallbacks) |
+| Cost dashboards | Cost per request, per tenant, per feature; GPU utilization | Finding waste |
+
+## 8.4 GPU memory and the formulas behind it
+
+Memory for the weights, with P parameters stored at b bytes each (2 for FP16 or BF16, 1 for INT8 or FP8, 0.5 for INT4):
+
+```math
+M_{\text{weights}} = P \times b
+```
+
+KV cache per token, with L layers, H_kv key/value heads, head dimension d and b bytes per value. The factor 2 counts keys and values:
+
+```math
+M_{\text{KV per token}} = 2 \times L \times H_{kv} \times d \times b
+```
+
+Requests that fit at once, given GPU memory M, a usable fraction u, overhead O and context length T:
+
+```math
+N_{\text{concurrent}} = \left\lfloor \frac{u\,M - M_{\text{weights}} - O}{M_{\text{KV per token}} \times T} \right\rfloor
+```
+
+Why decoding is memory-bound: generating one token for a batch of B sequences reads every weight once (P × b bytes) and does about 2PB floating-point operations. A GPU that does far more operations per byte than 2B can't use its compute at small batch sizes, so per-step time is set by memory bandwidth:
+
+```math
+t_{\text{step}} \gtrsim \frac{P \times b}{\text{memory bandwidth}}
+```
+
+For an 8B model in BF16 (16 GB) on a GPU with about 3.35 TB/s of bandwidth (H100 SXM), that is at least 4.8 ms per step, about 200 tokens per second for one sequence. Batching uses the same weight reads for many sequences, which is why throughput rises with batch size until compute or KV cache memory runs out. Quantizing the weights reduces the bytes read per step, which is why 4-bit weights speed up decoding at small batch sizes.
+
+Results from [8.12.1](#8121-gpu-memory-calculator):
+
+| Model | FP16 weights | INT4 weights | KV cache per token | Concurrent 4k-token requests |
+| --- | --- | --- | --- | --- |
+| Llama 3.1 8B | 16.1 GB | 4.0 GB | 128 KiB | 6 on 24 GB, 100 on 80 GB, 29 on 24 GB with INT4 weights |
+| Llama 3.1 70B | 141 GB | 35 GB | 320 KiB | Doesn't fit on 80 GB in FP16; 25 with INT4 weights; 107 on four 80 GB GPUs |
+
+## 8.5 Inference optimizations
+
+| Technique | What it does | Gain | Cost |
+| --- | --- | --- | --- |
+| Continuous batching | Schedules at each decoding step: finished sequences leave, waiting ones join ([Orca](https://www.usenix.org/conference/osdi22/presentation/yu)) | Higher throughput and much less waiting than static batching ([8.12.2](#8122-batching-and-kv-cache-allocation)) | Scheduler complexity; built into every modern engine |
+| PagedAttention | KV cache in fixed-size blocks allocated as sequences grow ([vLLM paper](https://arxiv.org/abs/2309.06180)) | Near-zero KV cache waste; 2–4× throughput over earlier systems in the paper | Custom attention kernels |
+| Prefix caching | Keeps KV blocks of common prefixes (system prompts, documents) for reuse | Lower TTFT and less compute for repeated prefixes | Memory held by cached blocks |
+| Chunked prefill | Splits long prompts into chunks interleaved with decode steps | Long prompts don't stall other requests' token generation | Slightly slower prefill |
+| Weight quantization (INT8, FP8, INT4) | Fewer bits per weight ([GPTQ](https://arxiv.org/abs/2210.17323), [AWQ](https://arxiv.org/abs/2306.00978), [LLM.int8](https://arxiv.org/abs/2208.07339), [SmoothQuant](https://arxiv.org/abs/2211.10438)) | 2–4× less memory; faster memory-bound decoding | Some quality loss, larger at 4 bits; check with evals |
+| KV cache quantization | Stores keys and values in FP8 | About 2× more tokens in the cache | Small quality loss |
+| Speculative decoding | Draft model or extra heads propose tokens; the target verifies them in one pass ([Leviathan et al.](https://arxiv.org/abs/2211.17192), [Chen et al.](https://arxiv.org/abs/2302.01318), [Medusa](https://arxiv.org/abs/2401.10774)) | 2–3× in the papers at low batch sizes; same outputs | Extra compute; gains shrink at high batch sizes |
+| Tensor parallelism | Splits each layer's matrices across GPUs in one server | Fits larger models; lower latency per token | Communication between GPUs every layer |
+| Pipeline parallelism | Puts different layers on different GPUs or servers | Fits very large models across servers | Idle time between stages |
+| Disaggregated prefill and decode | Runs prefill and decode on separate GPU pools ([NVIDIA Dynamo](https://github.com/ai-dynamo/dynamo)) | Tune each phase separately | Moving KV caches between machines |
+
+**Quantization in practice** ([8.12.3](#8123-quantization)): rounding opt-125m's weights to INT8 per row changed perplexity from 61.55 to 61.60. Rounding to INT4 with one scale per tensor broke the model (perplexity 5,124), because a few large weights set the scale and every other weight rounds to zero or near it. One scale per row gave 117, and one per group of 128 weights gave 77. That is why 4-bit formats (GPTQ, AWQ, GGUF's Q4_K) use small groups. Small models lose more from quantization than large ones, so check your own model with evals.
+
+## 8.6 Serving engines and platforms
+
+| Option | What it is | Use when |
+| --- | --- | --- |
+| [vLLM](https://github.com/vllm-project/vllm) | Open-source engine: PagedAttention, continuous batching, prefix caching, quantization formats, speculative decoding, OpenAI-compatible server | The default choice for self-hosting on GPUs |
+| [SGLang](https://github.com/sgl-project/sglang) | Open-source engine with RadixAttention (prefix sharing as a tree) and a structured-generation language | Many shared prefixes, agents, structured outputs |
+| [TensorRT-LLM](https://github.com/NVIDIA/TensorRT-LLM) | NVIDIA's compiled engines for its GPUs | Lowest latency on NVIDIA hardware; more build steps |
+| [Text Generation Inference](https://github.com/huggingface/text-generation-inference) | Hugging Face's server | Existing deployments; it is now in maintenance mode |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ollama](https://github.com/ollama/ollama) | C/C++ inference with [GGUF](https://huggingface.co/docs/hub/gguf) files, CPU and Apple GPU support | Laptops, edge devices, local development |
+| [KServe](https://kserve.github.io/website/), [Ray Serve](https://docs.ray.io/en/latest/serve/index.html) | Platforms that run engines on Kubernetes or Ray with scaling and routing | Many models, existing Kubernetes or Ray clusters |
+| Managed endpoints (Bedrock, Vertex AI, cloud GPU platforms) | The provider runs the servers; some offer open models and serverless GPUs | Self-hosted models without running the infrastructure |
+
+**GGUF and local models.** GGUF stores tensors and metadata (tokenizer, architecture, quantization type) in one file. Quantization types are named by bits and method, such as Q4_K (4-bit weights in blocks of 32 with 6-bit scales, about 4.5 bits per weight) and Q8_0. A 7–8B model at Q4 needs about 5 GB and runs on a laptop at interactive speed, which is useful for development, offline use and data that can't leave the device.
+
+## 8.7 Scaling: autoscaling, cold starts, regions
+
+- **Scale on the right metric.** CPU use says little about an LLM server. Scale on queue length (`vllm:num_requests_waiting`), KV cache use (`vllm:kv_cache_usage_perc`), or TTFT against the SLO. Kubernetes' [Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) with custom metrics or [KEDA](https://keda.sh/) can do this.
+- **Cold starts.** A new replica needs a GPU node, the container image, the weights (16 GB for an 8B model in BF16; 140 GB for 70B), loading onto the GPU, and engine start-up (memory profiling, CUDA graph capture). Rough time: provisioning + weights ÷ download speed + load time. At 1 GB/s, the 70B weights alone take over two minutes. Reduce it with weights cached on local disk or in the image, faster storage, quantized weights, a pool of warm spare replicas, and scaling up before load arrives (by schedule or by forecasting).
+- **Minimum replicas.** At least two in production so one failure or upgrade doesn't stop the service. That fixed cost is why low-volume self-hosting is expensive ([8.12.5](#8125-cost-per-1000-requests)).
+- **Serverless GPUs** bill per second and can scale to zero, which suits spiky or low traffic if users can tolerate occasional cold starts.
+- **Multi-region:** replicas in more than one region for availability and data residency, with the gateway routing by region and falling back across regions or to an API ([topic 6](06-ai-system-design.md#65-reliability-errors-retries-fallbacks)).
+- **Load balancing:** route by current load (queue length) instead of round robin, and send requests with the same prefix to the same replica so prefix caching works.
+
+## 8.8 Releasing models safely
+
+A "model release" includes any change that alters outputs: new weights, a new provider model version, a prompt change, new retrieval settings, a new quantization.
+
+1. **Version everything.** Weights (by hash), prompt, tokenizer, engine version and settings, each with its offline eval results, in a registry. Production requests log the versions that served them.
+2. **Offline evals** must pass the CI gate ([topic 4](04-evals.md)).
+3. **Shadow traffic.** Send a copy of real requests to the new version, discard its outputs for users, and compare: latency and errors under real load, agreement with the current version, judge scores on samples. Nothing reaches users. Don't shadow requests that trigger side effects (tool calls that write).
+4. **Canary.** Route 1%, then 5%, 25%, 50% of traffic to the new version, comparing error rate, latency, guardrail blocks and quality signals with the current version at each stage. Roll back automatically when the canary is significantly worse ([8.12.6](#8126-canary-releases-and-drift)). Google's SRE workbook covers [canarying releases](https://sre.google/workbook/canarying-releases/).
+5. **Promote** when the canary has enough data to show it isn't worse by more than an agreed margin. Keep the old version deployable for fast rollback.
+6. **A/B tests** answer a different question (is the new version better for users?) and need longer runs and product metrics.
+
+For hosted APIs, pin dated model versions where offered, and treat a provider's model upgrade as a release: run evals, then shadow and canary through the gateway.
+
+## 8.9 Monitoring
+
+| Layer | Metrics | Example alert |
+| --- | --- | --- |
+| User-facing SLOs | TTFT p95, end-to-end latency p95, error rate, availability | p95 TTFT above 1 s for 10 minutes |
+| Serving engine (vLLM names) | `time_to_first_token_seconds`, `inter_token_latency_seconds`, `e2e_request_latency_seconds`, `num_requests_running`, `num_requests_waiting`, `kv_cache_usage_perc`, `num_preemptions`, `prefix_cache_hits` | Requests waiting > 0 for 5 minutes; KV cache above 95% |
+| GPU | Utilization, memory, temperature, errors | GPU errors; utilization below 20% for a day (wasted money) |
+| Quality | Online judge scores, guardrail blocks, refusals, thumbs down, task success ([topic 5](05-design-patterns.md#57-llm-observability)) | Judge pass rate drops 3 points from the 7-day average |
+| Drift | Input length, topic mix, language, embedding distribution, output length | PSI above 0.25 on topic mix |
+| Cost | Cost per request, per tenant and feature; GPU-hours per 1,000 requests | Cost per request up 30% week over week |
+
+**Latency SLOs.** An SLI is the measured quantity (the share of requests with TTFT under 1 s); the SLO is the target (99% over 28 days); the error budget is the allowed shortfall (1% of requests), and spending it fast triggers alerts and a freeze on risky releases ([Google SRE book](https://sre.google/sre-book/service-level-objectives/)). For LLMs, set separate SLOs for TTFT and for time per output token, and per product surface, since a chat UI and a batch job have different needs.
+
+**Drift.** Inputs change: new products, new user groups, seasonal topics, longer documents. Compare this week with a reference period using the population stability index (rule of thumb: below 0.1 stable, 0.1–0.25 moderate, above 0.25 large) on numeric features and categories, or distances between embedding distributions. Drift is a reason to look, not proof of a problem: follow it with eval scores on recent samples.
+
+## 8.10 Read and watch
+
+| Source | What you get from it |
+| --- | --- |
+| [vLLM paper: PagedAttention](https://arxiv.org/abs/2309.06180) and [vLLM blog post](https://blog.vllm.ai/2023/06/20/vllm.html) | Why KV cache memory limits batching and how paging fixes it |
+| [Orca (OSDI 2022)](https://www.usenix.org/conference/osdi22/presentation/yu) and [Anyscale: Continuous batching](https://www.anyscale.com/blog/continuous-batching-llm-inference) | Iteration-level scheduling; static vs continuous batching explained with diagrams |
+| [NVIDIA: Mastering LLM techniques: inference optimization](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/) | KV cache, batching, parallelism and quantization in one article |
+| [Databricks: LLM inference performance engineering](https://www.databricks.com/blog/llm-inference-performance-engineering-best-practices) | Memory bandwidth, TTFT, time per output token, hardware comparisons |
+| [Speculative decoding (Leviathan et al.)](https://arxiv.org/abs/2211.17192), [speculative sampling (Chen et al.)](https://arxiv.org/abs/2302.01318), [Medusa](https://arxiv.org/abs/2401.10774), [Hugging Face: Assisted generation](https://huggingface.co/blog/assisted-generation) | How draft-and-verify works, with measured speedups |
+| [LLM.int8](https://arxiv.org/abs/2208.07339), [SmoothQuant](https://arxiv.org/abs/2211.10438), [GPTQ](https://arxiv.org/abs/2210.17323), [AWQ](https://arxiv.org/abs/2306.00978), [Transformers quantization overview](https://huggingface.co/docs/transformers/main/en/quantization/overview) | The main quantization methods and when to use each |
+| [GGUF on the Hugging Face Hub](https://huggingface.co/docs/hub/gguf), [llama.cpp](https://github.com/ggml-org/llama.cpp), [Ollama](https://github.com/ollama/ollama) | Local inference and quantization types |
+| [vLLM](https://github.com/vllm-project/vllm), [SGLang](https://github.com/sgl-project/sglang), [TensorRT-LLM](https://github.com/NVIDIA/TensorRT-LLM), [NVIDIA Dynamo](https://github.com/ai-dynamo/dynamo) | Serving engines |
+| [KServe](https://kserve.github.io/website/), [Ray Serve](https://docs.ray.io/en/latest/serve/index.html), [Kubernetes HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/), [KEDA](https://keda.sh/) | Running and scaling model servers |
+| [Google SRE workbook: Canarying releases](https://sre.google/workbook/canarying-releases/) and [SRE book: SLOs](https://sre.google/sre-book/service-level-objectives/) | Canary design; SLIs, SLOs and error budgets |
+| [safetensors](https://github.com/huggingface/safetensors) | Safe, fast weight format (no code execution on load) |
+
+## 8.11 Interview Q&A
+
+Answer each question out loud before opening it.
+
+### Choosing how to serve
+
+<details>
+<summary><b>Q1. When would you self-host an open model instead of using an API?</b></summary>
+
+When one or more of these holds: data must stay in your environment; volume on a narrow task is high and steady enough to keep GPUs busy; a fine-tuned small model meets the quality bar; you need latency or customization an API can't give (custom decoding, many LoRA adapters); or you need independence from a provider's capacity and pricing. Stay with an API when you need frontier quality, traffic is low or spiky, or the team can't run GPU infrastructure. Count the people cost too: on-call, upgrades and capacity planning. Many systems use both, routed by a gateway.
+
+</details>
+
+<details>
+<summary><b>Q2. Compare the cost of self-hosting with an API for a given workload.</b></summary>
+
+API cost per request = tokens × prices. Self-hosted cost per request = GPU cost per hour ÷ requests served per hour, and requests served depends on throughput at your latency target times utilization. In [8.12.5](#8125-cost-per-1000-requests), with 1,500 input and 300 output tokens, Claude Haiku 5.5 costs $0.30 per 1,000 requests. An assumed $3-per-hour GPU serving an 8B model at 10 requests a second costs $0.09 per 1,000 at 90% utilization, but $0.83 at 10%. Two always-on replicas cost $144 a day, equal to Haiku at 480,000 requests a day. Below that volume the API is cheaper, before counting engineering time; against Sonnet 5.5 the break-even is 24,000 requests a day, but then the comparison is also a quality question. Measure your real throughput before deciding.
+
+</details>
+
+<details>
+<summary><b>Q3. What does a serving engine like vLLM do that `model.generate()` doesn't?</b></summary>
+
+It serves many requests at once efficiently. Continuous batching schedules at each decoding step, so new requests start without waiting for a batch to finish. PagedAttention allocates the KV cache in blocks as sequences grow, instead of reserving the maximum length, so several times more requests fit in memory. It adds prefix caching, chunked prefill, quantized kernels, speculative decoding, tensor parallelism across GPUs, streaming, an OpenAI-compatible HTTP API and Prometheus metrics. A plain `generate` loop handles one batch at a time and wastes most of the GPU on real traffic.
+
+</details>
+
+<details>
+<summary><b>Q4. When do local models with GGUF and llama.cpp make sense?</b></summary>
+
+For development without a GPU server, for offline or on-device use (laptops, phones, edge boxes), and when data can't leave the device. GGUF packs weights, tokenizer and metadata in one file with quantization types such as Q4_K (about 4.5 bits per weight) and Q8_0, so a 7–8B model fits in about 5 GB and runs at interactive speed on a laptop with llama.cpp or Ollama. They aren't designed for high-concurrency serving; use vLLM or SGLang on GPUs for that.
+
+</details>
+
+### GPU memory and inference
+
+<details>
+<summary><b>Q5. How much GPU memory does it take to serve Llama 3.1 8B?</b></summary>
+
+Weights: 8B parameters × 2 bytes = 16 GB in BF16, 8 GB in INT8, 4 GB in INT4. KV cache: 2 × 32 layers × 8 KV heads × 128 dimensions × 2 bytes = 128 KiB per token, so a 4k-token request needs 0.5 GB and an 8k one about 1 GB. Add a couple of GB for activations and runtime. On a 24 GB GPU in BF16 that leaves room for about 6 concurrent 4k-token requests; on an 80 GB GPU about 100; with INT4 weights on 24 GB about 29 ([8.12.1](#8121-gpu-memory-calculator)). The KV cache, not the weights, usually limits concurrency.
+
+</details>
+
+<details>
+<summary><b>Q6. What is the KV cache, and why does it matter for serving?</b></summary>
+
+During decoding, each new token attends to all previous tokens. Instead of recomputing their keys and values at every step, the server stores them: that store is the KV cache. It grows linearly with context length and with the number of concurrent requests, and it often uses more memory than the weights at high concurrency. So it determines how many requests fit on a GPU, which determines throughput and cost. Ways to shrink it: grouped-query attention in the model (4× smaller for Llama 3.1 8B), FP8 KV cache, paged allocation to avoid waste, shorter contexts, and prefix sharing.
+
+</details>
+
+<details>
+<summary><b>Q7. Explain PagedAttention.</b></summary>
+
+Earlier servers reserved a contiguous KV cache region per request for its maximum possible length, so most of it sat empty (fragmentation). PagedAttention splits the KV cache into fixed-size blocks and gives each request a block table mapping its logical positions to physical blocks, like virtual memory pages; blocks are allocated as the sequence grows and freed when it ends, and requests can share blocks for a common prefix. The vLLM paper reports near-zero waste and 2–4× higher throughput than earlier systems. In [8.12.2](#8122-batching-and-kv-cache-allocation), reserving the maximum length used 26% of reserved memory for tokens and fit 100 requests; paged allocation used 97–99% and fit 379–387.
+
+</details>
+
+<details>
+<summary><b>Q8. Static vs continuous batching: what's the difference?</b></summary>
+
+Static batching groups requests, runs them together until the longest one finishes, then starts the next batch: short requests wait for long ones, finished slots sit empty, and new requests wait for the whole batch. Continuous (iteration-level) batching checks at every decoding step: finished sequences leave and waiting ones join. In the [8.12.2](#8122-batching-and-kv-cache-allocation) simulation at 3 requests a second, static batching could only serve about 1.7 requests a second, so its queue grew and median time to first token reached 195 s; continuous batching kept it at 0.03 s and delivered 601 tokens a second against 364.
+
+</details>
+
+<details>
+<summary><b>Q9. How does quantization affect quality and speed?</b></summary>
+
+Quality: 8-bit weights usually lose little; 4-bit weights lose more, and the loss depends on the method and model size. Scales per small group of weights matter: in [8.12.3](#8123-quantization), INT4 with one scale per tensor broke opt-125m (perplexity 61.55 to 5,124), while groups of 128 gave 77. GPTQ and AWQ also use calibration data to choose roundings that protect important weights. Speed: decoding is memory-bound, so fewer bytes per weight speeds it up at small batch sizes, given kernels written for the format; without such kernels there may be no gain. The dynamic INT8 model in 8.12.3 was no faster on a laptop CPU, and only 43% smaller because its embedding stayed in FP32. Always check quality with your own evals after quantizing.
+
+</details>
+
+<details>
+<summary><b>Q10. How does speculative decoding work, and when does it help?</b></summary>
+
+A small draft model (or extra prediction heads, as in Medusa or EAGLE) proposes k tokens. The target model scores all k positions in one forward pass, which costs about the same as generating one token because decoding is memory-bound. Proposals are kept up to the first mismatch, plus the target's own token at that position. With greedy decoding the output is identical to the target's; with sampling, a rejection rule keeps the target's distribution. In [8.12.4](#8124-speculative-decoding), DialoGPT-small drafting for DialoGPT-large produced 2.8 tokens per target pass at k = 4, identical outputs on all six prompts, and 1.34× faster generation on CPU. It helps most at low batch sizes and when draft and target agree often; at high batch sizes the GPU is already busy, and the gain shrinks.
+
+</details>
+
+<details>
+<summary><b>Q11. A 70B model doesn't fit on one GPU. What are the options?</b></summary>
+
+Quantize the weights (INT4 brings 141 GB down to about 35 GB, which fits on one 80 GB GPU with room for 25 concurrent 4k-token requests); use tensor parallelism to split each layer across 2–8 GPUs in one server (in [8.12.1](#8121-gpu-memory-calculator), two 80 GB GPUs in BF16 leave almost no KV cache room, four leave room for 107 requests); use pipeline parallelism across servers for even larger models; or use a smaller model, possibly fine-tuned or distilled, if evals allow. Tensor parallelism needs fast links between GPUs (NVLink), since GPUs exchange data at every layer.
+
+</details>
+
+### Scaling
+
+<details>
+<summary><b>Q12. How would you autoscale an LLM serving cluster?</b></summary>
+
+Scale on metrics that reflect LLM load: requests waiting in the queue, KV cache use, or TTFT against the SLO, not CPU. Keep a minimum of two replicas, scale up quickly and down slowly to avoid oscillation, and account for cold starts by keeping warm spares or scaling ahead of predictable peaks. Route by queue length rather than round robin. Set a maximum based on GPU quota and budget, and shed or queue low-priority traffic when at the maximum.
+
+</details>
+
+<details>
+<summary><b>Q13. What causes cold starts for model servers, and how do you reduce them?</b></summary>
+
+A new replica must get a GPU node, pull the container image, download the weights (16 GB for an 8B model, 140 GB for 70B in BF16), load them into GPU memory, and start the engine (memory profiling, CUDA graph capture). That can take minutes for large models. Reduce it with weights on local NVMe or baked into the image, fast storage close to the GPUs, smaller or quantized weights, warm spare replicas, scheduled or predictive scale-up, and engine options that skip slow start-up steps when acceptable.
+
+</details>
+
+<details>
+<summary><b>Q14. When does serverless GPU inference make sense?</b></summary>
+
+When traffic is low, spiky or unpredictable, so always-on GPUs would sit idle: internal tools, prototypes, batch jobs, nightly runs. You pay per second of use and can scale to zero. The costs are cold starts when scaling from zero (seconds to minutes), a higher per-second price than reserved GPUs, and less control over hardware. For steady high traffic, reserved or always-on GPUs are cheaper.
+
+</details>
+
+<details>
+<summary><b>Q15. How do you serve an LLM from multiple regions?</b></summary>
+
+Run replicas in each region, put a gateway or global load balancer in front that routes users to the nearest healthy region, and keep model versions identical across regions through the same registry and release process. Keep data in its region where residency rules apply (prompts, logs, caches, vector stores). Plan capacity so the remaining regions can absorb a failed region's traffic, or fall back to a hosted API ([topic 6](06-ai-system-design.md#65-reliability-errors-retries-fallbacks)). GPU availability differs by region, which affects where you can grow.
+
+</details>
+
+<details>
+<summary><b>Q16. Throughput or latency: how do you tune a self-hosted server?</b></summary>
+
+Decide the latency target first (for example p95 TTFT under 1 s and at least 30 tokens per second per user), then maximize throughput within it. Larger batches and more concurrency raise throughput and cost efficiency but slow each request; limit the maximum number of concurrent sequences to keep within the SLO. Other levers: chunked prefill so long prompts don't stall decoding, prefix caching, quantization, speculative decoding at low load, tensor parallelism for lower per-token latency, and separate replicas (or disaggregated prefill and decode) for latency-sensitive and batch traffic. Measure with a load test at realistic prompt and output lengths.
+
+</details>
+
+### Releases
+
+<details>
+<summary><b>Q17. How do you version models in production?</b></summary>
+
+Treat the deployable unit as weights + tokenizer + prompt + engine version and settings + retrieval configuration, and give each combination an immutable version in a registry, with its training data reference and eval results. Deploy by version, log the version on every request, and keep previous versions deployable for rollback. For hosted APIs, pin dated model identifiers where the provider offers them and record which one served each request.
+
+</details>
+
+<details>
+<summary><b>Q18. What is shadow traffic, and what does it catch?</b></summary>
+
+Copies of real production requests sent to the new version, whose outputs are recorded but not shown to users. It catches problems offline evals miss: latency and memory under real load and real prompt lengths, crashes on unusual inputs, and differences in behaviour on real traffic (measured by agreement with the current version or by judges on samples). Don't shadow requests whose tool calls have side effects, or route those tools to stubs. Shadowing doubles the inference cost for the traffic copied, so sample it.
+
+</details>
+
+<details>
+<summary><b>Q19. Design a canary release for a new model version.</b></summary>
+
+Route a small share of traffic (1%) to the new version, then 5%, 25% and 50%, holding each stage long enough to collect data. At each stage compare the canary with the current version on error rate, latency, guardrail blocks and quality signals (judge pass rate, thumbs down, task success), and roll back automatically if the canary is significantly worse. Promote only when the data shows it isn't worse by more than an agreed margin. In [8.12.6](#8126-canary-releases-and-drift), a release that was 4 points worse was rolled back at 1% in all 500 simulations after 1,000 canary requests; one 1 point worse was usually stopped at 1% or 5%; a release of equal quality was promoted 491 times out of 500. Use sticky assignment so a user sees one version.
+
+</details>
+
+<details>
+<summary><b>Q20. A new model version is live and complaints rise. What do you do?</b></summary>
+
+Roll back first if the evidence points to the release (complaints started with the rollout, canary metrics are worse), since rollback is fast if the old version stayed deployable. Then investigate with traces: which requests, which version served them, what changed in outputs. Turn the failures into eval cases, fix, and re-release through shadow and canary. Afterwards, ask why the gates missed it: a missing eval case, a canary metric that didn't capture the problem, or a stage that was too short.
+
+</details>
+
+### Monitoring and cost
+
+<details>
+<summary><b>Q21. What would you monitor for a self-hosted LLM service?</b></summary>
+
+User-facing SLOs (TTFT, time per output token, end-to-end latency, errors), engine metrics (requests running and waiting, KV cache use, preemptions, prefix cache hits, tokens per second; vLLM exposes these with Prometheus names such as `vllm:num_requests_waiting` and `vllm:kv_cache_usage_perc`), GPU health and utilization, quality signals (judge scores, guardrail blocks, feedback), input and output drift, and cost per request, per tenant and per GPU-hour. Alert on SLO burn rate and sustained queueing, not on single spikes.
+
+</details>
+
+<details>
+<summary><b>Q22. How do you define latency SLOs for an LLM product?</b></summary>
+
+Choose SLIs that match what users notice: TTFT for chat, time per output token for long answers, end-to-end latency for non-streaming calls and agents. Set a target per surface, for example 99% of chat requests with TTFT under 1 s over 28 days, which gives an error budget of 1% of requests. Alert when the budget is being spent fast (burn-rate alerts), and slow down risky releases when it is nearly gone. Exclude or separately track requests whose latency the user chose, such as very long outputs.
+
+</details>
+
+<details>
+<summary><b>Q23. How do you detect drift in an LLM application?</b></summary>
+
+Compare recent traffic with a reference period on input features (length, language, topic mix from a classifier, embedding distribution) and output features (length, refusal rate, tool use, judge scores). Use the population stability index for distributions (below 0.1 stable, 0.1–0.25 moderate, above 0.25 large) or a distance between embedding distributions. In [8.12.6](#8126-canary-releases-and-drift), 30% longer prompts gave a PSI of 0.17, and a product launch that added a new topic gave 2.04. Drift tells you where to look; confirm impact by running evals on recent samples and adding new cases to the eval set.
+
+</details>
+
+<details>
+<summary><b>Q24. Your GPU bill is high. Where do you look?</b></summary>
+
+GPU utilization first: idle or lightly loaded replicas are the most common waste. Then: right-size the model (a smaller or quantized model may pass evals), raise batch sizes and concurrency within the SLO, enable prefix caching for shared prompts, scale down at night or use serverless for spiky workloads, consolidate several fine-tuned variants onto one base model with LoRA adapters, move batch work to off-peak or cheaper capacity, use reserved or spot capacity where interruptions are tolerable, and compare with the API cost per request for the same task. A cost dashboard with GPU-hours per 1,000 requests by model and feature shows which change matters most.
+
+</details>
+
+<details>
+<summary><b>Q25. What should a cost dashboard for an LLM platform show?</b></summary>
+
+Spend by provider, model, feature and tenant over time; cost per request and per successful task; token mix (input, cached, output) for APIs; GPU-hours, utilization and cost per 1,000 requests for self-hosted models; cache hit rates; the share of traffic on each model tier from the router; and a forecast against budget. Annotate releases on the timeline so cost jumps can be tied to changes, and alert on week-over-week increases per feature.
+
+</details>
+
+## 8.12 Code
+
+All scripts are in [`code/08_deployment/`](code/08_deployment/) and were run on 13 Dec 2026 on an Apple M3 laptop with 8 GB of memory; output is shown under each. None needs an API key or a data-centre GPU. 8.12.8 needs an NVIDIA GPU and was not run.
+
+### 8.12.1 GPU memory calculator
+
+File: [`gpu_memory.py`](code/08_deployment/gpu_memory.py)
+
+```python
+@dataclass
+class Model:
+    name: str
+    params_b: float       # billions of parameters
+    layers: int
+    kv_heads: int         # key/value heads (fewer than query heads with grouped-query attention)
+    head_dim: int
+
+    def weights_gb(self, bytes_per_param: float) -> float:
+        return self.params_b * 1e9 * bytes_per_param / GB
+
+    def kv_bytes_per_token(self, bytes_per_value: float = 2) -> float:
+        return 2 * self.layers * self.kv_heads * self.head_dim * bytes_per_value   # 2 = keys and values
+
+
+# Qwen numbers come from the downloaded config.json and safetensors headers; Llama from Meta's published configs.
+MODELS = [
+    Model("Qwen2.5-3B", 3.09, 36, 2, 128),
+    Model("Qwen3-4B", 4.02, 36, 8, 128),
+    Model("Llama-3.1-8B", 8.03, 32, 8, 128),
+    Model("Llama-3.1-70B", 70.6, 80, 8, 128),
+]
+PRECISION = {"FP16/BF16": 2, "INT8/FP8": 1, "INT4": 0.5}
+
+
+def concurrency(model: Model, gpu_gb: float, weight_bytes: float, context_tokens: int,
+                utilization: float = 0.9, overhead_gb: float = 2.0) -> tuple[float, int]:
+    """KV cache budget in GB and the number of sequences of context_tokens that fit in it.
+    utilization 0.9 is a conservative share of GPU memory (vLLM's gpu_memory_utilization defaults to 0.92, or
+    measures free memory with its extensible KV cache); overhead covers activations and the CUDA context."""
+    budget = gpu_gb * utilization - model.weights_gb(weight_bytes) - overhead_gb
+    if budget <= 0:
+        return budget, 0
+    return budget, int(budget * GB // (model.kv_bytes_per_token() * context_tokens))
+```
+
+```text
+gpt2, 201 tokens in FP16: measured KV cache 7,409,664 bytes, formula 7,409,664 bytes
+
+Model           FP16 weights    INT8    INT4  KV per token  KV for 8k tokens
+Qwen2.5-3B            6.2 GB   3.1 GB   1.5 GB        36 KiB          0.30 GB
+Qwen3-4B              8.0 GB   4.0 GB   2.0 GB       144 KiB          1.21 GB
+Llama-3.1-8B         16.1 GB   8.0 GB   4.0 GB       128 KiB          1.07 GB
+Llama-3.1-70B       141.2 GB  70.6 GB  35.3 GB       320 KiB          2.68 GB
+
+Without grouped-query attention (32 KV heads instead of 8): 512 KiB per token
+
+Concurrent 4k-token requests that fit (90% of GPU memory, 2 GB overhead, FP16 KV cache):
+  Llama-3.1-8B   FP16/BF16 weights on  24 GB         : KV budget    3.5 GB ->    6 requests
+  Llama-3.1-8B   FP16/BF16 weights on  80 GB         : KV budget   53.9 GB ->  100 requests
+  Llama-3.1-8B   INT4      weights on  24 GB         : KV budget   15.6 GB ->   29 requests
+  Llama-3.1-70B  FP16/BF16 weights on  80 GB         : KV budget  -71.2 GB -> does not fit
+  Llama-3.1-70B  INT4      weights on  80 GB         : KV budget   34.7 GB ->   25 requests
+  Llama-3.1-70B  FP16/BF16 weights on 160 GB (2 GPUs): KV budget    0.8 GB -> does not fit
+  Llama-3.1-70B  FP16/BF16 weights on 320 GB (4 GPUs): KV budget  144.8 GB ->  107 requests
+```
+
+The KV cache formula matches the cache gpt2 actually allocated, to the byte. Llama 3.1 70B in BF16 doesn't fit on one 80 GB GPU, and on two it leaves only 0.8 GB for the KV cache, not enough for one 4k-token request. Qwen2.5-3B's cache is a quarter of Qwen3-4B's because it has 2 KV heads instead of 8.
+
+### 8.12.2 Batching and KV cache allocation
+
+File: [`batching_sim.py`](code/08_deployment/batching_sim.py). The scheduling loop:
+
+```python
+def simulate(arrivals, out_len, continuous: bool):
+    n = len(arrivals)
+    t, nxt = 0.0, 0
+    queue, running = [], {}                    # running: request -> tokens still to generate
+    first_token, done = np.full(n, np.nan), np.full(n, np.nan)
+    busy_slots = steps = 0
+    while nxt < n or queue or running:
+        while nxt < n and arrivals[nxt] <= t:
+            queue.append(nxt)
+            nxt += 1
+        if not running and not queue:
+            t = arrivals[nxt]                   # idle until the next arrival
+            continue
+        if continuous or not running:          # static batching admits only when the batch is empty
+            joined = []
+            while queue and len(running) < MAX_BATCH:
+                r = queue.pop(0)
+                running[r] = out_len[r]
+                joined.append(r)
+            if joined:
+                t += PREFILL_MS                 # process the new prompts, producing their first token
+                for r in joined:
+                    first_token[r] = t
+                    running[r] -= 1
+        t += STEP_BASE_MS + STEP_PER_SEQ_MS * len(running)
+        busy_slots += sum(1 for v in running.values() if v > 0)
+        steps += 1
+        for r in list(running):
+            running[r] -= 1
+            if running[r] <= 0:
+                done[r] = t
+                if continuous:
+                    del running[r]
+        if not continuous and all(v <= 0 for v in running.values()):
+            running.clear()                     # the whole batch finishes together
+    latency = done - arrivals
+    ttft = first_token - arrivals
+    return {"throughput": out_len.sum() / (np.nanmax(done) / 1000),
+            "ttft_p50": np.median(ttft), "ttft_p95": np.percentile(ttft, 95),
+            "lat_p50": np.median(latency), "lat_p95": np.percentile(latency, 95),
+            "slots_used": busy_slots / (steps * MAX_BATCH)}
+```
+
+```text
+One GPU, batch up to 32; 2,000 requests, median output 150 tokens (long tail to 1,500)
+Mean output 207 tokens; a full batch serves at most 7.2 requests/s
+
+Load      Batching     tokens/s  TTFT p50  TTFT p95  latency p50  latency p95  slots used
+  1 req/s  static            203     3.57s    14.00s       11.96s       29.32s          9%
+  1 req/s  continuous        203     0.03s     0.04s        1.98s        7.82s          9%
+  3 req/s  static            364   195.18s   422.76s      218.03s      439.21s         24%
+  3 req/s  continuous        601     0.03s     0.05s        2.44s        9.70s         30%
+  6 req/s  static            360   355.88s   756.96s      380.95s      774.97s         24%
+  6 req/s  continuous       1153     0.19s     6.41s        4.68s       15.94s         82%
+
+KV cache for 411,224 tokens (Llama-3.1-8B on 80 GB); prompts 200-1,500 tokens, max length 4,096:
+  contiguous (reserve max length)     100 requests at once, 26% of reserved memory holds tokens
+  paged, 16-token blocks              387 requests at once, 99% of reserved memory holds tokens
+  paged, 64-token blocks              379 requests at once, 97% of reserved memory holds tokens
+```
+
+Static batching tops out at about 360 tokens a second because every batch waits for its longest sequence: only 24% of batch slots do useful work. At 3 requests a second it is already overloaded, and its queue grows. Continuous batching serves 6 requests a second with a median time to first token of 0.19 s. At 1 request a second both deliver the same throughput, but static batching makes requests wait for the running batch (3.6 s median TTFT). Reserving the maximum length per request wastes three quarters of the KV cache; paged blocks fit almost four times as many requests.
+
+### 8.12.3 Quantization
+
+File: [`quantization.py`](code/08_deployment/quantization.py)
+
+```python
+def fake_quantize(model, bits: int, scheme: str, group: int = 128):
+    """Round each Linear weight to `bits` with symmetric scales per tensor, per row, or per group."""
+    qmax = 2 ** (bits - 1) - 1
+    for mod in model.modules():
+        if isinstance(mod, torch.nn.Linear):
+            w = mod.weight.data
+            if scheme == "tensor":
+                scale = w.abs().max() / qmax
+                mod.weight.data = (w / scale).round().clamp(-qmax - 1, qmax) * scale
+            elif scheme == "row":
+                scale = w.abs().amax(dim=1, keepdim=True) / qmax
+                mod.weight.data = (w / scale).round().clamp(-qmax - 1, qmax) * scale
+            else:
+                g = w.reshape(w.shape[0], -1, group)
+                scale = g.abs().amax(dim=2, keepdim=True) / qmax
+                mod.weight.data = ((g / scale).round().clamp(-qmax - 1, qmax) * scale).reshape(w.shape)
+    return model
+```
+
+```text
+facebook/opt-125m, 125M parameters, perplexity on 3,610 tokens of 01-llm-basics.md
+
+Variant                                    size  perplexity  tokens/s (CPU)
+FP32                                     501 MB       61.55              93
+INT8 dynamic (real kernels)              285 MB       64.64              97
+INT8 simulated, per row                       -       61.60               -
+INT4 simulated, one scale per tensor          -     5124.28               -
+INT4 simulated, per row                       -      116.62               -
+INT4 simulated, groups of 128                 -       77.35               -
+
+The token embedding (38.6M parameters, 154 MB in FP32) is shared with the output layer.
+Dynamic INT8 keeps the embedding in FP32 and adds an INT8 copy for the output layer; the simulated
+variants round the shared matrix, so they quantize the embedding too.
+```
+
+Rounding to INT8 changes perplexity very little. INT4 needs fine-grained scales: one scale per tensor destroys the model, per row roughly doubles perplexity, and groups of 128 add about 26%. A model this small is sensitive to quantization; large models lose less. The real INT8 kernels gave no speedup here: at batch size 1 on a laptop CPU, a 125M-parameter model's time goes to per-token overhead rather than reading weights.
+
+### 8.12.4 Speculative decoding
+
+File: [`speculative.py`](code/08_deployment/speculative.py)
+
+```python
+def speculative_greedy(ids: torch.Tensor, new_tokens: int, k: int):
+    """Returns the generated ids, the number of target forward passes, and tokens accepted from the draft."""
+    start, passes, accepted = ids.shape[1], 0, 0
+    while ids.shape[1] - start < new_tokens:
+        proposal = ids
+        for _ in range(k):                                           # draft proposes k tokens, one at a time
+            nxt = no_eos(draft(proposal).logits[:, -1]).argmax(-1, keepdim=True)
+            proposal = torch.cat([proposal, nxt], dim=1)
+        logits = no_eos(target(proposal).logits)                     # one target pass scores every position
+        passes += 1
+        choice = logits[:, ids.shape[1] - 1:].argmax(-1)             # target's own token at each position
+        drafted = proposal[:, ids.shape[1]:]
+        n = 0
+        while n < k and drafted[0, n] == choice[0, n]:
+            n += 1
+        accepted += n
+        ids = torch.cat([ids, drafted[:, :n], choice[:, n:n + 1]], dim=1)   # matches, then the target's correction
+    return ids[:, :start + new_tokens], passes, accepted
+```
+
+```text
+Part 1: manual speculative decoding, 48 new tokens per prompt, greedy
+
+  k  target passes  draft tokens accepted  tokens per target pass  same output
+  2            127           168 of 254                     2.27        6/6
+  4            102           199 of 408                     2.82        6/6
+  6             92           215 of 552                     3.13        6/6
+
+Part 2: Hugging Face assisted generation vs plain generation (CPU, KV cache, 48 tokens)
+
+  plain       13.4 tokens/s
+  assisted    17.9 tokens/s   (1.34x)
+```
+
+All outputs match the target model's own greedy output. A larger k accepts more tokens per target pass but wastes more draft work: at k = 6, 215 of 552 drafted tokens were kept. The built-in version was 1.34× faster on CPU. GPU speedups are usually larger, because there the target pass over several tokens costs almost the same as over one.
+
+### 8.12.5 Cost per 1,000 requests
+
+File: [`cost_compare.py`](code/08_deployment/cost_compare.py)
+
+```python
+IN_TOKENS, OUT_TOKENS = 1500, 300                     # per request (a RAG answer)
+API = {"Claude Haiku 5.5": (0.10, 0.50), "Claude Sonnet 5.5": (2.00, 10.00)}   # $ per million input / output tokens
+GPU_PER_HOUR = 3.00                                   # assumed on-demand price of one 80 GB GPU; check current prices
+GPU_REQ_PER_S = 10                                    # assumed requests/s for an 8B model at the latency target
+MIN_REPLICAS = 2                                      # always on, so one failure doesn't take the service down
+
+
+def api_cost_per_1k(price_in: float, price_out: float) -> float:
+    return 1000 * (IN_TOKENS * price_in + OUT_TOKENS * price_out) / 1e6
+
+
+def gpu_cost_per_1k(utilization: float, req_per_s: float = GPU_REQ_PER_S) -> float:
+    return 1000 * GPU_PER_HOUR / (req_per_s * 3600 * utilization)
+```
+
+```text
+Part 1: opt-125m, 64 new tokens per request, priced at $0.10/hour
+
+device  batch  requests/s  tokens/s  latency  $ per 1,000 requests
+cpu         1         1.5        96    0.67s                0.0186
+cpu         4         1.8       116    2.21s                0.0154
+cpu         8         3.7       238    2.15s                0.0075
+cpu        16         6.6       423    2.42s                0.0042
+cpu        32         9.0       573    3.57s                0.0031
+cpu        64        10.5       672    6.09s                0.0026
+mps         1         0.8        50    1.28s                0.0355
+mps         4         2.7       175    1.46s                0.0101
+mps         8         2.5       160    3.20s                0.0111
+mps        16        10.8       693    1.48s                0.0026
+mps        32        16.8      1074    1.91s                0.0017
+mps        64        22.1      1414    2.90s                0.0013
+
+Part 2: 1,500 input + 300 output tokens per request
+Assumed GPU: $3.00/hour, 10 requests/s at full load, 2 replicas minimum
+
+  Claude Haiku 5.5               $  0.300 per 1,000 requests
+  Claude Sonnet 5.5              $  6.000 per 1,000 requests
+
+  Self-hosted 8B model           utilization  $ per 1,000
+                                         10%        0.833
+                                         25%        0.333
+                                         50%        0.167
+                                         90%        0.093
+
+  Sensitivity at 50% utilization: 5 req/s -> $0.333, 10 req/s -> $0.167, 20 req/s -> $0.083
+  2 GPUs cost $144/day; equal to Claude Haiku 5.5 at 480,000 requests/day
+  2 GPUs cost $144/day; equal to Claude Sonnet 5.5 at 24,000 requests/day
+  Capacity of 2 GPUs: 1,728,000 requests/day at full load
+```
+
+Part 1 is measured: batching 64 requests gave about 7× the throughput of one request on the CPU and 28× on the Apple GPU, cutting cost per request by the same factors, while each request took longer. Batch 8 on the Apple GPU ran slower than batch 4 in every run, an effect of that backend at that size. Part 2 uses assumed GPU prices and throughput: self-hosting beats Claude Haiku 5.5 only above about 28% utilization, and two always-on replicas need 480,000 requests a day to cost less than Haiku. Against Sonnet 5.5 the break-even is 24,000 requests a day, if a small model's quality is good enough for the task.
+
+### 8.12.6 Canary releases and drift
+
+File: [`release.py`](code/08_deployment/release.py)
+
+```python
+def run_canary(p_old: float, p_new: float, rng) -> tuple[str, int]:
+    """Returns the decision ('rolled back at 5%', 'promoted', 'held at 50% ...') and requests the canary served."""
+    bad_new = n_new = bad_old = n_old = 0
+    for share in STAGES:
+        n_c = int(REQUESTS_PER_STAGE * share)
+        n_b = REQUESTS_PER_STAGE - n_c
+        bad_new += rng.binomial(n_c, p_new)
+        n_new += n_c
+        bad_old += rng.binomial(n_b, p_old)
+        n_old += n_b
+        if z_worse(bad_new, n_new, bad_old, n_old) > Z_ROLLBACK:
+            return f"rolled back at {share:.0%}", n_new
+    if upper_bound_diff(bad_new, n_new, bad_old, n_old) < MARGIN:
+        return "promoted", n_new
+    return "held at 50% for more data", n_new
+
+
+def psi(reference, current, bins) -> float:
+    """Population stability index: sum over bins of (cur - ref) * ln(cur / ref)."""
+    ref = np.histogram(reference, bins)[0] / len(reference)
+    cur = np.histogram(current, bins)[0] / len(current)
+    ref, cur = np.clip(ref, 1e-4, None), np.clip(cur, 1e-4, None)
+    return float(np.sum((cur - ref) * np.log(cur / ref)))
+```
+
+```text
+Canary: baseline bad-outcome rate 4.0%, stages 1%, 5%, 25%, 50%, 100,000 requests per stage; counts out of 500 simulated releases
+
+  same quality               promoted 491, rolled back at 50% 4, rolled back at 25% 2, rolled back at 1% 2, rolled back at 5% 1
+                             median canary requests 81,000, extra bad outcomes 0
+  slightly worse (+0.5 pt)   rolled back at 25% 306, rolled back at 5% 149, rolled back at 1% 35, rolled back at 50% 10
+                             median canary requests 31,000, extra bad outcomes 155
+  worse (+1 pt)              rolled back at 5% 331, rolled back at 1% 138, rolled back at 25% 31
+                             median canary requests 6,000, extra bad outcomes 60
+  much worse (+4 pt)         rolled back at 1% 500
+                             median canary requests 1,000, extra bad outcomes 40
+
+Drift (PSI against the reference week; < 0.1 stable, 0.1-0.25 moderate, > 0.25 large):
+  next week, same traffic    prompt length 0.001 (stable); topics 0.000 (stable)
+  prompts 30% longer         prompt length 0.168 (moderate shift: investigate); topics 0.000 (stable)
+  new product launch         prompt length 0.001 (stable); topics 2.040 (large shift: alert)
+```
+
+The bigger the regression, the earlier it is caught and the fewer users see it: a 4-point regression is stopped at 1% after 1,000 canary requests (about 40 extra bad outcomes). A 0.5-point regression is caught too, mostly at 25%. Testing at four stages gives about a 2% chance of rolling back a release that is just as good (9 of 500). The topic PSI for the launch is very large because "warranty" didn't exist in the reference week.
+
+### 8.12.7 Tests
+
+File: [`test_deployment.py`](code/08_deployment/test_deployment.py)
+
+```text
+$ pytest -q test_deployment.py
+8 passed in 2.09s
+```
+
+The tests check the KV cache formula for Llama 3.1 8B, that INT4 weights leave room for more than four times as many requests on 24 GB, that continuous batching beats static batching on throughput and p95 latency, that paged allocation fits more than three times as many requests, the cost formulas, PSI on equal and shifted distributions, and that the canary rolls back a bad release every time.
+
+### 8.12.8 Serving an open model with vLLM
+
+Not run (vLLM needs a Linux machine with a supported GPU). Commands from the vLLM [quickstart](https://github.com/vllm-project/vllm/blob/main/docs/getting_started/quickstart.md) and [speculative decoding docs](https://github.com/vllm-project/vllm/blob/main/docs/features/speculative_decoding/draft_model.md):
+
+```bash
+pip install vllm
+vllm serve Qwen/Qwen2.5-3B-Instruct --max-model-len 8192            # OpenAI-compatible server on port 8000
+
+# with a draft model for speculative decoding
+vllm serve Qwen/Qwen3-4B-Thinking-2507 --max-model-len 2048 \
+    --speculative-config '{"model": "Qwen/Qwen3-0.6B", "num_speculative_tokens": 5, "method": "draft_model"}'
+
+curl -s localhost:8000/metrics | grep -E "vllm:(num_requests_waiting|kv_cache_usage_perc|time_to_first_token)"
+```
+
+A load test that measures throughput and TTFT at several concurrency levels, the core of the build project:
+
+```python
+import asyncio, time
+from openai import AsyncOpenAI
+
+client = AsyncOpenAI(base_url="http://localhost:8000/v1", api_key="unused")
+
+
+async def one(prompt: str):
+    start, first = time.perf_counter(), None
+    stream = await client.chat.completions.create(model="Qwen/Qwen2.5-3B-Instruct", max_tokens=300, stream=True,
+                                                  messages=[{"role": "user", "content": prompt}])
+    async for chunk in stream:
+        if first is None and chunk.choices and chunk.choices[0].delta.content:
+            first = time.perf_counter() - start
+    return first, time.perf_counter() - start
+
+
+async def load_test(concurrency: int, n: int = 200):
+    sem = asyncio.Semaphore(concurrency)
+    async def limited(i):
+        async with sem:
+            return await one(f"Summarize the refund policy for order {i} in three sentences.")
+    start = time.perf_counter()
+    results = await asyncio.gather(*(limited(i) for i in range(n)))
+    wall = time.perf_counter() - start
+    ttfts = sorted(r[0] for r in results)
+    print(f"concurrency {concurrency:>3}: {n / wall:5.1f} req/s, TTFT p50 {ttfts[n // 2]:.2f}s p95 {ttfts[int(n * .95)]:.2f}s")
+    return n / wall
+
+
+for c in (1, 8, 32, 128):
+    asyncio.run(load_test(c))
+```
+
+Cost per 1,000 requests = GPU price per hour ÷ (requests per second × 3,600) × 1,000, using the highest concurrency that still meets the latency SLO.
+
+## 8.13 Build project
+
+**Serve an open model and measure cost per 1,000 requests** (the build project from the 20-concept list).
+
+1. Rent one GPU (24 GB is enough for a 3–8B model in BF16 or INT4) and start vLLM with an instruct model, as in [8.12.8](#8128-serving-an-open-model-with-vllm).
+2. Run the load test at concurrency 1, 8, 32 and 128 with prompt and output lengths from your own application. Record throughput, TTFT p50 and p95, and time per output token.
+3. Pick the highest concurrency that meets a latency SLO you choose, and compute cost per 1,000 requests from the GPU's hourly price. Compare with an API's cost for the same token counts, and with the estimate from [8.12.5](#8125-cost-per-1000-requests).
+4. Repeat with an AWQ or GPTQ 4-bit version of the same model and with prefix caching enabled; measure quality on 50 eval cases for each variant.
+5. Scrape `/metrics` into Prometheus or a CSV and plot queue length, KV cache use and TTFT during the load test.
+
+Done when: you have a table of throughput, TTFT p95, cost per 1,000 requests and eval score for each variant, a recommendation (API or self-hosted, which variant) with the break-even volume, and the plots that justify it.
+
+---
+
+[← Back to contents](README.md) · Previous: [← 7. AI security](07-ai-security.md) · Next: 9. Fine-tuning (in progress)

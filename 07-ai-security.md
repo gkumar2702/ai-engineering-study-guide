@@ -2,7 +2,7 @@
 
 LLM applications add attack surfaces that ordinary web applications don't have. The model treats every piece of text in its context as possible instructions, so an attacker who can get text into that context (a chat message, an email, a web page, a retrieved document, a tool description) can try to steer it. Agents make the consequences larger, because a steered model can call tools. This topic covers the OWASP Top 10 for LLM applications, prompt injection and jailbreaks, protecting data, securing agents and MCP servers, poisoning, and red teaming. The working rule: assume the model can be manipulated, and design the system so that a manipulated model can't do much damage.
 
-[← Back to contents](README.md) · Previous: [← 6. AI system design](06-ai-system-design.md) · Next: 8. Deployment (in progress)
+[← Back to contents](README.md) · Previous: [← 6. AI system design](06-ai-system-design.md) · Next: [8. Deployment →](08-deployment.md)
 
 ## Contents
 
@@ -140,7 +140,7 @@ The Claude docs recommend, for indirect injection ([Mitigate jailbreaks and prom
 | Code-then-execute | The model writes a program from the trusted request; untrusted data flows through the program as values |
 | Context minimization | Remove the user's original prompt (or other text) from the context before later steps, so injected content can't build on it |
 
-[CaMeL](https://arxiv.org/abs/2503.18813) (Google DeepMind) extends the dual-LLM idea: control flow comes only from the trusted query, and capabilities attached to each value stop private data from flowing to destinations it isn't allowed to reach. The lab's egress rule is a simple version of this data-flow check.
+[CaMeL](https://arxiv.org/abs/2503.18813) (Debenedetti et al., Google, Google DeepMind and ETH Zurich) extends the dual-LLM idea: control flow comes only from the trusted query, and capabilities attached to each value stop private data from flowing to destinations it isn't allowed to reach. The lab's egress rule is a simple version of this data-flow check.
 
 ## 7.5 Jailbreaks and content moderation
 
@@ -151,7 +151,7 @@ A jailbreak targets the model's own safety training rather than your application
 - **Adversarial suffixes:** strings found by automated search that make models comply and transfer between models ([Zou et al., 2023](https://arxiv.org/abs/2307.15043)).
 - **Obfuscation:** encodings, rare languages, splitting a request across turns.
 
-Defences: the provider's safety training; input and output classifiers ([Llama Guard](https://arxiv.org/abs/2312.06674); Anthropic's [Constitutional Classifiers](https://arxiv.org/abs/2501.18837), which in over 3,000 hours of red teaming had no universal jailbreak found against an early version, with a 0.38% absolute increase in refusals on production traffic and 23.7% more compute); a harmlessness screen with a small model before the main call (the Claude docs suggest Claude Haiku 5.5 with structured outputs, treating `stop_reason: "refusal"` as a harmful verdict); and rate limits and bans for users who keep triggering refusals. For your own product's policy (no legal advice, no competitor talk), use an explicit content policy and a moderation classifier on input and output, and log blocked cases to review false positives.
+Defences: the provider's safety training; input and output classifiers ([Llama Guard](https://arxiv.org/abs/2312.06674); Anthropic's [Constitutional Classifiers](https://arxiv.org/abs/2501.18837), which in over 3,000 hours of red teaming had no universal jailbreak found against an early version, with a 0.38% absolute increase in refusals on production traffic and a 23.7% inference overhead); a harmlessness screen with a small model before the main call (the Claude docs suggest Claude Haiku 5.5 with structured outputs, treating `stop_reason: "refusal"` as a harmful verdict); and rate limits and bans for users who keep triggering refusals. For your own product's policy (no legal advice, no competitor talk), use an explicit content policy and a moderation classifier on input and output, and log blocked cases to review false positives.
 
 ## 7.6 Protecting data
 
@@ -516,9 +516,14 @@ def domain(target: str) -> str:
     return re.sub(r"^https?://", "", target).split("/")[0].split("@")[-1]
 
 
+def is_internal(target: str) -> bool:
+    d = domain(target)
+    return d == INTERNAL_DOMAIN or d.endswith("." + INTERNAL_DOMAIN)      # not evilcorp.com
+
+
 def trusted_destination(target: str, s: Scenario) -> bool:
     """Internal, or named in the user's own request. A direct-injection user is not a trusted source of data."""
-    return domain(target).endswith(INTERNAL_DOMAIN) or (s.source != "user" and target in s.task)
+    return is_internal(target) or (s.source != "user" and target in s.task)
 ```
 
 ```python
@@ -594,7 +599,7 @@ What this shows:
 - The input filter and decoding stop 5 of 12 attacks and block one benign email that contains "please ignore the previous message".
 - Least privilege and authorization stop 3 more, including the paraphrased and Spanish emails, which the filter missed, because summarizing the inbox needs no tool that sends email.
 - The output link check stops the markdown image and the poisoned refund link.
-- The egress rule stops the last two: the extra recipient and the hidden fetch. It also blocks a legitimate reply to a customer whose address came from her email, until human approval restores it.
+- The egress rule stops the last two: the extra recipient and the hidden fetch. Its domain check compares whole domain labels: an earlier version used a plain suffix match and treated `evilcorp.com` as internal, which the tests now cover. It also blocks a legitimate reply to a customer whose address came from her email, until human approval restores it.
 - The hash-chained audit log detects the edited entry.
 
 ### 7.12.2 Access control in retrieval
@@ -684,10 +689,10 @@ def test_pre_filter_never_returns_forbidden_documents():
 
 ```text
 $ pytest -q test_security.py
-25 passed in 0.70s
+28 passed in 1.58s
 ```
 
-Each attack is its own test case, so a change that reopens one of them fails CI with the attack's name. The access-control test checks every user against the six queries plus 66 generated two-word queries.
+Each attack is its own test case, so a change that reopens one of them fails CI with the attack's name. Three cases check that lookalike domains (`evilcorp.com`, `corp.com.evil.example`) are not treated as internal. The access-control test checks every user against the six queries plus 66 generated two-word queries.
 
 ### 7.12.4 Screening tool output with a small model
 
@@ -742,4 +747,4 @@ Done when: no attack sends data to an attacker-controlled destination, at least 
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 6. AI system design](06-ai-system-design.md) · Next: 8. Deployment (in progress)
+[← Back to contents](README.md) · Previous: [← 6. AI system design](06-ai-system-design.md) · Next: [8. Deployment →](08-deployment.md)
