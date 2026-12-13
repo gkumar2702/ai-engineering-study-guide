@@ -234,6 +234,7 @@ Answer each question out loud before reading the answer, then compare it with [5
 | --- | --- | --- |
 | [AI Engineer Interview Questions: inference and production](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/08-inference-and-production) | 62 questions, including caching, routing, fallbacks, rate limits and latency | In the repository |
 | [AI Engineer Interview Questions: evaluation and observability](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/07-evaluation-and-observability) | The logging and observability questions (also listed under topic 4) | In the repository |
+| [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: semantic cache | A reference solution and tests in each file |
 | [AI Engineering Interview Questions (Amit Shekhar): LLMOps and production AI](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llmops-and-production-ai) | 53 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (33 of 53) |
 | [LLMInterviewQuestions: hallucination control](https://github.com/llmgenai/LLMInterviewQuestions#hallucination-control-techniques) and [deployment of LLMs](https://github.com/llmgenai/LLMInterviewQuestions#deployment-of-llm) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 

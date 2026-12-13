@@ -17,6 +17,9 @@ Frameworks package the patterns from earlier topics: retrieval pipelines, agent 
 - [11.9 Observability and protocols](#119-observability-and-protocols)
 - [11.10 Choosing a framework](#1110-choosing-a-framework)
 - [11.11 Read and watch](#1111-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [11.12 Interview Q&A](#1112-interview-qa)
   - [Choosing and using frameworks](#choosing-and-using-frameworks)
   - [LangChain and LangGraph](#langchain-and-langgraph)
@@ -187,6 +190,44 @@ Pin versions: these libraries release often (LangGraph, LangChain, CrewAI, Pydan
 | [LangSmith](https://docs.smith.langchain.com/), [Langfuse](https://langfuse.com/docs), [Arize Phoenix](https://arize.com/docs/phoenix) | Tracing and evaluation platforms |
 | [MCP specification](https://modelcontextprotocol.io/), [A2A protocol](https://github.com/a2aproject/A2A) | Framework-neutral tool and agent protocols |
 | [sentence-transformers: all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | The embedding model in 11.13.1 and its 256-token input limit |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [Krish Naik: LangChain v1 crash course](https://www.youtube.com/watch?v=vzJOAnwIokM) (Dec 2025) | 2 h 32 min | Building agents with LangChain 1.x, the version [11.4](#114-langchain-and-langgraph) describes |
+| [freeCodeCamp: LangGraph complete course for beginners](https://www.youtube.com/watch?v=jGg_1h0qzaM) (May 2025) | 3 h 10 min | A beginner course on building agents as graphs in LangGraph. Recorded before LangGraph 1.0, so check the imports against the current docs. |
+| [NeuralNine: LlamaIndex crash course](https://www.youtube.com/watch?v=dkisb6FlU-g) (2026) | 39 min | RAG and agents with LlamaIndex ([11.5](#115-llamaindex-and-haystack)) |
+| [OpenAI: Build Hour, Agents SDK](https://www.youtube.com/watch?v=tK32trvj_b4) (2026) | 48 min | The updated Agents SDK for long-running agents: tools, memory and an execution environment ([11.6](#116-agent-sdks-and-multi-agent-frameworks)) |
+| [Thariq Shihipar (Anthropic): Claude Agent SDK workshop](https://www.youtube.com/watch?v=TqC1qOfiVcQ) (AI Engineer, 2026) | 1 h 52 min | How the Claude Agent SDK (formerly Claude Code SDK) is built and how to use it for agents |
+| [Google for Developers: An AI agent with MCP, ADK and A2A](https://www.youtube.com/watch?v=6mQwHqK1I5w) (2025) | 15 min | Google's Agent Development Kit, with MCP for tools and A2A between agents |
+| [Connor Shorten: DSPy explained](https://www.youtube.com/watch?v=41EfOY0Ldkc) (2024) | 54 min | DSPy's programming model and how its optimizers produce prompts for you ([11.7](#117-dspy-and-prompt-optimization)) |
+| [Kevin Madura: DSPy, the end of prompt engineering](https://www.youtube.com/watch?v=-cKUW6n8hBU) (AI Engineer, 2026) | 1 h 13 min | Using DSPy to make LLM applications testable in an enterprise setting |
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [Hugging Face Agents Course, unit 2](https://huggingface.co/learn/agents-course/unit2/introduction) | The same kind of agent built in [smolagents](https://huggingface.co/learn/agents-course/unit2/smolagents/introduction), [LlamaIndex](https://huggingface.co/learn/agents-course/unit2/llama-index/introduction) and [LangGraph](https://huggingface.co/learn/agents-course/unit2/langgraph/introduction), with quizzes after each part |
+| [LangChain Academy: Introduction to LangGraph](https://academy.langchain.com/courses/intro-to-langgraph), [Deep Agents](https://academy.langchain.com/courses/foundation-introduction-to-deepagents), [LangSmith Essentials](https://academy.langchain.com/courses/quickstart-langsmith-essentials) | Free courses from the LangChain team: LangGraph, long-running agents, and tracing and evaluation with LangSmith |
+| [DeepLearning.AI: Building Agentic RAG with LlamaIndex](https://www.deeplearning.ai/short-courses/building-agentic-rag-with-llamaindex/) | Short course, free to enrol (the certificate needs a paid plan): a router agent and a multi-document research agent over your own documents |
+| [DeepLearning.AI: DSPy, Build and Optimize Agentic Apps](https://www.deeplearning.ai/short-courses/dspy-build-optimize-agentic-apps/) | Short course, free to enrol (the certificate needs a paid plan): signatures, Predict, ChainOfThought and ReAct modules, tracing with MLflow, and the optimizers |
+| [DeepLearning.AI: Long-Term Agentic Memory with LangGraph](https://www.deeplearning.ai/short-courses/long-term-agentic-memory-with-langgraph/) and [Multi AI Agent Systems with crewAI](https://www.deeplearning.ai/short-courses/multi-ai-agent-systems-with-crewai/) | Short course, free to enrol (the certificate needs a paid plan): semantic, episodic and procedural memory in an email agent, and a team of agents in crewAI |
+| [anthropics/claude-agent-sdk-demos](https://github.com/anthropics/claude-agent-sdk-demos), [openai/openai-agents-python](https://github.com/openai/openai-agents-python), [google/adk-recipes](https://github.com/google/adk-recipes) | Example agents for each SDK; the OpenAI repository has an `examples` folder |
+| [langchain-ai/langchain-academy](https://github.com/langchain-ai/langchain-academy) | The notebooks for the LangGraph course |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [11.12](#1112-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [Hugging Face Agents Course: quizzes](https://huggingface.co/learn/agents-course/unit2/smolagents/final_quiz) | Short quizzes on [smolagents](https://huggingface.co/learn/agents-course/unit2/smolagents/quiz1), [LlamaIndex](https://huggingface.co/learn/agents-course/unit2/llama-index/quiz1) and [LangGraph](https://huggingface.co/learn/agents-course/unit2/langgraph/quiz1) | Checked when you submit |
+| [AI Engineer Interview Questions: agents and tool use](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/06-agents-and-tool-use) | The questions on agent loops, tools and orchestration apply whichever framework you use | In the repository |
+| [AI Engineering Interview Questions (Amit Shekhar): coding and practical implementation](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#coding-and-practical-implementation) | 32 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (21 of 32) |
+| [LLMInterviewQuestions: agent-based systems](https://github.com/llmgenai/LLMInterviewQuestions#agent-based-system) | Question list collected from interviews | Questions only; the answers are in a paid course |
 
 ## 11.12 Interview Q&A
 

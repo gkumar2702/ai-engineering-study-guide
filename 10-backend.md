@@ -17,6 +17,9 @@ An AI feature runs inside an ordinary web service. Users log in, call an API, wa
 - [10.9 Streaming: SSE and WebSockets](#109-streaming-sse-and-websockets)
 - [10.10 Docker, CI/CD, logs and metrics](#1010-docker-cicd-logs-and-metrics)
 - [10.11 Read and watch](#1011-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [10.12 Interview Q&A](#1012-interview-qa)
   - [API design](#api-design)
   - [Auth](#auth)
@@ -218,6 +221,46 @@ Users see the first token of a model answer in under a second with streaming, in
 | [MDN: server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events), [MDN: WebSockets](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API) | Formats, reconnects, browser limits |
 | [Docker build best practices](https://docs.docker.com/build/building/best-practices/), [GitHub Actions](https://docs.github.com/en/actions), [The Twelve-Factor App](https://12factor.net/) | Images, CI pipelines, deployable services |
 | [Prometheus: histograms and summaries](https://prometheus.io/docs/practices/histograms/) | Why latency needs histograms and how to compute percentiles |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [Hussein Nasser: The journey of an HTTP request to the backend](https://www.youtube.com/watch?v=K2qV6VpfR7I) (2021) | 37 min | DNS, TCP, API gateways, reverse proxies, load balancers and backend servers in one request ([10.1](#101-the-request-path-of-an-ai-service)). Watch this first. |
+| [ByteByteGo: Good APIs vs bad APIs, 7 tips for API design](https://www.youtube.com/watch?v=_gQaygjm_hg) (2024) | 6 min | Seven short API design tips ([10.3](#103-api-design)) |
+| [ByteByteGo: OAuth 2 explained in simple terms](https://www.youtube.com/watch?v=ZV5yTm4pT8g) (2023) | 5 min | The OAuth 2 authorization flow ([10.4](#104-authentication-and-authorization)) |
+| [Arpit Bhayani: How do indexes make databases read faster?](https://www.youtube.com/watch?v=3G293is403I) (2022) | 23 min | How an index changes the number of disk reads for a query ([10.5](#105-postgres-sql-and-indexes)) |
+| [Hussein Nasser: How Postgres works](https://www.youtube.com/watch?v=q9jixKv4h2I) (2026) | 27 min | A whiteboard lesson on Postgres architecture |
+| [Fireship: Redis in 100 seconds](https://www.youtube.com/watch?v=G1rOthIU-uo) (2021) | 2 min | What Redis is and what it is used for |
+| [Hello Interview: Redis deep dive](https://www.youtube.com/watch?v=fmT5nlEkl3U) (2024) | 31 min | How Redis works and its uses in system design interviews: cache, rate limiter, streams and job queues, sorted sets and leaderboards ([10.6](#106-caching-with-redis)) |
+| [Hello Interview: Message queues in system design interviews](https://www.youtube.com/watch?v=1ISRd0bS714) (2026) | 27 min | What a queue is, when to use one, the deep dives interviewers ask about, and Kafka, SQS and RabbitMQ ([10.7](#107-queues-background-jobs-and-webhooks)) |
+| [Arpit Bhayani: A payments service with idempotency keys](https://www.youtube.com/watch?v=m6DtqSb1BDM) (2022) | 17 min | How idempotency keys stop a retried request from charging twice |
+| [ByteByteGo: Rate limiter system design](https://www.youtube.com/watch?v=YXkOdWBwqaA) (2025) | 8 min | Token bucket, leaky bucket and scaling a rate limiter ([10.8](#108-rate-limits-timeouts-retries-and-load-balancing)) |
+| [System Design School: Server-sent events vs WebSockets](https://www.youtube.com/watch?v=X_DdIXrmWOo) (2024) | 6 min | When to use each for real-time updates ([10.9](#109-streaming-sse-and-websockets)) |
+| [TechWorld with Nana: Docker crash course](https://www.youtube.com/watch?v=pg19Z8LL06w) (2023) | 1 h 8 min | Images, containers, Dockerfiles and Docker Compose from the beginning ([10.10](#1010-docker-cicd-logs-and-metrics)) |
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [SQLBolt](https://sqlbolt.com/) | Interactive SQL lessons in the browser, from simple queries to joins and aggregates; do these before the exercises in the practice table below |
+| [fastapi/full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) | A complete FastAPI project with SQLModel, Postgres, JWT login, tests, Docker Compose and CI, to compare with [10.13.1](#10131-notes-api) |
+| [Hello Interview: System design in a hurry](https://www.hellointerview.com/learn/system-design/in-a-hurry/introduction) | A free introduction to the general system design round: core concepts, key technologies and common patterns |
+| [Docker: Get started](https://docs.docker.com/get-started/) | The official tutorial |
+| [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) | The ten most common API vulnerabilities, such as broken object-level authorization, which the notes API's ownership checks prevent |
+| [roadmap.sh: Backend developer roadmap](https://roadmap.sh/backend) | A checklist of backend topics with free links for each |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [10.12](#1012-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [Back-End Developer Interview Questions](https://github.com/arialdomartini/Back-End-Developer-Interview-Questions) | Open-ended questions; the sections on web development, databases, NoSQL, concurrency, distributed systems and security fit this topic | None by design: the author meant them as conversation starters |
+| [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: rate limiter and retry, streaming parser | A reference solution and tests in each file |
+| [PostgreSQL Exercises](https://pgexercises.com/) | SQL exercises on joins, subqueries, aggregates, dates, strings and recursive queries, run against a real database | Each exercise has a hidden "Answers and Discussion" section |
 
 ## 10.12 Interview Q&A
 

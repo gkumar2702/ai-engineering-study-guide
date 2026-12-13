@@ -14,6 +14,9 @@ Fine-tuning changes a model's weights by training it on your examples. It is the
 - [9.6 Preference tuning: RLHF, DPO and related methods](#96-preference-tuning-rlhf-dpo-and-related-methods)
 - [9.7 Evaluating and serving a fine-tuned model](#97-evaluating-and-serving-a-fine-tuned-model)
 - [9.8 Read and watch](#98-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [9.9 Interview Q&A](#99-interview-qa)
   - [When to fine-tune](#when-to-fine-tune) (Q1–Q4)
   - [LoRA and QLoRA](#lora-and-qlora) (Q5–Q10)
@@ -189,6 +192,47 @@ Related methods: [KTO](https://arxiv.org/abs/2402.01306) learns from unpaired go
 | [Hugging Face PEFT](https://huggingface.co/docs/peft/index), [TRL](https://huggingface.co/docs/trl/index) ([SFT](https://huggingface.co/docs/trl/sft_trainer), [DPO](https://huggingface.co/docs/trl/dpo_trainer)), [chat templates](https://huggingface.co/docs/transformers/main/en/chat_templating) | The libraries used in 9.10.6 |
 | [Unsloth](https://github.com/unslothai/unsloth), [Axolotl](https://github.com/axolotl-ai-cloud/axolotl) | Fine-tuning tools with memory and speed optimizations and config-driven training |
 | [vLLM multi-LoRA serving](https://github.com/vllm-project/vllm/blob/main/docs/features/lora.md) | Serving many adapters on one base model |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [Edward Hu: What is LoRA, explained by the inventor](https://www.youtube.com/watch?v=DhRoTONcyZE) (2024) | 7 min | Why LoRA was invented and how it works. Watch this first. |
+| [Mark Hennings: LoRA and QLoRA fine-tuning explained](https://www.youtube.com/watch?v=t1caDsMzWBk) (2023) | 15 min | LoRA versus full fine-tuning, what QLoRA adds, and how to set rank, alpha and dropout ([9.4](#94-lora-and-qlora)) |
+| [Umar Jamil: LoRA explained visually, with PyTorch code from scratch](https://www.youtube.com/watch?v=PXWYUTMt-AU) (2023) | 27 min | The maths of low-rank updates and an implementation from scratch |
+| [Shaw Talebi: Fine-tuning LLMs, with example code](https://www.youtube.com/watch?v=eC6Hd1hFvos) (2023) | 28 min | When to fine-tune and a worked fine-tuning example in Python |
+| [Shaw Talebi: QLoRA, fine-tune an LLM on a single GPU](https://www.youtube.com/watch?v=XpoKB3usmKc) (2024) | 37 min | QLoRA on Mistral-7B-Instruct to build a comment responder, in code |
+| [Andrej Karpathy: State of GPT](https://www.youtube.com/watch?v=bZQun8Y4L2A) (2023) | 43 min | The training pipeline of an assistant (tokenization, pretraining, supervised fine-tuning, RLHF) and how to use the result |
+| [StatQuest: RLHF, clearly explained](https://www.youtube.com/watch?v=qPN_XZcJf_s) (2025) | 18 min | Why pretraining is not enough, and how SFT and RLHF fix it ([9.6](#96-preference-tuning-rlhf-dpo-and-related-methods)) |
+| [Luis Serrano: Direct Preference Optimization](https://www.youtube.com/watch?v=k2pD3k1485A) (2024) | 21 min | DPO trains on preference pairs directly, without a reward model or reinforcement learning |
+| [Umar Jamil: DPO explained](https://www.youtube.com/watch?v=hvGa5Mba4c8) (2024) | 49 min | The Bradley-Terry model, log probabilities and the derivation of the DPO loss |
+| [Stanford CS234: Guest lecture on DPO by its authors](https://www.youtube.com/watch?v=Q7rl8ovBWwQ) (2024) | 1 h 19 min | Rafael Rafailov, Archit Sharma and Eric Mitchell on DPO and offline RL |
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [Hugging Face LLM Course: chapter 11, Supervised fine-tuning](https://huggingface.co/learn/llm-course/chapter11/1) and [chapter 12, Open R1 for students](https://huggingface.co/learn/llm-course/chapter12/1) | Chat templates, SFT with TRL, [LoRA](https://huggingface.co/learn/llm-course/chapter11/4), evaluation and an end-of-chapter exam, then reinforcement learning for reasoning with GRPO |
+| [huggingface/smol-course](https://github.com/huggingface/smol-course) | A free course on small models: instruction tuning, evaluation, preference alignment with DPO, vision-language models, reinforcement learning and synthetic data |
+| [rasbt/LLMs-from-scratch: chapter 7](https://github.com/rasbt/LLMs-from-scratch/tree/main/ch07) and [preference tuning with DPO](https://github.com/rasbt/LLMs-from-scratch/tree/main/ch07/04_preference-tuning-with-dpo) | Instruction fine-tuning and DPO written in plain PyTorch, with dataset generation and model evaluation |
+| [DeepLearning.AI: Post-training of LLMs](https://www.deeplearning.ai/short-courses/post-training-of-llms/) | Short course, free to enrol (the certificate needs a paid plan): when to use SFT, DPO or online RL, how to curate the data for each, and running all three on a small model |
+| [DeepLearning.AI: Reinforcement Learning From Human Feedback](https://www.deeplearning.ai/short-courses/reinforcement-learning-from-human-feedback/) and [Finetuning Large Language Models](https://www.deeplearning.ai/short-courses/finetuning-large-language-models/) | Short course, free to enrol (the certificate needs a paid plan): RLHF datasets and tuning Llama 2 with RLHF, and the basics of fine-tuning versus prompting |
+| [unslothai/notebooks](https://github.com/unslothai/notebooks) and the [Unsloth docs](https://docs.unsloth.ai/) | 250+ free notebooks for fine-tuning and RL on text, vision, audio, embedding and speech models, sized for one GPU |
+| [huggingface/alignment-handbook](https://github.com/huggingface/alignment-handbook) | Recipes for training models with human and AI preferences (SFT, DPO and others) with TRL |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [9.9](#99-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [AI Engineer Interview Questions: fine-tuning and alignment](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/05-fine-tuning-and-alignment) | A crash course followed by 61 questions | In the repository |
+| [KalyanKS-NLP: LLM Interview Questions and Answers Hub](https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub) | The questions on fine-tuning, PEFT, LoRA, RLHF and DPO | In the repository |
+| [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: LoRA adapter | A reference solution and tests in each file |
+| [AI Engineering Interview Questions (Amit Shekhar): fine-tuning and model adaptation](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#fine-tuning-and-model-adaptation) | 34 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (26 of 34) |
+| [LLMInterviewQuestions: supervised fine-tuning](https://github.com/llmgenai/LLMInterviewQuestions#supervised-fine-tuning-of-llm) and [preference alignment](https://github.com/llmgenai/LLMInterviewQuestions#preference-alignment-rlhfdpo) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
 ## 9.9 Interview Q&A
 

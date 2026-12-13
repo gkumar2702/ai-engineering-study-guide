@@ -16,6 +16,9 @@ Deployment questions cover two paths: calling a hosted model through an API, or 
 - [8.8 Releasing models safely](#88-releasing-models-safely)
 - [8.9 Monitoring](#89-monitoring)
 - [8.10 Read and watch](#810-read-and-watch)
+  - [Videos](#videos)
+  - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
+  - [Practice questions online](#practice-questions-online)
 - [8.11 Interview Q&A](#811-interview-qa)
   - [Choosing how to serve](#choosing-how-to-serve) (Q1–Q4)
   - [GPU memory and inference](#gpu-memory-and-inference) (Q5–Q11)
@@ -150,7 +153,7 @@ Results from [8.12.1](#8121-gpu-memory-calculator):
 | [vLLM](https://github.com/vllm-project/vllm) | Open-source engine: PagedAttention, continuous batching, prefix caching, quantization formats, speculative decoding, OpenAI-compatible server | The default choice for self-hosting on GPUs |
 | [SGLang](https://github.com/sgl-project/sglang) | Open-source engine with RadixAttention (prefix sharing as a tree) and a structured-generation language | Many shared prefixes, agents, structured outputs |
 | [TensorRT-LLM](https://github.com/NVIDIA/TensorRT-LLM) | NVIDIA's compiled engines for its GPUs | Lowest latency on NVIDIA hardware; more build steps |
-| [Text Generation Inference](https://github.com/huggingface/text-generation-inference) | Hugging Face's server | Existing deployments; it is now in maintenance mode |
+| [Text Generation Inference](https://github.com/huggingface/text-generation-inference) | Hugging Face's server | Existing deployments only; the repository is now archived |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ollama](https://github.com/ollama/ollama) | C/C++ inference with [GGUF](https://huggingface.co/docs/hub/gguf) files, CPU and Apple GPU support | Laptops, edge devices, local development |
 | [KServe](https://kserve.github.io/website/), [Ray Serve](https://docs.ray.io/en/latest/serve/index.html) | Platforms that run engines on Kubernetes or Ray with scaling and routing | Many models, existing Kubernetes or Ray clusters |
 | Managed endpoints (Bedrock, Vertex AI, cloud GPU platforms) | The provider runs the servers; some offer open models and serverless GPUs | Self-hosted models without running the infrastructure |
@@ -208,7 +211,44 @@ For hosted APIs, pin dated model versions where offered, and treat a provider's 
 | [vLLM](https://github.com/vllm-project/vllm), [SGLang](https://github.com/sgl-project/sglang), [TensorRT-LLM](https://github.com/NVIDIA/TensorRT-LLM), [NVIDIA Dynamo](https://github.com/ai-dynamo/dynamo) | Serving engines |
 | [KServe](https://kserve.github.io/website/), [Ray Serve](https://docs.ray.io/en/latest/serve/index.html), [Kubernetes HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/), [KEDA](https://keda.sh/) | Running and scaling model servers |
 | [Google SRE workbook: Canarying releases](https://sre.google/workbook/canarying-releases/) and [SRE book: SLOs](https://sre.google/sre-book/service-level-objectives/) | Canary design; SLIs, SLOs and error budgets |
-| [safetensors](https://github.com/huggingface/safetensors) | Safe, fast weight format (no code execution on load) |
+| [safetensors](https://github.com/safetensors/safetensors) | Safe, fast weight format (no code execution on load) |
+
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+
+### Videos
+
+| Video | Length | What it covers |
+| --- | --- | --- |
+| [IBM Technology: What is vLLM?](https://www.youtube.com/watch?v=McLdlg5Gc9s) (2025) | 5 min | How vLLM reduces memory fragmentation and latency when serving LLMs. Watch this first. |
+| [KodeKloud: Understanding vLLM with a hands-on demo](https://www.youtube.com/watch?v=qdPkA5mxLhg) (2026) | 15 min | Serving a model with vLLM and why it handles throughput, concurrency and the KV cache well ([8.12.8](#8128-serving-an-open-model-with-vllm)) |
+| [IBM Technology: Faster LLMs with speculative decoding](https://www.youtube.com/watch?v=VkWlLSTdHs8) (2025) | 10 min | A draft model proposes tokens and the large model verifies them, for 2–4x faster generation with the same output |
+| [Efficient NLP: Speculative decoding, when two LLMs are faster than one](https://www.youtube.com/watch?v=S-8yr_RibJ4) (2023) | 13 min | How a small draft model and a large target model work together, in more detail ([8.12.4](#8124-speculative-decoding)) |
+| [Umar Jamil: Quantization explained with PyTorch](https://www.youtube.com/watch?v=0VdNflU08yA) (2023) | 51 min | Integer and floating-point formats, symmetric and asymmetric quantization, ranges, post-training quantization and quantization-aware training, in code ([8.12.3](#8123-quantization)) |
+| [Maarten Grootendorst: GPTQ vs GGUF vs AWQ](https://www.youtube.com/watch?v=mNE_d-C82lI) (2023) | 16 min | Loading pre-quantized models in each of the three formats and when to use which |
+
+Topic 6 lists more serving videos: KV cache and paged attention, continuous batching, Mark Moyou on sizing a deployment, and the Stanford CS336 inference lecture ([6.8](06-ai-system-design.md#68-read-and-watch)).
+
+### Courses, repositories and interactive tools
+
+| Resource | What you get from it |
+| --- | --- |
+| [DeepLearning.AI: Quantization Fundamentals with Hugging Face](https://www.deeplearning.ai/short-courses/quantization-fundamentals-with-hugging-face/) and [Quantization in Depth](https://www.deeplearning.ai/short-courses/quantization-in-depth/) | Short course, free to enrol (the certificate needs a paid plan): linear quantization with Transformers and Quanto, then building the methods yourself |
+| [DeepLearning.AI: Efficiently Serving LLMs](https://www.deeplearning.ai/short-courses/efficiently-serving-llms/) | Short course, free to enrol (the certificate needs a paid plan): KV caching, batching and serving many LoRA adapters from one server |
+| [kipply: Transformer inference arithmetic](https://kipp.ly/transformer-inference-arithmetic/) | The memory and FLOP arithmetic behind [8.4](#84-gpu-memory-and-the-formulas-behind-it) |
+| [vllm-project/production-stack](https://github.com/vllm-project/production-stack) | vLLM's reference deployment on Kubernetes: router, autoscaling, observability ([8.7](#87-scaling-autoscaling-cold-starts-regions)) |
+| [Lilian Weng: Large transformer model inference optimization](https://lilianweng.github.io/posts/2023-01-10-inference-optimization/) | A survey of distillation, quantization, pruning, sparsity and architecture changes for faster inference |
+| [stas00/ml-engineering](https://github.com/stas00/ml-engineering) | An open book on GPUs, networking, storage and inference for large models |
+
+### Practice questions online
+
+Answer each question out loud before reading the answer, then compare it with [8.11](#811-interview-qa).
+
+| Source | Questions for this topic | Answers |
+| --- | --- | --- |
+| [AI Engineer Interview Questions: inference and production](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/08-inference-and-production) | A crash course followed by 62 questions on serving, quantization, batching, latency and cost | In the repository |
+| [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: KV cache, speculative decoding, beam search | A reference solution and tests in each file |
+| [AI Engineering Interview Questions (Amit Shekhar): LLMOps and production AI](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llmops-and-production-ai) and [AI infrastructure and scalability](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-infrastructure-and-scalability) | 53 and 39 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (33 of 53 and 27 of 39) |
+| [LLMInterviewQuestions: deployment of LLMs](https://github.com/llmgenai/LLMInterviewQuestions#deployment-of-llm) | Question list collected from interviews | Questions only; the answers are in a paid course |
 
 ## 8.11 Interview Q&A
 
