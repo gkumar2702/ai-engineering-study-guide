@@ -1,6 +1,6 @@
 # Study guide
 
-This file is the plan for working through the repository. It says what order to study the topics in, how to spend a week on one topic, which videos to watch first and which to save for later, how the build projects connect, and how to revise before interviews.
+This file is the plan for working through the repository. It says what order to study the topics in, how to spend a week on one topic, which videos to watch first and which to save for later, which part of a MOOC to take each week, how the build projects connect, and how to revise before interviews.
 
 ## Contents
 
@@ -12,6 +12,7 @@ This file is the plan for working through the repository. It says what order to 
 - [6-week plan](#6-week-plan)
 - [2-week revision plan](#2-week-revision-plan)
 - [Videos: core and optional](#videos-core-and-optional)
+- [MOOCs: weekly parts and full courses](#moocs-weekly-parts-and-full-courses)
 - [Build projects](#build-projects)
 - [Coding practice](#coding-practice)
 - [Interview rounds and where each is covered](#interview-rounds-and-where-each-is-covered)
@@ -44,9 +45,9 @@ Each topic file has the same structure:
 
 | Plan | Time | For | What you skip |
 | --- | --- | --- | --- |
-| [12 weeks](#12-week-plan) | 10–12 hours a week | Learning the material properly, with a portfolio of projects at the end | Nothing; optional videos are marked |
-| [6 weeks](#6-week-plan) | 15–18 hours a week | You know some of the topics already | Most build projects and long videos |
-| [2 weeks](#2-week-revision-plan) | 3–4 hours a day | An interview is close and you have studied before | Build projects, most videos, most code |
+| [12 weeks](#12-week-plan) | 12–14 hours a week, including about 2 hours for the week's MOOC part | Learning the material properly, with a portfolio of projects at the end | Nothing; optional videos and full MOOCs are marked |
+| [6 weeks](#6-week-plan) | 15–18 hours a week | You know some of the topics already | Most build projects, long videos and MOOC parts for topics you know |
+| [2 weeks](#2-week-revision-plan) | 3–4 hours a day | An interview is close and you have studied before | Build projects, MOOCs, most videos, most code |
 
 If you are not sure, take the 12-week plan and move faster through the topics you already know. To check whether you know a topic, answer its first five interview questions out loud without opening them. If you can answer four, use the faster loop for that topic.
 
@@ -81,16 +82,17 @@ Two changes to the order are reasonable:
 
 ## How to study one topic
 
-One topic takes about one week at 10–12 hours. Split it into six sessions:
+One topic takes about one week at 12–14 hours. Split it into seven sessions:
 
 | Session | Time | What to do |
 | --- | --- | --- |
 | 1. Concepts | 2 h | Watch the video marked "Watch this first". Read the overview and the Key concepts table. Write down every term you cannot explain in one sentence. |
 | 2. Depth and core videos | 2 h | Work through the formulas by hand if the topic has them; otherwise reread the longest section after Key concepts. Watch the [core videos](#videos-core-and-optional) for the topic. Check off the terms from session 1. |
-| 3. Code | 2 h | Run each script in the topic's `code/` folder and compare your output with the output in the doc. Change one parameter, predict the result, then run it again. Run `pytest -q` where the folder has tests. |
-| 4. Interview questions | 1.5 h | Answer every question in the Q&A section out loud before opening it, then compare with the model answer. Mark each question: answered well, partly, or not at all. |
-| 5. Practice online | 1 h | Do 10–15 questions from the "Practice questions online" table, starting with the sets whose answers are in the repository. Do the matching [coding challenge](#coding-practice) if the topic has one. |
-| 6. Build project | 3–4 h | Start the build project. Finish it the following week if needed. |
+| 3. MOOC part | 2 h | Take the topic's [MOOC part](#moocs-weekly-parts-and-full-courses). It comes after session 2 on purpose: the lectures then repeat and extend what you have read, so you can spend the time on what is new. Write down one thing the lecture explained differently from the topic file. |
+| 4. Code | 2 h | Run each script in the topic's `code/` folder and compare your output with the output in the doc. Change one parameter, predict the result, then run it again. Run `pytest -q` where the folder has tests. |
+| 5. Interview questions | 1.5 h | Answer every question in the Q&A section out loud before opening it, then compare with the model answer. Mark each question: answered well, partly, or not at all. |
+| 6. Practice online | 1 h | Do 10–15 questions from the "Practice questions online" table, starting with the sets whose answers are in the repository. Do the matching [coding challenge](#coding-practice) if the topic has one. |
+| 7. Build project | 3–4 h | Start the build project. Finish it the following week if needed. |
 
 Rules that apply to every session:
 
@@ -102,24 +104,26 @@ Rules that apply to every session:
 
 One topic a week, then a week of revision and mock interviews. The checkpoint questions come from each topic's Q&A section: by the end of the week you should be able to answer them without notes.
 
-| Week | Topic | Watch first | Build project | Checkpoint questions |
-| --- | --- | --- | --- | --- |
-| 1 | [1. LLM basics](01-llm-basics.md) | [3Blue1Brown: LLMs explained briefly](https://www.youtube.com/watch?v=LPZh9BOjkQs) (8 min) | Streaming CLI chatbot with a token counter | Q2 (one decoding step), Q10 (KV cache), Q11 (prefill vs decode), Q20 (cost estimate) |
-| 2 | [2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | [IBM: What is RAG?](https://www.youtube.com/watch?v=T-D1OfcDW1M) (7 min) | Chat with your PDFs, with citations | Q2 (RAG over 10,000 PDFs), Q8 (hybrid search), Q14 (compute the metrics), Q15 (debug a wrong answer) |
-| 3 | [3. Agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | [ByteByteGo: What are AI agents really about?](https://www.youtube.com/watch?v=eHEHE2fpnWQ) (5 min) | An agent that books a meeting through a calendar tool | Q1 (agent vs workflow), Q2 (loop and stop conditions), Q9 (MCP), Q23 (support agent design) |
-| 4 | [4. Evals](04-evals.md) | [Hamel Husain: AI eval concepts in 15 minutes](https://www.youtube.com/watch?v=3rlYBCDK0K4) (14 min) | An eval suite for the week 2 app | Q3 (error analysis), Q9 (trusting a judge), Q16 (pass@k and pass^k), Q18 (82% vs 79%) |
-| 5 | [5. Design patterns](05-design-patterns.md) | [Eugene Yan: Building blocks for LLM systems](https://www.youtube.com/watch?v=LzeC1AQ-U5o) (17 min) | Add caching, guardrails, tracing and feedback to the week 2 app | Q1 (the patterns), Q5 (semantic cache), Q9 (guardrails), Q21 (debug a wrong answer from yesterday) |
-| 6 | [6. AI system design](06-ai-system-design.md) | [ByteByteGo: How ChatGPT works](https://www.youtube.com/watch?v=bSvTVREwSNw) (8 min) | A mini LLM gateway as an HTTP service | Q1 (approach), Q2 (daily cost), Q10 (provider outage), Q23 (support assistant at 2M requests a day) |
-| 7 | [7. AI security](07-ai-security.md) | [IBM: What is a prompt injection attack?](https://www.youtube.com/watch?v=jrHRe9lSqqA) (11 min) | Break your own agent, then guard it | Q1 (prompt injection), Q3 (lethal trifecta), Q4 (email assistant), Q11 (RAG access control) |
-| 8 | [8. Deployment](08-deployment.md) | [IBM: What is vLLM?](https://www.youtube.com/watch?v=McLdlg5Gc9s) (5 min) | Serve an open model and measure cost per 1,000 requests | Q1 (self-host or API), Q5 (GPU memory for 8B), Q8 (continuous batching), Q19 (canary release) |
-| 9 | [9. Fine-tuning](09-fine-tuning.md) | [Edward Hu: What is LoRA](https://www.youtube.com/watch?v=DhRoTONcyZE) (7 min) | Fine-tune a small model for one task and compare with prompting | Q1 (when to fine-tune), Q5 (LoRA), Q10 (memory for 8B), Q17 (DPO) |
-| 10 | [10. Backend](10-backend.md) | [Hussein Nasser: The journey of an HTTP request](https://www.youtube.com/watch?v=K2qV6VpfR7I) (37 min) | Notes and Q&A API with login, cache, job queue and streaming | Q3 (safe retries for payments), Q12 (isolation and lost updates), Q16 (500 PDF uploads), Q20 (rate limiter) |
-| 11 | [11. Frameworks](11-frameworks.md) | [OpenAI: Build Hour, Agents SDK](https://www.youtube.com/watch?v=tK32trvj_b4) (48 min) or the [Claude Agent SDK workshop](https://www.youtube.com/watch?v=TqC1qOfiVcQ), whichever SDK you will use | The same document Q&A agent, with and without a framework | Q1 (framework or plain code), Q7 (checkpointing and crashes), Q16 (agent SDKs compared), Q25 (stack design) |
-| 12 | Revision | | Finish one unfinished project | [Mock interviews](#revision-and-mock-interviews) on three days; revise every question marked "partly" or "not at all" |
+| Week | Topic | Watch first | MOOC part (about 2 h) | Build project | Checkpoint questions |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [1. LLM basics](01-llm-basics.md) | [3Blue1Brown: LLMs explained briefly](https://www.youtube.com/watch?v=LPZh9BOjkQs) (8 min) | CS224N: the transformers and pretraining lectures | Streaming CLI chatbot with a token counter | Q2 (one decoding step), Q10 (KV cache), Q11 (prefill vs decode), Q20 (cost estimate) |
+| 2 | [2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | [IBM: What is RAG?](https://www.youtube.com/watch?v=T-D1OfcDW1M) (7 min) | LLM Zoomcamp module 1, part 1 (RAG) | Chat with your PDFs, with citations | Q2 (RAG over 10,000 PDFs), Q8 (hybrid search), Q14 (compute the metrics), Q15 (debug a wrong answer) |
+| 3 | [3. Agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | [ByteByteGo: What are AI agents really about?](https://www.youtube.com/watch?v=eHEHE2fpnWQ) (5 min) | Agentic AI (Andrew Ng) modules 1 and 3 | An agent that books a meeting through a calendar tool | Q1 (agent vs workflow), Q2 (loop and stop conditions), Q9 (MCP), Q23 (support agent design) |
+| 4 | [4. Evals](04-evals.md) | [Hamel Husain: AI eval concepts in 15 minutes](https://www.youtube.com/watch?v=3rlYBCDK0K4) (14 min) | LLM Zoomcamp module 4, part 2; Agentic AI module 4 | An eval suite for the week 2 app | Q3 (error analysis), Q9 (trusting a judge), Q16 (pass@k and pass^k), Q18 (82% vs 79%) |
+| 5 | [5. Design patterns](05-design-patterns.md) | [Eugene Yan: Building blocks for LLM systems](https://www.youtube.com/watch?v=LzeC1AQ-U5o) (17 min) | Agentic AI modules 2 and 5 | Add caching, guardrails, tracing and feedback to the week 2 app | Q1 (the patterns), Q5 (semantic cache), Q9 (guardrails), Q21 (debug a wrong answer from yesterday) |
+| 6 | [6. AI system design](06-ai-system-design.md) | [ByteByteGo: How ChatGPT works](https://www.youtube.com/watch?v=bSvTVREwSNw) (8 min) | CS 329S notes: deployment, and failures and monitoring | A mini LLM gateway as an HTTP service | Q1 (approach), Q2 (daily cost), Q10 (provider outage), Q23 (support assistant at 2M requests a day) |
+| 7 | [7. AI security](07-ai-security.md) | [IBM: What is a prompt injection attack?](https://www.youtube.com/watch?v=jrHRe9lSqqA) (11 min) | Berkeley Understanding LLMs: Carlini on LLM security; Microsoft labs 1 and 6 | Break your own agent, then guard it | Q1 (prompt injection), Q3 (lethal trifecta), Q4 (email assistant), Q11 (RAG access control) |
+| 8 | [8. Deployment](08-deployment.md) | [IBM: What is vLLM?](https://www.youtube.com/watch?v=McLdlg5Gc9s) (5 min) | MIT 6.5940 lectures 5 and 13 | Serve an open model and measure cost per 1,000 requests | Q1 (self-host or API), Q5 (GPU memory for 8B), Q8 (continuous batching), Q19 (canary release) |
+| 9 | [9. Fine-tuning](09-fine-tuning.md) | [Edward Hu: What is LoRA](https://www.youtube.com/watch?v=DhRoTONcyZE) (7 min) | Generative AI with LLMs (fine-tuning and RLHF), or HF Deep RL unit 8 part 1 | Fine-tune a small model for one task and compare with prompting | Q1 (when to fine-tune), Q5 (LoRA), Q10 (memory for 8B), Q17 (DPO) |
+| 10 | [10. Backend](10-backend.md) | [Hussein Nasser: The journey of an HTTP request](https://www.youtube.com/watch?v=K2qV6VpfR7I) (37 min) | CS50 SQL lecture 5, Optimizing | Notes and Q&A API with login, cache, job queue and streaming | Q3 (safe retries for payments), Q12 (isolation and lost updates), Q16 (500 PDF uploads), Q20 (rate limiter) |
+| 11 | [11. Frameworks](11-frameworks.md) | [OpenAI: Build Hour, Agents SDK](https://www.youtube.com/watch?v=tK32trvj_b4) (48 min) or the [Claude Agent SDK workshop](https://www.youtube.com/watch?v=TqC1qOfiVcQ), whichever SDK you will use | Berkeley LLM Agents, Fall 2024: the framework lecture you need | The same document Q&A agent, with and without a framework | Q1 (framework or plain code), Q7 (checkpointing and crashes), Q16 (agent SDKs compared), Q25 (stack design) |
+| 12 | Revision | | Finish one unfinished project | Plan one [full course](#after-the-12-weeks-one-full-course) to take next | [Mock interviews](#revision-and-mock-interviews) on three days; revise every question marked "partly" or "not at all" |
+
+If you start on Monday 14 December 2026, week 7 is 25–31 January 2027, the week Kaggle and Google run the free [5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) live (25–29 January). Join it as revision of topic 4 and take the time from the week 7 build project. If you start on another date, check whether the intensive's material is still online as a self-paced Kaggle guide, as earlier intensives were.
 
 ## 6-week plan
 
-Two topics a week. Do the sessions from [How to study one topic](#how-to-study-one-topic) for each topic, but watch only the "Watch this first" video and one core video, and build only three projects.
+Two topics a week. Do the sessions from [How to study one topic](#how-to-study-one-topic) for each topic, but watch only the "Watch this first" video and one core video, and build only three projects. Take a topic's MOOC part only if the topic is new to you.
 
 | Week | Topics | Build |
 | --- | --- | --- |
@@ -132,7 +136,7 @@ Two topics a week. Do the sessions from [How to study one topic](#how-to-study-o
 
 ## 2-week revision plan
 
-For when an interview is close. About 3–4 hours a day. Each topic day has the same steps:
+For when an interview is close. About 3–4 hours a day. Skip the MOOCs. Each topic day has the same steps:
 
 1. Watch the topic's "Watch this first" video (5–37 min).
 2. Read the Key concepts table and the formulas.
@@ -174,6 +178,34 @@ Each topic lists 6–12 videos. Watch the core ones during the topic week; save 
 | 9 | Edward Hu, LoRA (7 min); LoRA and QLoRA explained (15 min); StatQuest, RLHF (18 min); Luis Serrano, DPO (21 min) | Umar Jamil on LoRA and DPO (1.3 h together); Stanford CS234 DPO lecture (1.3 h) |
 | 10 | Hussein Nasser, HTTP request (37 min); ByteByteGo, rate limiter (8 min); SSE vs WebSockets (6 min); Arpit Bhayani, idempotency keys (17 min) | Docker crash course (1.1 h); Redis deep dive (31 min); message queues (27 min) |
 | 11 | The SDK video for the framework you will use (48 min–1.9 h); Connor Shorten, DSPy (54 min) | freeCodeCamp LangGraph course (3.2 h); LangChain v1 crash course (2.5 h) |
+
+## MOOCs: weekly parts and full courses
+
+Every topic has a "MOOCs (full online courses)" table in its "Read and watch" section. A full course runs from about 10 hours (Agentic AI) to a semester of two-hour lectures, too much for a topic week, so each week has one part of about 2 hours (session 3). The full courses are for after the 12 weeks, or for a topic you want to go deeper in. Where a course is on Coursera or needs a paid certificate, the topic's table says so.
+
+| Topic | Weekly part (about 2 h) | Full courses for later |
+| --- | --- | --- |
+| 1 | [Stanford CS224N, Spring 2024](https://www.youtube.com/playlist?list=PLoROMvodv4rOaMFbaqxPDoLWjDaRAdP9D): the transformers lecture and the pretraining lecture | CS224N in full; [MIT 6.S191](https://introtodeeplearning.com/) first if backpropagation and attention are new to you; [Stanford CS25](https://web.stanford.edu/class/cs25/) talks by title |
+| 2 | [LLM Zoomcamp module 1](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/01-agentic-rag), part 1: a RAG pipeline over an FAQ dataset, lessons 1–10 | The rest of LLM Zoomcamp (vector search, orchestration, the end-to-end project); DeepLearning.AI's RAG course on Coursera |
+| 3 | [Agentic AI](https://www.deeplearning.ai/courses/agentic-ai/) (Andrew Ng), videos of module 1 (agentic workflows) and module 3 (tool use and MCP) | The three Berkeley agent MOOCs, starting with Shunyu Yao's history of agents in [Fall 2024](https://llmagents-learning.org/f24); Kaggle 5-Day AI Agents, days 2 and 3; Hugging Face MCP Course, unit 1 |
+| 4 | [LLM Zoomcamp module 4](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/04-evaluation), part 2 (RAG and agent evaluation, LLM as a judge); Agentic AI module 4 videos (evals and error analysis) | Kaggle 5-Day AI Evaluation Intensive (live 25–29 Jan 2027); Evidently's applied evaluation course; LLM Zoomcamp module 4 part 1 (Hit Rate and MRR, which link back to topic 2) |
+| 5 | Agentic AI videos of module 2 (reflection) and module 5 (planning and multi-agent workflows) | [LLM Bootcamp 2023](https://fullstackdeeplearning.com/llm-bootcamp/spring-2023/): augmented language models and LLMOps; Berkeley Fall 2024 lectures by Burak Gokturk and Omar Khattab |
+| 6 | [Stanford CS 329S](https://stanford-cs329s.github.io/syllabus.html) lecture notes: "Deployment" and "Diagnosis of ML system failures & data distribution shifts & monitoring" (reading, no videos) | CMU 11-868 LLM Systems slides on serving; MIT 6.5940 lecture 13; Made With ML |
+| 7 | [Berkeley Understanding LLMs, Spring 2024](https://rdi.berkeley.edu/understanding_llms/s24): Nicholas Carlini's "The security of LLMs" lecture; then [Microsoft's playground labs](https://github.com/microsoft/AI-Red-Teaming-Playground-Labs) 1 and 6 (direct and indirect prompt injection, easy level) | The rest of the Spring 2024 course; Dawn Song's safety and security lecture in the Fall 2025 agents MOOC; the medium and hard labs |
+| 8 | [MIT 6.5940, Fall 2024](https://hanlab.mit.edu/courses/2024-fall-65940): lecture 5 (quantization, part I) and lecture 13 (efficient LLM deployment) | MIT 6.5940 lectures 6 and 15; MLOps Zoomcamp modules 4 and 5 (deployment and monitoring); Full Stack Deep Learning 2022 lecture 5 and lab 7 |
+| 9 | If you have Coursera access: the fine-tuning and RLHF material in [Generative AI with LLMs](https://www.coursera.org/learn/generative-ai-with-llms). Otherwise: [Hugging Face Deep RL Course](https://huggingface.co/learn/deep-rl-course), unit 8 part 1 (PPO) | The [MLHP book](https://mlhp.stanford.edu/) from Stanford CS329H (RLHF and DPO); the CS224N post-training lecture; the full Deep RL course |
+| 10 | [CS50 SQL](https://cs50.harvard.edu/sql/) lecture 5, "Optimizing": indexes, their time and space trade-offs, concurrency and transactions | [CMU 15-445](https://www.youtube.com/playlist?list=PLSE8ODhjZXjYMAgsGH-GtY5rJYZ6zjsd5) (the index and transaction lectures first); CS50 Web (testing, CI/CD, scalability and security); MIT Missing Semester |
+| 11 | [Berkeley LLM Agents, Fall 2024](https://llmagents-learning.org/f24): the 23 Sep lecture (Chi Wang on AutoGen, Jerry Liu on LlamaIndex) or the 7 Oct lecture (Omar Khattab on DSPy), whichever matches the framework you will use | Kaggle 5-Day AI Agents (codelabs in Google ADK); the full Agentic AI course, which builds everything without a framework |
+
+### After the 12 weeks: one full course
+
+Pick one full course by the kind of role you are aiming for, and take it at 4–6 hours a week alongside job applications and mock interviews:
+
+| Target role | Course | Why |
+| --- | --- | --- |
+| AI engineer building applications | [Berkeley Agentic AI, Fall 2025](https://agenticai-learning.org/f25), then [LLM Zoomcamp](https://github.com/DataTalksClub/llm-zoomcamp) with its project | Current agent research and production practice, then a complete RAG and agent project for your portfolio |
+| Applied scientist | [Stanford CS224N](https://web.stanford.edu/class/cs224n/), then [Stanford CS336](https://cs336.stanford.edu/) | How models are trained and post-trained, at the depth research-leaning interviews expect |
+| ML platform or infrastructure | [MIT 6.5940](https://hanlab.mit.edu/courses/2024-fall-65940), then [CMU 11-868](https://llmsystem.github.io/llmsystem2026spring/) | Quantization, efficient inference and the internals of serving systems |
 
 ## Build projects
 
@@ -283,16 +315,16 @@ Each topic's Code section states which samples were run and which need a key or 
 
 Copy this list into your notes and tick items as you finish them.
 
-| Topic | Concepts read | Code run | Q&A answered | Practice set | Build project |
-| --- | --- | --- | --- | --- | --- |
-| 1. LLM basics | ☐ | ☐ | ☐ 21 | ☐ | ☐ |
-| 2. RAG | ☐ | ☐ | ☐ 22 | ☐ | ☐ |
-| 3. Agents and MCP | ☐ | ☐ | ☐ 23 | ☐ | ☐ |
-| 4. Evals | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 5. Design patterns | ☐ | ☐ | ☐ 24 | ☐ | ☐ |
-| 6. System design | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 7. Security | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 8. Deployment | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 9. Fine-tuning | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 10. Backend | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 11. Frameworks | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
+| Topic | Concepts read | MOOC part | Code run | Q&A answered | Practice set | Build project |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1. LLM basics | ☐ | ☐ | ☐ | ☐ 21 | ☐ | ☐ |
+| 2. RAG | ☐ | ☐ | ☐ | ☐ 22 | ☐ | ☐ |
+| 3. Agents and MCP | ☐ | ☐ | ☐ | ☐ 23 | ☐ | ☐ |
+| 4. Evals | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
+| 5. Design patterns | ☐ | ☐ | ☐ | ☐ 24 | ☐ | ☐ |
+| 6. System design | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
+| 7. Security | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
+| 8. Deployment | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
+| 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
+| 10. Backend | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
+| 11. Frameworks | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
