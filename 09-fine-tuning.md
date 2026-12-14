@@ -15,6 +15,7 @@ Fine-tuning changes a model's weights by training it on your examples. It is the
 - [9.7 Evaluating and serving a fine-tuned model](#97-evaluating-and-serving-a-fine-tuned-model)
 - [9.8 Read and watch](#98-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [9.9 Interview Q&A](#99-interview-qa)
@@ -209,6 +210,17 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Luis Serrano: Direct Preference Optimization](https://www.youtube.com/watch?v=k2pD3k1485A) (2024) | 21 min | DPO trains on preference pairs directly, without a reward model or reinforcement learning |
 | [Umar Jamil: DPO explained](https://www.youtube.com/watch?v=hvGa5Mba4c8) (2024) | 49 min | The Bradley-Terry model, log probabilities and the derivation of the DPO loss |
 | [Stanford CS234: Guest lecture on DPO by its authors](https://www.youtube.com/watch?v=Q7rl8ovBWwQ) (2024) | 1 h 19 min | Rafael Rafailov, Archit Sharma and Eric Mitchell on DPO and offline RL |
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [DeepLearning.AI and AWS: Generative AI with Large Language Models](https://www.coursera.org/learn/generative-ai-with-llms) | Coursera. Not free by default: enrolling starts a free trial or needs Coursera Plus. Some courses also offer "Full Course, No Certificate" on the enrol page, so check there first. 3 modules | Instruction fine-tuning, parameter-efficient fine-tuning (LoRA and soft prompts), and RLHF with reward models and reward hacking, at an introductory level. The labs fine-tune FLAN-T5, first with supervision and then with reinforcement learning |
+| [Stanford CS329H: Machine Learning from Human Preferences](https://web.stanford.edu/class/cs329h/) and its free book, [mlhp.stanford.edu](https://mlhp.stanford.edu/) | Free slides and book; lecture videos are not public | The theory behind preference tuning: choice models, learning to predict choices, RLHF and DPO, and preference aggregation |
+| [Hugging Face: Deep Reinforcement Learning Course](https://huggingface.co/learn/deep-rl-course) | Free, with a free certificate | Reinforcement learning from the basics to policy gradients and PPO, the background needed for RLHF, PPO and GRPO in this topic |
+| [Kaggle and Google: 5-Day Gen AI Intensive](https://www.kaggle.com/learn-guide/5-day-genai) | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings | Use the domain-specific LLMs day: when and how models are adapted to a domain |
 
 ### Courses, repositories and interactive tools
 

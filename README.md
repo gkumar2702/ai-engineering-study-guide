@@ -1,10 +1,10 @@
 # AI Engineering Study Guide
 
-Study notes for AI engineer, applied scientist and senior data scientist interviews. Each topic has the key concepts, primary sources to read, free videos, courses and repositories, online practice questions, interview questions with model answers (click a question to show its answer), runnable Python code with its output, and a build project.
+Study notes for AI engineer, applied scientist and senior data scientist interviews. Each topic has the key concepts, primary sources to read, free videos, MOOCs (full online courses), courses and repositories, online practice questions, interview questions with model answers (click a question to show its answer), runnable Python code with its output, and a build project.
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 12-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, how the build projects connect, and how to revise and run mock interviews.
 
-In total: 11 topics, 271 key concepts, 265 interview questions with answers, 61 code samples with 85 tests, 96 free videos (about 70 hours) and 11 build projects.
+In total: 11 topics, 271 key concepts, 265 interview questions with answers, 61 code samples with 85 tests, 95 free videos (about 70 hours), 46 MOOC entries and 11 build projects.
 
 The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
@@ -14,7 +14,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | --- | --- | --- | --- | --- |
 | 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 24 concepts, 21 Q&A, 5 code samples | 12 (16.5 h) |
 | 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 22 Q&A, 7 code samples | 8 (10.4 h) |
-| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct | 23 concepts, 23 Q&A, 4 code samples | 8 (3.2 h) |
+| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct | 23 concepts, 23 Q&A, 4 code samples | 7 (3.2 h) |
 | 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 27 concepts, 25 Q&A, 4 code samples | 8 (5.1 h) |
 | 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 24 concepts, 24 Q&A, 5 code samples | 7 (2.3 h) |
 | 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 25 Q&A, 6 code samples | 10 (6.3 h) |
@@ -68,7 +68,7 @@ The [study guide](STUDY_GUIDE.md) has the full plan. The short version, for each
 5. Do 10–15 questions from the topic's "Practice questions online" table.
 6. Finish with the build project.
 
-Every topic's "Read and watch" section has three parts after the papers and docs: **Videos** (with length and year), **Courses, repositories and interactive tools** (all free; where a certificate costs money, the entry says so) and **Practice questions online** (with where the answers are, and whether they are behind a paywall). All links were checked on 13 Dec 2026.
+Every topic's "Read and watch" section has four parts after the papers and docs: **Videos** (with length and year), **MOOCs (full online courses)** (university and platform courses with a syllabus; where a course, certificate or Coursera enrolment costs money, the entry says so; checked on 14 Dec 2026), **Courses, repositories and interactive tools** (all free; where a certificate costs money, the entry says so) and **Practice questions online** (with where the answers are, and whether they are behind a paywall). All links were checked on 13 Dec 2026.
 
 ## Running the code
 

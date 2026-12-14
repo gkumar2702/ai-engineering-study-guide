@@ -18,6 +18,7 @@ Frameworks package the patterns from earlier topics: retrieval pipelines, agent 
 - [11.10 Choosing a framework](#1110-choosing-a-framework)
 - [11.11 Read and watch](#1111-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [11.12 Interview Q&A](#1112-interview-qa)
@@ -205,6 +206,16 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Google for Developers: An AI agent with MCP, ADK and A2A](https://www.youtube.com/watch?v=6mQwHqK1I5w) (2025) | 15 min | Google's Agent Development Kit, with MCP for tools and A2A between agents |
 | [Connor Shorten: DSPy explained](https://www.youtube.com/watch?v=41EfOY0Ldkc) (2024) | 54 min | DSPy's programming model and how its optimizers produce prompts for you ([11.7](#117-dspy-and-prompt-optimization)) |
 | [Kevin Madura: DSPy, the end of prompt engineering](https://www.youtube.com/watch?v=-cKUW6n8hBU) (AI Engineer, 2026) | 1 h 13 min | Using DSPy to make LLM applications testable in an enterprise setting |
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [Kaggle and Google: 5-Day AI Agents Intensive](https://www.kaggle.com/learn-guide/5-day-agents) | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings | Five days of agent building with Google's Agent Development Kit: tools and MCP, sessions and memory, agent quality and deployment. Compare it with the Google ADK row in [11.6](#116-agent-sdks-and-multi-agent-frameworks) |
+| [Berkeley: Large Language Model Agents MOOC, Fall 2024](https://llmagents-learning.org/f24): the framework lectures | Free recordings | The authors explain their framework designs: Chi Wang on AutoGen, Jerry Liu on a multimodal knowledge assistant with LlamaIndex, and Omar Khattab on compound AI systems and DSPy |
+| [DeepLearning.AI: Agentic AI](https://www.deeplearning.ai/courses/agentic-ai/) (Andrew Ng) | Free to audit: you can watch all 31 videos. The certificate needs a paid membership. 9 h 55 min, 5 modules | Agents built in plain Python without a framework. Useful for seeing what a framework does for you, and for answering "when would you skip the framework?" |
 
 ### Courses, repositories and interactive tools
 

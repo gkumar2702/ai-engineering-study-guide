@@ -15,6 +15,7 @@ These seven patterns come up again and again in LLM products: RAG, fine-tuning, 
 - [5.7 LLM observability](#57-llm-observability)
 - [5.8 Read and watch](#58-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [5.9 Interview Q&A](#59-interview-qa)
@@ -214,6 +215,16 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [James Briggs: NVIDIA NeMo Guardrails walkthrough](https://www.youtube.com/watch?v=SwqusllMCnE) (2023) | 21 min | Topic and safety rails, and using guardrails around RAG and agents ([5.5](#55-guardrails-and-defensive-ux)). The library's API has changed since; use the current docs for code. |
 | [Langfuse: Observability and tracing](https://www.youtube.com/watch?v=pTneXS_m1rk) (2025) | 11 min | What an LLM trace with nested spans looks like in an open-source tracing tool ([5.7](#57-llm-observability)) |
 | [Y Combinator: AI interfaces of the future, design review](https://www.youtube.com/watch?v=DBhSfROq3wU) (2025) | 36 min | A critique of real AI interfaces (agents, adaptive UI, voice) and what makes them usable |
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [DeepLearning.AI: Agentic AI](https://www.deeplearning.ai/courses/agentic-ai/) (Andrew Ng) | Free to audit: you can watch all 31 videos. The certificate needs a paid membership. 9 h 55 min, 5 modules | The agentic design patterns one module at a time: reflection, tool use, planning and multi-agent workflows, plus a module on evals, error analysis, latency and cost |
+| [The Full Stack: LLM Bootcamp, Spring 2023](https://fullstackdeeplearning.com/llm-bootcamp/spring-2023/) | Free recordings and slides from April 2023. The site notes that tools and models have changed since | Prompt engineering, augmented language models (retrieval, chains, tools), UX for language user interfaces, and LLMOps. The patterns still apply; check the tool names against current ones |
+| [Berkeley: Large Language Model Agents MOOC, Fall 2024](https://llmagents-learning.org/f24): Burak Gokturk and Omar Khattab lectures | Free recordings | The components of production agents and applications at Google, and compound AI systems (several model calls and tools composed into one system) with DSPy |
 
 ### Courses, repositories and interactive tools
 

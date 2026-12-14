@@ -17,6 +17,7 @@ Deployment questions cover two paths: calling a hosted model through an API, or 
 - [8.9 Monitoring](#89-monitoring)
 - [8.10 Read and watch](#810-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [8.11 Interview Q&A](#811-interview-qa)
@@ -227,6 +228,18 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Maarten Grootendorst: GPTQ vs GGUF vs AWQ](https://www.youtube.com/watch?v=mNE_d-C82lI) (2023) | 16 min | Loading pre-quantized models in each of the three formats and when to use which |
 
 Topic 6 lists more serving videos: KV cache and paged attention, continuous batching, Mark Moyou on sizing a deployment, and the Stanford CS336 inference lecture ([6.8](06-ai-system-design.md#68-read-and-watch)).
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [MIT 6.5940: TinyML and Efficient Deep Learning Computing, Fall 2024](https://hanlab.mit.edu/courses/2024-fall-65940) | Free: a video and slides for every lecture on the course page, and labs. Taught by Song Han | Quantization (two lectures), pruning, distillation, "Efficient LLM Deployment", long-context LLMs and distributed training ([8.4](#84-gpu-memory-and-the-formulas-behind-it)) |
+| [DataTalksClub: MLOps Zoomcamp](https://github.com/DataTalksClub/mlops-zoomcamp) | Free and self-paced; no live cohort is planned for 2026 | Experiment tracking, orchestration, model deployment (batch, web service, streaming), monitoring and best practices. Built for classical ML; the deployment and monitoring modules apply to LLM services too |
+| [The Full Stack: Deep Learning Course, 2022](https://fullstackdeeplearning.com/course/2022/) | Free lecture videos, notes and labs | Use lecture 5 (deployment), lab 7 (web deployment), lecture 6 (continual learning) and lab 8 (model monitoring) |
+| [CMU 11-868: Large Language Model Systems, Spring 2026](https://llmsystem.github.io/llmsystem2026spring/) | Free slides and homework on the course site; the lecture videos are not public | Serving internals: batching, the KV cache, vLLM and SGLang, and quantization |
+| [Made With ML](https://madewithml.com/) (Goku Mohandas, Anyscale) | Free lessons with code | Serving, jobs and services, CI/CD workflows and monitoring for one ML application |
 
 ### Courses, repositories and interactive tools
 

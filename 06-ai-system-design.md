@@ -15,6 +15,7 @@ AI system design interviews ask you to design a product around LLM calls: a supp
 - [6.7 Three worked designs](#67-three-worked-designs)
 - [6.8 Read and watch](#68-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [6.9 Interview Q&A](#69-interview-qa)
@@ -238,6 +239,17 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [AI Engineer: Deep dive on LLM inference at scale](https://www.youtube.com/watch?v=y2W4FNAuPEA) (2026) | 1 h 28 min | A workshop that builds KV cache memory figures from first principles, for example why 80 users with 16k-token contexts on Mistral 7B need about 42 GB for the cache alone |
 | [Stanford CS336, Spring 2026: Lecture 10, Inference](https://www.youtube.com/watch?v=EfM546A79aM) | 1 h 25 min | The inference lecture from Stanford's language modelling course |
 | [The Pragmatic Engineer: AI engineering with Chip Huyen](https://www.youtube.com/watch?v=98o_L3jlixw) (2025) | 1 h 15 min | The author of *AI Engineering* on how teams build applications on foundation models |
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [Stanford CS 329S: Machine Learning Systems Design](https://stanford-cs329s.github.io/) (Chip Huyen, 2022) | Free lecture notes and slides; no lecture videos. The notes became the book *Designing Machine Learning Systems* | Production ML end to end: requirements, training data, features, evaluation, deployment, failure diagnosis, distribution shift, monitoring and continual learning. The non-LLM half of a design interview |
+| [CMU 11-868: Large Language Model Systems, Spring 2026](https://llmsystem.github.io/llmsystem2026spring/) | Free slides and homework on the course site; the lecture videos are not public | GPU programming, distributed training, efficient serving with systems such as vLLM, SGLang and FlashAttention, and quantization ([6.4](#64-back-of-envelope-formulas)) |
+| [MIT 6.5940: TinyML and Efficient Deep Learning Computing, Fall 2024](https://hanlab.mit.edu/courses/2024-fall-65940) | Free: a video and slides for every lecture on the course page, and labs. Taught by Song Han | Pruning, quantization, distillation, efficient LLM deployment and long-context LLMs: the methods behind the latency and cost numbers in a design |
+| [Made With ML](https://madewithml.com/) (Goku Mohandas, Anyscale) | Free lessons with code | Design (product and system), data, training, evaluation, serving, testing, CI/CD and monitoring for one ML application |
 
 ### Courses, repositories and interactive tools
 

@@ -13,6 +13,7 @@ An eval is a repeatable test of an LLM system: fixed inputs, a way to grade the 
 - [4.5 RAG and agent metrics](#45-rag-and-agent-metrics)
 - [4.6 Read and watch](#46-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [4.7 Interview Q&A](#47-interview-qa)
@@ -198,6 +199,18 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Dave Ebbelaar: How to systematically set up LLM evals](https://www.youtube.com/watch?v=a3SMraZWNNs) (2025) | 55 min | Metrics, unit tests and LLM-as-a-judge set up in code for an agent application |
 | [Lenny's Podcast: Why AI evals are the hottest new skill for product builders](https://www.youtube.com/watch?v=BsWxPI9UM4c) (Hamel Husain and Shreya Shankar, 2025) | 1 h 47 min | A long walk through real examples: error analysis first, how many evals you need, and when to use a judge |
 | [Stanford CS336, Spring 2026: Lecture 12, Evaluation](https://www.youtube.com/watch?v=JpAxdTWQJxM) | 1 h 19 min | The evaluation lecture from Stanford's language modelling course (Percy Liang and Tatsunori Hashimoto) |
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [Kaggle and Google: 5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) | Free; runs live 25–29 January 2027 and registration is open ([announcement](https://blog.google/innovation-and-ai/technology/developers-tools/kaggle-ai-evaluation-intensive-course-january-2027/)). Earlier Kaggle intensives stayed online as self-paced guides afterwards | Testing whether an AI agent works after you ship it. The newest course on this list |
+| [DataTalksClub: LLM Zoomcamp](https://github.com/DataTalksClub/llm-zoomcamp): [evaluation](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/04-evaluation) and [monitoring](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/05-monitoring) modules | Free: pre-recorded videos, homework and a project. Self-paced at any time; the certificate needs a [live cohort](https://datatalks.club/courses/llm-zoomcamp/2026) | Evaluating retrieval and answers for a RAG application, then monitoring it with user feedback and dashboards |
+| [Evidently AI: LLM evaluation for AI builders, applied course](https://www.evidentlyai.com/llm-evaluation-course-practice) | Free with sign-up; video lessons and 10 code tutorials | Custom LLM judges, RAG evaluation and adversarial testing in code ([4.2](#42-graders-and-types-of-evals)) |
+| [Berkeley: Agentic AI MOOC, Fall 2025](https://agenticai-learning.org/f25) ([YouTube playlist](https://www.youtube.com/playlist?list=PLS01nW3RtgoqGkm4UeqNeZLccW-OGc1fJ)): the evaluation lectures | Free recordings | "Agent Evaluation", Sida Wang (Meta) on noise in LLM evals and adding error bars, and Clay Bavor (Sierra) on deploying real-world agents, with τ²-bench as the reading on evaluating conversational agents |
+| [Kaggle and Google: 5-Day AI Agents Intensive](https://www.kaggle.com/learn-guide/5-day-agents): day 4 | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings | The agent quality day: evaluating and observing agents |
 
 ### Courses, repositories and interactive tools
 

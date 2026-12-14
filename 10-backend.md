@@ -18,6 +18,7 @@ An AI feature runs inside an ordinary web service. Users log in, call an API, wa
 - [10.10 Docker, CI/CD, logs and metrics](#1010-docker-cicd-logs-and-metrics)
 - [10.11 Read and watch](#1011-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [10.12 Interview Q&A](#1012-interview-qa)
@@ -240,6 +241,17 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [ByteByteGo: Rate limiter system design](https://www.youtube.com/watch?v=YXkOdWBwqaA) (2025) | 8 min | Token bucket, leaky bucket and scaling a rate limiter ([10.8](#108-rate-limits-timeouts-retries-and-load-balancing)) |
 | [System Design School: Server-sent events vs WebSockets](https://www.youtube.com/watch?v=X_DdIXrmWOo) (2024) | 6 min | When to use each for real-time updates ([10.9](#109-streaming-sse-and-websockets)) |
 | [TechWorld with Nana: Docker crash course](https://www.youtube.com/watch?v=pg19Z8LL06w) (2023) | 1 h 8 min | Images, containers, Dockerfiles and Docker Compose from the beginning ([10.10](#1010-docker-cicd-logs-and-metrics)) |
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [Harvard CS50's Introduction to Databases with SQL](https://cs50.harvard.edu/sql/) | Free lectures and problem sets; a verified certificate on edX costs money | Querying, relating tables, schema design, writing, views, optimizing with indexes and transactions, and scaling, in SQLite, then PostgreSQL and MySQL |
+| [Harvard CS50's Web Programming with Python and JavaScript](https://cs50.harvard.edu/web/) | Free lectures and projects; a verified certificate on edX costs money | Git, Python, Django, SQL models and migrations, JavaScript, testing and CI/CD, and scalability and security. Uses Django rather than FastAPI, but the ideas carry over |
+| [CMU 15-445/645: Intro to Database Systems](https://15445.courses.cs.cmu.edu/fall2026/) ([Fall 2025 lectures](https://www.youtube.com/playlist?list=PLSE8ODhjZXjYMAgsGH-GtY5rJYZ6zjsd5)) | Free lecture videos (Andy Pavlo), slides and projects | How a database works inside: storage, B+ tree indexes, query execution and optimization, transactions, concurrency control, recovery and distributed databases. Watch the index and transaction lectures if time is short |
+| [MIT: The Missing Semester of Your CS Education](https://missing.csail.mit.edu/) | Free lecture videos and exercises | The shell, scripting, Git, debugging and profiling: the tools you use while building the projects |
 
 ### Courses, repositories and interactive tools
 

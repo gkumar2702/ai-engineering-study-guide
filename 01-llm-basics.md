@@ -11,6 +11,7 @@ An LLM predicts the next token from the tokens before it, one token at a time. E
 - [1.3 Core formulas](#13-core-formulas)
 - [1.4 Read and watch](#14-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [1.5 Interview Q&A](#15-interview-qa)
@@ -144,6 +145,18 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Grant Sanderson: Visualizing transformers and attention](https://www.youtube.com/watch?v=KJtZARuO3JY) (2024) | 57 min | A talk that summarises chapters 5–7 of the 3Blue1Brown series |
 
 Playlists: [3Blue1Brown: Neural networks](https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) (chapters 1–7, from neurons to transformers), [Karpathy: Neural Networks: Zero to Hero](https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ) (backpropagation to GPT, in code), [Stanford CS336: Language Modeling from Scratch, 2025](https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_) (a full graduate course: tokenization, architectures, GPUs, scaling, data, alignment).
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [Stanford CS224N: Natural Language Processing with Deep Learning](https://web.stanford.edu/class/cs224n/) ([Spring 2024 lectures](https://www.youtube.com/playlist?list=PLoROMvodv4rOaMFbaqxPDoLWjDaRAdP9D)) | Free lecture videos (Christopher Manning), slides and assignments | Word vectors, neural networks, attention and transformers, pretraining and post-training. The university course behind most of [1.1](#11-how-one-request-flows-through-the-model) and [1.2](#12-key-concepts) |
+| [MIT 6.S191: Introduction to Deep Learning](https://introtodeeplearning.com/) ([YouTube playlist](https://www.youtube.com/playlist?list=PLtBw6njQRU-rwp5__7C0oIVt26ZgjG9NI)) | Free lectures and software labs, updated every year | Neural network basics, sequence models, attention and generative models. Take this first if backpropagation and attention are new to you |
+| [Stanford CS25: Transformers United](https://web.stanford.edu/class/cs25/) ([YouTube playlist](https://www.youtube.com/playlist?list=PLoROMvodv4rNiJRchCzutFw5ItR_Z27CM)) | Free; a seminar of guest talks, one season a year (V6 is the current one) | Talks by researchers from the major labs on transformer architectures, scaling, reasoning and current research. Pick talks by title; there is no fixed order |
+| [Kaggle and Google: 5-Day Gen AI Intensive](https://www.kaggle.com/learn-guide/5-day-genai) | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings | One day each on foundational models and prompt engineering, embeddings and vector stores, agents, domain-specific LLMs, and MLOps for generative AI |
+| [DeepLearning.AI and AWS: Generative AI with Large Language Models](https://www.coursera.org/learn/generative-ai-with-llms) | Coursera. Not free by default: enrolling starts a free trial or needs Coursera Plus. Some courses also offer "Full Course, No Certificate" on the enrol page, so check there first. 3 modules | The LLM project lifecycle, the transformer, scaling laws, fine-tuning and deployment, at an introductory level. Overlaps with topics 8 and 9 |
 
 ### Courses, repositories and interactive tools
 

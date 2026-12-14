@@ -27,14 +27,15 @@ This file is the plan for working through the repository. It says what order to 
 | Key concepts | 271 | the "Key concepts" table in each topic |
 | Interview questions with model answers | 265 | the "Interview Q&A" section; click a question to show its answer |
 | Code samples | 61, with 85 tests | `code/`, explained in each topic's "Code" section |
-| Videos | 96, about 70 hours | "Read and watch" → "Videos" in each topic |
+| Videos | 95, about 70 hours | "Read and watch" → "Videos" in each topic |
+| MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 11 | the last section of each topic |
 | Online practice sets | 3–6 per topic | "Read and watch" → "Practice questions online" |
 
 Each topic file has the same structure:
 
 1. An overview (a request flow, pipeline, threat model or decision guide), a **Key concepts** table, and in topics 1, 2, 4, 6 and 8 the **formulas** you should be able to derive.
-2. **Read and watch**: papers and docs, then free videos, courses, repositories and online practice questions.
+2. **Read and watch**: papers and docs, then free videos, MOOCs, courses, repositories and online practice questions.
 3. **Interview Q&A**: 21–25 questions with model answers.
 4. **Code**: runnable samples with their real output, and tests.
 5. **Build project**: a larger project to do on your own.
@@ -164,7 +165,7 @@ Each topic lists 6–12 videos. Watch the core ones during the topic week; save 
 | --- | --- | --- |
 | 1 | 3Blue1Brown chapters 5 and 6 (53 min); Karpathy, Intro to LLMs (1 h) | Karpathy, Deep Dive into LLMs (3.5 h); Let's build GPT (2 h); Stanford CS336 playlist |
 | 2 | IBM, What is RAG (7 min); IBM, What is a vector database (8 min); Jerry Liu, production RAG (19 min); a few parts of RAG From Scratch | Daniel Bourke, local RAG from scratch (5.7 h); Stanford CS25 on retrieval (1.3 h) |
-| 3 | ByteByteGo (5 min); Barry Zhang, effective agents (15 min); Andrew Ng, agentic workflows (13 min); IBM, What is MCP (4 min) | Anthropic's MCP workshop (1.7 h); Berkeley LLM Agents lectures |
+| 3 | ByteByteGo (5 min); Barry Zhang, effective agents (15 min); Andrew Ng, agentic workflows (13 min); IBM, What is MCP (4 min) | Anthropic's MCP workshop (1.7 h); the Berkeley agent MOOCs (in the topic's MOOCs table) |
 | 4 | Hamel Husain: concepts (14 min), error analysis (12 min), common mistakes (28 min); IBM, LLM as a judge (6 min) | Lenny's Podcast on evals (1.8 h); Stanford CS336 evaluation lecture (1.3 h) |
 | 5 | Eugene Yan (17 min); IBM, prompt caching (9 min); Gaurav Sen, caching interview question (6 min) | Chip Huyen, LLMs in production (35 min); NeMo Guardrails (21 min); Langfuse tracing (11 min) |
 | 6 | ByteByteGo, How ChatGPT works (8 min); Exponent mock interview (35 min); DataInterview, design a RAG system (11 min); continuous batching (4 min) | Inference at scale workshop (1.5 h); Stanford CS336 inference lecture (1.4 h) |

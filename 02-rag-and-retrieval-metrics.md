@@ -12,6 +12,7 @@ Retrieval-augmented generation (RAG) fetches relevant text at request time and p
 - [2.4 Retrieval metrics, worked by hand](#24-retrieval-metrics-worked-by-hand)
 - [2.5 Read and watch](#25-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [2.6 Interview Q&A](#26-interview-qa)
@@ -190,6 +191,16 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Stanford CS25: Retrieval Augmented Language Models](https://www.youtube.com/watch?v=mE7IDf2SmJg) (Douwe Kiela, Dec 2023) | 1 h 19 min | A co-author of the original RAG paper introduces retrieval augmentation, surveys the research and lists open questions |
 | [Jerry Liu: Building Production-Ready RAG Applications](https://www.youtube.com/watch?v=TRjq7t2Ms5I) (2023) | 19 min | Common failure modes of a basic RAG pipeline and techniques to fix them, from the creator of LlamaIndex |
 | [Daniel Bourke: Local RAG from scratch](https://www.youtube.com/watch?v=qN_2fnOPY-M) (2024) | 5 h 41 min | A complete RAG pipeline over a PDF textbook without frameworks: chunking, embedding, search, prompting a local model |
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [DataTalksClub: LLM Zoomcamp](https://github.com/DataTalksClub/llm-zoomcamp) | Free: pre-recorded videos, homework and a project. Self-paced at any time; the certificate needs a [live cohort](https://datatalks.club/courses/llm-zoomcamp/2026) | Seven modules: agentic RAG, vector search, orchestration, evaluation, monitoring, best practices and an end-to-end project. The closest course to this topic's build project |
+| [DeepLearning.AI: Retrieval Augmented Generation (RAG)](https://www.coursera.org/learn/retrieval-augmented-generation-rag) | Coursera. Not free by default: enrolling starts a free trial or needs Coursera Plus. Some courses also offer "Full Course, No Certificate" on the enrol page, so check there first. 5 modules, about 3 weeks at 10 hours a week | Labs build a RAG system step by step: semantic search, BM25 and reciprocal rank fusion compared ([2.3](#23-core-formulas)), chunking and indexing in Weaviate, a domain chatbot, then monitoring and logging |
+| [Kaggle and Google: 5-Day Gen AI Intensive](https://www.kaggle.com/learn-guide/5-day-genai) | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings | Use the embeddings and vector stores day: how embeddings are trained, vector search algorithms and vector databases |
 
 ### Courses, repositories and interactive tools
 

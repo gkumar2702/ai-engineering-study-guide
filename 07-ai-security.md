@@ -17,6 +17,7 @@ LLM applications add attack surfaces that ordinary web applications don't have. 
 - [7.9 Red teaming, monitoring and audit](#79-red-teaming-monitoring-and-audit)
 - [7.10 Read and watch](#710-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [7.11 Interview Q&A](#711-interview-qa)
@@ -244,6 +245,17 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Johann Rehberger: SpAIware and more, advanced prompt injection exploits](https://www.youtube.com/watch?v=84NVG1c5LRI) (Black Hat, 2025) | 39 min | Demonstrations against Microsoft Copilot, Google Gemini, NotebookLM, GitHub Copilot Chat, Claude and others: automatic tool invocation, data exfiltration through markdown, persistence through the model's memory, ASCII smuggling, and the vendors' fixes |
 | [Anthropic: Defending against AI jailbreaks](https://www.youtube.com/watch?v=BaNXYqcfDyo) (2025) | 1 h 14 min | Universal jailbreaks, layered defences, and how Constitutional Classifiers work and were tested ([7.5](#75-jailbreaks-and-content-moderation)) |
 | [Microsoft: AI Red Teaming 101, full course](https://www.youtube.com/watch?v=DwFVhFdD2fs) (2025) | 1 h 17 min | Ten episodes from the Microsoft AI Red Team: prompt injection, jailbreaks, multi-turn attacks, automated testing with PyRIT, and defences such as Spotlighting ([7.9](#79-red-teaming-monitoring-and-audit)) |
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [Berkeley CS 194/294-267: Understanding Large Language Models: Foundations and Safety, Spring 2024](https://rdi.berkeley.edu/understanding_llms/s24) ([YouTube playlist](https://www.youtube.com/playlist?list=PLJ66BAXN6D8H_gRQJGjmbnS5qCWoxJNfe)) | Free recordings of most lectures, slides and reading lists | An AI safety primer (Dan Hendrycks), safety benchmarks such as DecodingTrust, memorization and training data extraction (Eric Wallace), watermarking, and the security of LLMs (Nicholas Carlini: adversarial attacks, data poisoning, model stealing) |
+| [Berkeley: Agentic AI MOOC, Fall 2025](https://agenticai-learning.org/f25) ([YouTube playlist](https://www.youtube.com/playlist?list=PLS01nW3RtgoqGkm4UeqNeZLccW-OGc1fJ)): the safety and security lecture | Free recording | Dawn Song on agentic AI safety and security, the agent version of [7.1](#71-threat-model) |
+| [Berkeley: Advanced Large Language Model Agents MOOC, Spring 2025](https://llmagents-learning.org/sp25): the Charles Sutton lecture | Free recording | Coding agents that find security vulnerabilities (Google DeepMind's Naptime and Big Sleep): LLMs used for defence |
+| [Microsoft: AI Red Teaming Playground Labs](https://github.com/microsoft/AI-Red-Teaming-Playground-Labs) | Free; you run the challenges yourself with Docker | The hands-on challenges that go with the AI Red Teaming 101 videos in the table above: 12 labs: direct and indirect prompt injection, system prompt extraction, multi-turn (Crescendo) attacks and getting past guardrails |
 
 ### Courses, repositories and interactive tools
 

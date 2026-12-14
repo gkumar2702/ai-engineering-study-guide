@@ -13,6 +13,7 @@ An agent is an LLM running in a loop: it picks a tool, reads the result, and dec
 - [3.5 Memory and state](#35-memory-and-state)
 - [3.6 Read and watch](#36-read-and-watch)
   - [Videos](#videos)
+  - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [3.7 Interview Q&A](#37-interview-qa)
@@ -172,7 +173,19 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Andrej Karpathy: Software is changing (again)](https://www.youtube.com/watch?v=LCEmiRjPEtQ) (2025) | 39 min | Partial autonomy, human verification loops and designing software for agents |
 | [IBM Technology: What is MCP?](https://www.youtube.com/watch?v=eur8dUO9mvE) (2025) | 4 min | Hosts, clients and servers in MCP ([3.4](#34-mcp-on-one-page)) |
 | [Mahesh Murag (Anthropic): Building agents with Model Context Protocol](https://www.youtube.com/watch?v=kQmXtrmQ5Zg) (2025) | 1 h 44 min | A full MCP workshop from the team that built it: the protocol, building servers, and agents on top of MCP |
-| [Berkeley: Large Language Model Agents MOOC, Fall 2024](https://llmagents-learning.org/f24) | Lecture series | Lecture recordings on reasoning, planning, tool use, multi-agent systems, agent safety and evaluation, from researchers who built them |
+
+### MOOCs (full online courses)
+
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+
+| Course | Format and cost | What it covers |
+| --- | --- | --- |
+| [Berkeley: Large Language Model Agents MOOC, Fall 2024](https://llmagents-learning.org/f24) | Free lecture recordings, slides and quizzes. The course has ended, so no new certificates | Guest lectures from the people who built the methods: LLM reasoning (Denny Zhou), a history of agents and ReAct (Shunyu Yao), agent frameworks, agents for software development (Graham Neubig), enterprise workflows, planning, safety |
+| [Berkeley: Advanced Large Language Model Agents MOOC, Spring 2025](https://llmagents-learning.org/sp25) | Free lecture recordings, slides and quizzes. The course has ended | Builds on Fall 2024: inference-time reasoning, reasoning and memory in language agents (Yu Su), coding agents that find security bugs, web and computer-use agents, AlphaProof |
+| [Berkeley: Agentic AI MOOC, Fall 2025](https://agenticai-learning.org/f25) ([YouTube playlist](https://www.youtube.com/playlist?list=PLS01nW3RtgoqGkm4UeqNeZLccW-OGc1fJ)) | Free; about 12 two-hour lectures with slides and quizzes | Agent overview (Yann Dubois), post-training agentic models, agent evaluation, multi-agent AI (Noam Brown), deploying agents in production (Clay Bavor, Sierra), and agent safety and security (Dawn Song) |
+| [DeepLearning.AI: Agentic AI](https://www.deeplearning.ai/courses/agentic-ai/) (Andrew Ng) | Free to audit: you can watch all 31 videos. The certificate needs a paid membership. 9 h 55 min, 5 modules | Reflection, tool use (including MCP), evals and error analysis for agents, and planning and multi-agent patterns, built in Python without a framework |
+| [Kaggle and Google: 5-Day AI Agents Intensive](https://www.kaggle.com/learn-guide/5-day-agents) | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings. The codelabs use Google's Agent Development Kit | Day 1 introduction to agents, day 2 tools and MCP, day 3 context engineering (sessions and memory, [3.5](#35-memory-and-state)), day 4 agent quality, day 5 from prototype to production |
+| [Hugging Face: MCP Course](https://huggingface.co/learn/mcp-course) | Free, including the certificates. About 3–4 hours a week per unit | MCP fundamentals (unit 1, with its own certificate), then building complete MCP applications ([3.4](#34-mcp-on-one-page)) |
 
 ### Courses, repositories and interactive tools
 
