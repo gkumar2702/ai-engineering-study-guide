@@ -26,9 +26,9 @@ This file is the plan for working through the repository. It says what order to 
 | --- | --- | --- |
 | Topics | 11 | `01-llm-basics.md` to `11-frameworks.md` |
 | Key concepts | 271 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 265 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 61, with 85 tests | `code/`, explained in each topic's "Code" section |
-| Videos | 95, about 70 hours | "Read and watch" → "Videos" in each topic |
+| Interview questions with model answers | 266 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 62, with 89 tests | `code/`, explained in each topic's "Code" section |
+| Videos | 96, about 72 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 11 | the last section of each topic |
 | Online practice sets | 3–6 per topic | "Read and watch" → "Practice questions online" |
@@ -113,7 +113,7 @@ One topic a week, then a week of revision and mock interviews. The checkpoint qu
 | 5 | [5. Design patterns](05-design-patterns.md) | [Eugene Yan: Building blocks for LLM systems](https://www.youtube.com/watch?v=LzeC1AQ-U5o) (17 min) | Agentic AI modules 2 and 5 | Add caching, guardrails, tracing and feedback to the week 2 app | Q1 (the patterns), Q5 (semantic cache), Q9 (guardrails), Q21 (debug a wrong answer from yesterday) |
 | 6 | [6. AI system design](06-ai-system-design.md) | [ByteByteGo: How ChatGPT works](https://www.youtube.com/watch?v=bSvTVREwSNw) (8 min) | CS 329S notes: deployment, and failures and monitoring | A mini LLM gateway as an HTTP service | Q1 (approach), Q2 (daily cost), Q10 (provider outage), Q23 (support assistant at 2M requests a day) |
 | 7 | [7. AI security](07-ai-security.md) | [IBM: What is a prompt injection attack?](https://www.youtube.com/watch?v=jrHRe9lSqqA) (11 min) | Berkeley Understanding LLMs: Carlini on LLM security; Microsoft labs 1 and 6 | Break your own agent, then guard it | Q1 (prompt injection), Q3 (lethal trifecta), Q4 (email assistant), Q11 (RAG access control) |
-| 8 | [8. Deployment](08-deployment.md) | [IBM: What is vLLM?](https://www.youtube.com/watch?v=McLdlg5Gc9s) (5 min) | MIT 6.5940 lectures 5 and 13 | Serve an open model and measure cost per 1,000 requests | Q1 (self-host or API), Q5 (GPU memory for 8B), Q8 (continuous batching), Q19 (canary release) |
+| 8 | [8. Deployment](08-deployment.md) | [IBM: What is vLLM?](https://www.youtube.com/watch?v=McLdlg5Gc9s) (5 min) | MIT 6.5940 lectures 5 and 13 | Serve an open model and measure cost per 1,000 requests | Q1 (self-host or API), Q5 (Bedrock, API or self-host), Q6 (GPU memory for 8B), Q9 (continuous batching), Q20 (canary release) |
 | 9 | [9. Fine-tuning](09-fine-tuning.md) | [Edward Hu: What is LoRA](https://www.youtube.com/watch?v=DhRoTONcyZE) (7 min) | Generative AI with LLMs (fine-tuning and RLHF), or HF Deep RL unit 8 part 1 | Fine-tune a small model for one task and compare with prompting | Q1 (when to fine-tune), Q5 (LoRA), Q10 (memory for 8B), Q17 (DPO) |
 | 10 | [10. Backend](10-backend.md) | [Hussein Nasser: The journey of an HTTP request](https://www.youtube.com/watch?v=K2qV6VpfR7I) (37 min) | CS50 SQL lecture 5, Optimizing | Notes and Q&A API with login, cache, job queue and streaming | Q3 (safe retries for payments), Q12 (isolation and lost updates), Q16 (500 PDF uploads), Q20 (rate limiter) |
 | 11 | [11. Frameworks](11-frameworks.md) | [OpenAI: Build Hour, Agents SDK](https://www.youtube.com/watch?v=tK32trvj_b4) (48 min) or the [Claude Agent SDK workshop](https://www.youtube.com/watch?v=TqC1qOfiVcQ), whichever SDK you will use | Berkeley LLM Agents, Fall 2024: the framework lecture you need | The same document Q&A agent, with and without a framework | Q1 (framework or plain code), Q7 (checkpointing and crashes), Q16 (agent SDKs compared), Q25 (stack design) |
@@ -169,7 +169,7 @@ Each topic lists 6–12 videos. Watch the core ones during the topic week; save 
 | --- | --- | --- |
 | 1 | 3Blue1Brown chapters 5 and 6 (53 min); Karpathy, Intro to LLMs (1 h) | Karpathy, Deep Dive into LLMs (3.5 h); Let's build GPT (2 h); Stanford CS336 playlist |
 | 2 | IBM, What is RAG (7 min); IBM, What is a vector database (8 min); Jerry Liu, production RAG (19 min); a few parts of RAG From Scratch | Daniel Bourke, local RAG from scratch (5.7 h); Stanford CS25 on retrieval (1.3 h) |
-| 3 | ByteByteGo (5 min); Barry Zhang, effective agents (15 min); Andrew Ng, agentic workflows (13 min); IBM, What is MCP (4 min) | Anthropic's MCP workshop (1.7 h); the Berkeley agent MOOCs (in the topic's MOOCs table) |
+| 3 | ByteByteGo (5 min); Barry Zhang, effective agents (15 min); Andrew Ng, agentic workflows (13 min); IBM, What is MCP (4 min) | Anthropic's MCP workshop (1.7 h); Open Residency, AI agents full course (2.4 h); the Berkeley agent MOOCs (in the topic's MOOCs table) |
 | 4 | Hamel Husain: concepts (14 min), error analysis (12 min), common mistakes (28 min); IBM, LLM as a judge (6 min) | Lenny's Podcast on evals (1.8 h); Stanford CS336 evaluation lecture (1.3 h) |
 | 5 | Eugene Yan (17 min); IBM, prompt caching (9 min); Gaurav Sen, caching interview question (6 min) | Chip Huyen, LLMs in production (35 min); NeMo Guardrails (21 min); Langfuse tracing (11 min) |
 | 6 | ByteByteGo, How ChatGPT works (8 min); Exponent mock interview (35 min); DataInterview, design a RAG system (11 min); continuous batching (4 min) | Inference at scale workshop (1.5 h); Stanford CS336 inference lecture (1.4 h) |
@@ -188,7 +188,7 @@ Every topic has a "MOOCs (full online courses)" table in its "Read and watch" se
 | 1 | [Stanford CS224N, Spring 2024](https://www.youtube.com/playlist?list=PLoROMvodv4rOaMFbaqxPDoLWjDaRAdP9D): the transformers lecture and the pretraining lecture | CS224N in full; [MIT 6.S191](https://introtodeeplearning.com/) first if backpropagation and attention are new to you; [Stanford CS25](https://web.stanford.edu/class/cs25/) talks by title |
 | 2 | [LLM Zoomcamp module 1](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/01-agentic-rag), part 1: a RAG pipeline over an FAQ dataset, lessons 1–10 | The rest of LLM Zoomcamp (vector search, orchestration, the end-to-end project); DeepLearning.AI's RAG course on Coursera |
 | 3 | [Agentic AI](https://www.deeplearning.ai/courses/agentic-ai/) (Andrew Ng), videos of module 1 (agentic workflows) and module 3 (tool use and MCP) | The three Berkeley agent MOOCs, starting with Shunyu Yao's history of agents in [Fall 2024](https://llmagents-learning.org/f24); Kaggle 5-Day AI Agents, days 2 and 3; Hugging Face MCP Course, unit 1 |
-| 4 | [LLM Zoomcamp module 4](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/04-evaluation), part 2 (RAG and agent evaluation, LLM as a judge); Agentic AI module 4 videos (evals and error analysis) | Kaggle 5-Day AI Evaluation Intensive (live 25–29 Jan 2027); Evidently's applied evaluation course; LLM Zoomcamp module 4 part 1 (Hit Rate and MRR, which link back to topic 2) |
+| 4 | [LLM Zoomcamp module 4](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/04-evaluation), part 2 (RAG and agent evaluation, LLM as a judge); Agentic AI module 4 videos (evals and error analysis). If you use LangGraph or LangSmith, take LangChain Academy's free [Improving Agents with Evals](https://academy.langchain.com/courses/building-reliable-agents) in place of the Agentic AI videos | Kaggle 5-Day AI Evaluation Intensive (live 25–29 Jan 2027); Evidently's applied evaluation course; LLM Zoomcamp module 4 part 1 (Hit Rate and MRR, which link back to topic 2) |
 | 5 | Agentic AI videos of module 2 (reflection) and module 5 (planning and multi-agent workflows) | [LLM Bootcamp 2023](https://fullstackdeeplearning.com/llm-bootcamp/spring-2023/): augmented language models and LLMOps; Berkeley Fall 2024 lectures by Burak Gokturk and Omar Khattab |
 | 6 | [Stanford CS 329S](https://stanford-cs329s.github.io/syllabus.html) lecture notes: "Deployment" and "Diagnosis of ML system failures & data distribution shifts & monitoring" (reading, no videos) | CMU 11-868 LLM Systems slides on serving; MIT 6.5940 lecture 13; Made With ML |
 | 7 | [Berkeley Understanding LLMs, Spring 2024](https://rdi.berkeley.edu/understanding_llms/s24): Nicholas Carlini's "The security of LLMs" lecture; then [Microsoft's playground labs](https://github.com/microsoft/AI-Red-Teaming-Playground-Labs) 1 and 6 (direct and indirect prompt injection, easy level) | The rest of the Spring 2024 course; Dawn Song's safety and security lecture in the Fall 2025 agents MOOC; the medium and hard labs |
@@ -268,7 +268,7 @@ For SQL, do [PostgreSQL Exercises](https://pgexercises.com/) during week 10.
 | 2 | Q14: Recall@3, Precision@3, RR and nDCG@5 for a given ranking |
 | 4 | Q12: real pass rate behind a judge's 90%; Q16: pass@k and pass^k; Q18: is 82% vs 79% on 200 cases a real difference? |
 | 6 | Q2: daily cost at 2 million requests; Q3: rate limits |
-| 8 | Q2: self-hosting vs API cost; Q5: GPU memory to serve an 8B model |
+| 8 | Q2: self-hosting vs API cost; Q6: GPU memory to serve an 8B model |
 | 9 | Q10: GPU memory to fine-tune an 8B model |
 
 **Design questions.** For each, spend 45 minutes out loud with a diagram: requirements, estimates, architecture, then failure modes, evaluation and cost.

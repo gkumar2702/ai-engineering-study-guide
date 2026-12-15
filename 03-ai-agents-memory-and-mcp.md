@@ -173,6 +173,7 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Andrej Karpathy: Software is changing (again)](https://www.youtube.com/watch?v=LCEmiRjPEtQ) (2025) | 39 min | Partial autonomy, human verification loops and designing software for agents |
 | [IBM Technology: What is MCP?](https://www.youtube.com/watch?v=eur8dUO9mvE) (2025) | 4 min | Hosts, clients and servers in MCP ([3.4](#34-mcp-on-one-page)) |
 | [Mahesh Murag (Anthropic): Building agents with Model Context Protocol](https://www.youtube.com/watch?v=kQmXtrmQ5Zg) (2025) | 1 h 44 min | A full MCP workshop from the team that built it: the protocol, building servers, and agents on top of MCP |
+| [Open Residency: AI Agents, the most valuable skill you can learn (full course)](https://www.youtube.com/watch?v=5p-sq8v3OXw) (2026) | 2 h 24 min | Remy Gaskell on working with agents rather than chat: the difference between the two, giving an agent its context in Markdown files, and a CLAUDE.md file as the agent's standing instructions. Practical rather than technical; watch it for how agents are used day to day |
 
 ### MOOCs (full online courses)
 

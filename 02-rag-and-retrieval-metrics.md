@@ -257,7 +257,7 @@ RAG retrieves relevant passages at request time and adds them to the prompt, so 
 <details>
 <summary><b>Q3. How do you choose chunk size and overlap?</b></summary>
 
-Start from the content and the questions. Short factual questions over FAQs favour small chunks (100–300 tokens); questions that need explanation over long reports favour larger chunks (500–1,000 tokens) or small chunks that return their parent section. Split along structure (headings, paragraphs) rather than at fixed character counts, so a chunk covers one idea. Use 10–20% overlap so facts at a boundary survive. Then measure: build the eval set first, try 2–3 chunk sizes, and pick the one with the best Recall@K at the K you can afford in the prompt. See [`chunking.py`](code/02_rag/chunking.py).
+Start from the content and the questions. Short factual questions over FAQs favour small chunks (100–300 tokens); questions that need explanation over long reports favour larger chunks (500–1,000 tokens) or small chunks that return their parent section. Split along structure (headings, paragraphs) rather than at fixed character counts, so a chunk covers one idea. Use 10–20% overlap so facts at a boundary survive. A common starting point for long documents is 400–800 tokens with about 15% overlap, split at headings, with the heading path ("Billing > Refunds") at the start of each chunk so a chunk still says what it is about when read alone ([2.7.8](#278-heading-aware-chunking-vs-fixed-size-chunking)). Then measure: build the eval set first, try 2–3 chunk sizes, and pick the one with the best Recall@K at the K you can afford in the prompt. See [`chunking.py`](code/02_rag/chunking.py).
 
 </details>
 
@@ -402,6 +402,8 @@ Track each document's id, version and content hash; on change, delete its old ch
 
 Typical budget: query rewriting with an LLM (several hundred ms), embedding the query (tens of ms), vector and keyword search (a few to tens of ms), cross-encoder reranking of 50 candidates (tens to a few hundred ms, depending on hardware), and generation (time to first token plus output). Reductions: skip rewriting when there is no chat history; run dense and BM25 searches in parallel; rerank fewer candidates or use a smaller reranker; send fewer, better chunks; stream the answer; cache embeddings of frequent queries and use a semantic cache for repeated questions; use prompt caching for the fixed system prompt.
 
+A worked budget for "answer from 10,000 pages within 2 seconds": embed the query 50 ms, ANN search over the HNSW index 100 ms, rerank the top 50 to the top 5 with a cross-encoder 200 ms, first token 800 ms. That is 1.15 s, which leaves about 0.85 s for network, permission filters and a query rewrite when there is chat history. Give each stage its number, log its p95, and when the total goes over, you know which stage to fix. A semantic cache answers repeated questions without running the pipeline at all.
+
 </details>
 
 <details>
@@ -413,7 +415,7 @@ Use a layout-aware parser (Docling, Unstructured, or a cloud document AI service
 
 ## 2.7 Code
 
-All scripts are in [`code/02_rag/`](code/02_rag/). Install with `pip install numpy faiss-cpu sentence-transformers`. Samples 2.7.1 to 2.7.5 were run on 12 Dec 2026 with the `all-MiniLM-L6-v2` embedding model and the `ms-marco-MiniLM-L-6-v2` cross-encoder (downloaded from Hugging Face on first run); output is shown under each. Samples 2.7.6 and 2.7.7 were syntax-checked but not run (they need an API key and a Postgres server).
+All scripts are in [`code/02_rag/`](code/02_rag/). Install with `pip install numpy faiss-cpu sentence-transformers`. Samples 2.7.1 to 2.7.5 were run on 12 Dec 2026 with the `all-MiniLM-L6-v2` embedding model and the `ms-marco-MiniLM-L-6-v2` cross-encoder (downloaded from Hugging Face on first run); output is shown under each. Samples 2.7.6 and 2.7.7 were syntax-checked but not run (they need an API key and a Postgres server). Sample 2.7.8 needs no extra packages; it was run on 15 Dec 2026 and its 4 tests are in [`test_chunking.py`](code/02_rag/test_chunking.py).
 
 The scripts share a small corpus of 13 help-centre articles and 6 labelled queries in [`corpus.py`](code/02_rag/corpus.py). Three of the articles are error codes that differ by one digit, which is where dense search struggles.
 
@@ -678,6 +680,79 @@ LIMIT 5;
 ```
 
 `<=>` is cosine distance (1 − cosine similarity). The `tenant_id` filter sits inside both retrievers, so a user can never retrieve another tenant's chunks.
+
+### 2.7.8 Heading-aware chunking vs fixed-size chunking
+
+File: [`heading_chunking.py`](code/02_rag/heading_chunking.py). Tests: [`test_chunking.py`](code/02_rag/test_chunking.py) (`pytest code/02_rag/test_chunking.py`).
+
+```python
+def fixed_size_chunks(text: str, size: int = 60, overlap: float = 0.15) -> list[str]:
+    """Windows of `size` words, each starting `size * (1 - overlap)` words after the last."""
+    words = text.split()
+    step = max(1, int(size * (1 - overlap)))
+    chunks, i = [], 0
+    while True:
+        chunks.append(" ".join(words[i:i + size]))
+        if i + size >= len(words):
+            return chunks
+        i += step
+
+def heading_chunks(text: str, max_words: int = 60, overlap: float = 0.15) -> list[str]:
+    """Split at Markdown headings, pack paragraphs up to max_words, repeat the last
+    ~15% of words at the start of the next chunk in the same section, and prefix each
+    chunk with its heading path (for example 'Help centre > Refunds')."""
+    chunks, path = [], []
+    sections = re.split(r"^(#{1,6} .+)$", text, flags=re.M)
+    body_for = {}
+    order = []
+    for part in sections:
+        m = re.match(r"^(#{1,6}) (.+)$", part.strip())
+        if m:
+            level = len(m.group(1))
+            path = path[: level - 1] + [m.group(2).strip()]
+            key = " > ".join(path)
+            order.append(key)
+            body_for[key] = ""
+        elif order:
+            body_for[order[-1]] += part
+    for key in order:
+        paragraphs = [" ".join(p.split()) for p in body_for[key].split("\n\n") if p.strip()]
+        current: list[str] = []
+        for para in paragraphs:
+            words = para.split()
+            if current and len(current) + len(words) > max_words:
+                chunks.append(f"{key}: " + " ".join(current))
+                keep = max(1, int(len(current) * overlap))
+                current = current[-keep:]
+            current += words
+        if current:
+            chunks.append(f"{key}: " + " ".join(current))
+    return chunks
+```
+
+The script chunks a four-section help-centre page both ways, indexes each set of chunks with the BM25 class from [2.7.2](#272-bm25-from-scratch), and checks whether the top chunk for each of 6 questions contains the answer.
+
+```text
+Chunk 1 of each method:
+  fixed:   cycle. When you downgrade, the change starts at the next billing date. ## Refunds Annual plans can be cancelled for a full refund within 14 days of purchase. After 14 days, the plan stays active until the end of the term and is not refunded. The money goes back to the original payment method. It usually arrives in 5 to
+  heading: Help centre > Refunds: Annual plans can be cancelled for a full refund within 14 days of purchase. After 14 days, the plan stays active until the end of the term and is not refunded. The money goes back to the original payment method. It usually arrives in 5 to 7 business days, and card issuers can take up to 10.
+
+Fixed-size (60 words, 15% overlap): 4 chunks
+  MISS 'how long does a refund take to arrive' -> chunk 1: cycle. When you downgrade, the change starts at the next billing date....
+  hit  'can I get my money back on an annual plan' -> chunk 1: cycle. When you downgrade, the change starts at the next billing date....
+  MISS 'what happens to the price when I downgrade' -> chunk 0: # Help centre ## Plans and billing We offer three plans: Starter, Team...
+  hit  'I lost my second factor for two-step verification' -> chunk 2: original payment method. It usually arrives in 5 to 7 business days, a...
+  hit  'how long is the data export link valid' -> chunk 3: the ten recovery codes you saved at setup. Each code works once. ## Da...
+  hit  'can I use SMS codes for account security' -> chunk 2: original payment method. It usually arrives in 5 to 7 business days, a...
+  top-1 hit rate: 4/6
+
+Heading-aware (max 60 words, 15% overlap): 4 chunks
+  hit  'how long does a refund take to arrive' -> chunk 1: Help centre > Refunds: Annual plans can be cancelled for a full refund...
+  ...
+  top-1 hit rate: 6/6
+```
+
+What the output shows: the fixed-size chunk 1 starts at the end of the billing section, crosses into Refunds, and cuts "5 to 7 business days" in half. The refund-time question then misses: the chunk with the full answer starts at "original payment method", which has neither the word "refund" nor its heading. The downgrade question misses because chunk 0 ends in the middle of the answer ("the change starts at the") and also contains "price", so it outranks chunk 1, which has the full sentence. Heading-aware chunks keep each section whole, and the heading path gives BM25 (and an embedding model) the topic words the answer sentence lacks. This is a small, hand-written document, so treat 6/6 vs 4/6 as an illustration, not a benchmark; on your own corpus, compare chunking methods with Recall@K on labelled queries ([2.7.4](#274-retrieval-metrics)). The demo uses 60 words to keep the output short; in production use 400–800 tokens.
 
 ## 2.8 Build project
 

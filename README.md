@@ -4,7 +4,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 12-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, and how to revise and run mock interviews.
 
-In total: 11 topics, 271 key concepts, 265 interview questions with answers, 61 code samples with 85 tests, 95 free videos (about 70 hours), 46 MOOC entries and 11 build projects.
+In total: 11 topics, 271 key concepts, 266 interview questions with answers, 62 code samples with 89 tests, 96 free videos (about 72 hours), 46 MOOC entries and 11 build projects.
 
 The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
@@ -13,13 +13,13 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | # | Topic | Start with | Contents | Videos |
 | --- | --- | --- | --- | --- |
 | 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 24 concepts, 21 Q&A, 5 code samples | 12 (16.5 h) |
-| 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 22 Q&A, 7 code samples | 8 (10.4 h) |
-| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct | 23 concepts, 23 Q&A, 4 code samples | 7 (3.2 h) |
+| 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 22 Q&A, 8 code samples | 8 (10.4 h) |
+| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct | 23 concepts, 23 Q&A, 4 code samples | 8 (5.6 h) |
 | 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 27 concepts, 25 Q&A, 4 code samples | 8 (5.1 h) |
 | 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 24 concepts, 24 Q&A, 5 code samples | 7 (2.3 h) |
 | 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 25 Q&A, 6 code samples | 10 (6.3 h) |
 | 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 25 concepts, 25 Q&A, 4 code samples | 7 (3.9 h) |
-| 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | 26 concepts, 25 Q&A, 8 code samples | 6 (1.8 h) |
+| 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | 26 concepts, 26 Q&A, 8 code samples | 6 (1.8 h) |
 | 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO | 25 concepts, 25 Q&A, 6 code samples | 10 (5.4 h) |
 | 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 25 Q&A, 6 code samples | 12 (4.3 h) |
 | 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 25 Q&A, 6 code samples | 8 (11.4 h) |
@@ -75,7 +75,7 @@ Every topic's "Read and watch" section has four parts after the papers and docs:
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cd code/02_rag && python hybrid_eval.py
+cd code/02_rag && python hybrid_eval.py && pytest -q   # chunking tests
 cd ../04_evals && pytest -q          # regression gate on the topic 2 retriever
 cd ../06_system_design && pytest -q # gateway tests
 cd ../07_security && pytest -q      # security regression tests
@@ -86,7 +86,7 @@ pip install -r ../11_frameworks/requirements.txt   # pinned framework versions (
 cd ../11_frameworks && pytest -q   # LangGraph crash/resume, Agents SDK, chunking vs embedder, DSPy
 ```
 
-Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests passed. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
+Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests then in the repository passed; the 4 chunking tests added on 15 Dec also pass. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
 
 ## Repository layout
 
@@ -107,7 +107,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 11-frameworks.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
-│   ├── 02_rag/                        chunking, BM25, HNSW, hybrid + rerank eval, citations, pgvector
+│   ├── 02_rag/                        chunking (incl. heading-aware), BM25, HNSW, hybrid + rerank eval, citations, pgvector
 │   ├── 03_agents/                     agent loop with guards, MCP server + client, memory, LangGraph approval
 │   ├── 04_evals/                      eval statistics, LLM judge + calibration, pytest regression gate, agent eval
 │   ├── 05_patterns/                   semantic cache, guardrails, OpenTelemetry tracing, feedback loop

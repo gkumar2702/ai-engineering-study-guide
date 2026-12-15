@@ -21,11 +21,11 @@ Deployment questions cover two paths: calling a hosted model through an API, or 
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
 - [8.11 Interview Q&A](#811-interview-qa)
-  - [Choosing how to serve](#choosing-how-to-serve) (Q1–Q4)
-  - [GPU memory and inference](#gpu-memory-and-inference) (Q5–Q11)
-  - [Scaling](#scaling) (Q12–Q16)
-  - [Releases](#releases) (Q17–Q20)
-  - [Monitoring and cost](#monitoring-and-cost) (Q21–Q25)
+  - [Choosing how to serve](#choosing-how-to-serve) (Q1–Q5)
+  - [GPU memory and inference](#gpu-memory-and-inference) (Q6–Q12)
+  - [Scaling](#scaling) (Q13–Q17)
+  - [Releases](#releases) (Q18–Q21)
+  - [Monitoring and cost](#monitoring-and-cost) (Q22–Q26)
 - [8.12 Code](#812-code)
 - [8.13 Build project](#813-build-project)
 
@@ -161,6 +161,16 @@ Results from [8.12.1](#8121-gpu-memory-calculator):
 
 **GGUF and local models.** GGUF stores tensors and metadata (tokenizer, architecture, quantization type) in one file. Quantization types are named by bits and method, such as Q4_K (4-bit weights in blocks of 32 with 6-bit scales, about 4.5 bits per weight) and Q8_0. A 7–8B model at Q4 needs about 5 GB and runs on a laptop at interactive speed, which is useful for development, offline use and data that can't leave the device.
 
+**Managed model platforms, with AWS Bedrock as the example.** A cloud platform sells more than hosted models; the extra services are what an interviewer asks about. [Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html) gives one API (the [Converse API](https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html)) to models from several providers, including Anthropic's Claude, Meta's Llama, Mistral and Amazon Nova, billed through your AWS account. Around it:
+
+| Service | What it does | The part of this guide it replaces |
+| --- | --- | --- |
+| [Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html) | Managed RAG: connects to your data, chunks and embeds it, stores the vectors, and answers through Retrieve and RetrieveAndGenerate APIs | The ingestion and retrieval pipeline in [topic 2](02-rag-and-retrieval-metrics.md) |
+| [Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) | Content filters (including prompt attacks), denied topics, word filters, and filters that block or mask sensitive information such as PII, on inputs and outputs | Input and output checks in [topic 5](05-design-patterns.md#55-guardrails-and-defensive-ux) and [topic 7](07-ai-security.md) |
+| [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | Runs agents in production: a serverless runtime with session isolation, short- and long-term memory, a gateway that turns APIs and Lambda functions into MCP tools, identity, a code interpreter, a browser, and observability. It works with LangGraph, CrewAI and other frameworks, and with models outside Bedrock | The agent loop, memory and MCP plumbing in [topic 3](03-ai-agents-memory-and-mcp.md) |
+
+Google Cloud's Vertex AI and Microsoft's Azure AI Foundry offer the same kinds of services. The trade-off is the usual one for managed services: faster to start and inside your cloud's access controls and contracts, but less control over each stage (chunking, reranking, prompts) and a closer tie to one cloud.
+
 ## 8.7 Scaling: autoscaling, cold starts, regions
 
 - **Scale on the right metric.** CPU use says little about an LLM server. Scale on queue length (`vllm:num_requests_waiting`), KV cache use (`vllm:kv_cache_usage_perc`), or TTFT against the SLO. Kubernetes' [Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) with custom metrics or [KEDA](https://keda.sh/) can do this.
@@ -213,6 +223,7 @@ For hosted APIs, pin dated model versions where offered, and treat a provider's 
 | [KServe](https://kserve.github.io/website/), [Ray Serve](https://docs.ray.io/en/latest/serve/index.html), [Kubernetes HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/), [KEDA](https://keda.sh/) | Running and scaling model servers |
 | [Google SRE workbook: Canarying releases](https://sre.google/workbook/canarying-releases/) and [SRE book: SLOs](https://sre.google/sre-book/service-level-objectives/) | Canary design; SLIs, SLOs and error budgets |
 | [safetensors](https://github.com/safetensors/safetensors) | Safe, fast weight format (no code execution on load) |
+| [Amazon Bedrock overview](https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html), [Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html), [Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html), [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | A managed platform's model access, RAG, guardrails and agent services ([8.6](#86-serving-engines-and-platforms)) |
 
 Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
 
@@ -297,52 +308,59 @@ For development without a GPU server, for offline or on-device use (laptops, pho
 
 </details>
 
+<details>
+<summary><b>Q5. When would you use a managed platform such as AWS Bedrock instead of calling a model provider's API directly, or instead of self-hosting?</b></summary>
+
+Use **Bedrock (or Vertex AI)** when the company already runs on that cloud: requests stay inside its network and region, access goes through existing IAM roles, usage is on the same bill and committed spend, and security review is shorter because the cloud provider is already approved. You also get several model families behind one API, so switching or adding a fallback model is a configuration change, plus managed services for RAG (Knowledge Bases), guardrails and agents (AgentCore) when the team doesn't want to build them. Call the **provider's API directly** when you need the newest models and features first (they can arrive on the provider's own API before the cloud platforms), or provider-specific features, and the data-handling terms are acceptable. **Self-host** when the reasons in Q1 apply: data can't leave your environment, volume is high and steady, or a small fine-tuned model is enough. The managed RAG and agent services save weeks at the start, but check that you can still tune chunking, reranking and prompts, and run your own evals on them ([topic 4](04-evals.md)); move to your own pipeline when evals show the defaults are the limit.
+
+</details>
+
 ### GPU memory and inference
 
 <details>
-<summary><b>Q5. How much GPU memory does it take to serve Llama 3.1 8B?</b></summary>
+<summary><b>Q6. How much GPU memory does it take to serve Llama 3.1 8B?</b></summary>
 
 Weights: 8B parameters × 2 bytes = 16 GB in BF16, 8 GB in INT8, 4 GB in INT4. KV cache: 2 × 32 layers × 8 KV heads × 128 dimensions × 2 bytes = 128 KiB per token, so a 4k-token request needs 0.5 GB and an 8k one about 1 GB. Add a couple of GB for activations and runtime. On a 24 GB GPU in BF16 that leaves room for about 6 concurrent 4k-token requests; on an 80 GB GPU about 100; with INT4 weights on 24 GB about 29 ([8.12.1](#8121-gpu-memory-calculator)). The KV cache, not the weights, usually limits concurrency.
 
 </details>
 
 <details>
-<summary><b>Q6. What is the KV cache, and why does it matter for serving?</b></summary>
+<summary><b>Q7. What is the KV cache, and why does it matter for serving?</b></summary>
 
 During decoding, each new token attends to all previous tokens. Instead of recomputing their keys and values at every step, the server stores them: that store is the KV cache. It grows linearly with context length and with the number of concurrent requests, and it often uses more memory than the weights at high concurrency. So it determines how many requests fit on a GPU, which determines throughput and cost. Ways to shrink it: grouped-query attention in the model (4× smaller for Llama 3.1 8B), FP8 KV cache, paged allocation to avoid waste, shorter contexts, and prefix sharing.
 
 </details>
 
 <details>
-<summary><b>Q7. Explain PagedAttention.</b></summary>
+<summary><b>Q8. Explain PagedAttention.</b></summary>
 
 Earlier servers reserved a contiguous KV cache region per request for its maximum possible length, so most of it sat empty (fragmentation). PagedAttention splits the KV cache into fixed-size blocks and gives each request a block table mapping its logical positions to physical blocks, like virtual memory pages; blocks are allocated as the sequence grows and freed when it ends, and requests can share blocks for a common prefix. The vLLM paper reports near-zero waste and 2–4× higher throughput than earlier systems. In [8.12.2](#8122-batching-and-kv-cache-allocation), reserving the maximum length used 26% of reserved memory for tokens and fit 100 requests; paged allocation used 97–99% and fit 379–387.
 
 </details>
 
 <details>
-<summary><b>Q8. Static vs continuous batching: what's the difference?</b></summary>
+<summary><b>Q9. Static vs continuous batching: what's the difference?</b></summary>
 
 Static batching groups requests, runs them together until the longest one finishes, then starts the next batch: short requests wait for long ones, finished slots sit empty, and new requests wait for the whole batch. Continuous (iteration-level) batching checks at every decoding step: finished sequences leave and waiting ones join. In the [8.12.2](#8122-batching-and-kv-cache-allocation) simulation at 3 requests a second, static batching could only serve about 1.7 requests a second, so its queue grew and median time to first token reached 195 s; continuous batching kept it at 0.03 s and delivered 601 tokens a second against 364.
 
 </details>
 
 <details>
-<summary><b>Q9. How does quantization affect quality and speed?</b></summary>
+<summary><b>Q10. How does quantization affect quality and speed?</b></summary>
 
 Quality: 8-bit weights usually lose little; 4-bit weights lose more, and the loss depends on the method and model size. Scales per small group of weights matter: in [8.12.3](#8123-quantization), INT4 with one scale per tensor broke opt-125m (perplexity 61.55 to 5,124), while groups of 128 gave 77. GPTQ and AWQ also use calibration data to choose roundings that protect important weights. Speed: decoding is memory-bound, so fewer bytes per weight speeds it up at small batch sizes, given kernels written for the format; without such kernels there may be no gain. The dynamic INT8 model in 8.12.3 was no faster on a laptop CPU, and only 43% smaller because its embedding stayed in FP32. Always check quality with your own evals after quantizing.
 
 </details>
 
 <details>
-<summary><b>Q10. How does speculative decoding work, and when does it help?</b></summary>
+<summary><b>Q11. How does speculative decoding work, and when does it help?</b></summary>
 
 A small draft model (or extra prediction heads, as in Medusa or EAGLE) proposes k tokens. The target model scores all k positions in one forward pass, which costs about the same as generating one token because decoding is memory-bound. Proposals are kept up to the first mismatch, plus the target's own token at that position. With greedy decoding the output is identical to the target's; with sampling, a rejection rule keeps the target's distribution. In [8.12.4](#8124-speculative-decoding), DialoGPT-small drafting for DialoGPT-large produced 2.8 tokens per target pass at k = 4, identical outputs on all six prompts, and 1.34× faster generation on CPU. It helps most at low batch sizes and when draft and target agree often; at high batch sizes the GPU is already busy, and the gain shrinks.
 
 </details>
 
 <details>
-<summary><b>Q11. A 70B model doesn't fit on one GPU. What are the options?</b></summary>
+<summary><b>Q12. A 70B model doesn't fit on one GPU. What are the options?</b></summary>
 
 Quantize the weights (INT4 brings 141 GB down to about 35 GB, which fits on one 80 GB GPU with room for 25 concurrent 4k-token requests); use tensor parallelism to split each layer across 2–8 GPUs in one server (in [8.12.1](#8121-gpu-memory-calculator), two 80 GB GPUs in BF16 leave almost no KV cache room, four leave room for 107 requests); use pipeline parallelism across servers for even larger models; or use a smaller model, possibly fine-tuned or distilled, if evals allow. Tensor parallelism needs fast links between GPUs (NVLink), since GPUs exchange data at every layer.
 
@@ -351,35 +369,35 @@ Quantize the weights (INT4 brings 141 GB down to about 35 GB, which fits on one 
 ### Scaling
 
 <details>
-<summary><b>Q12. How would you autoscale an LLM serving cluster?</b></summary>
+<summary><b>Q13. How would you autoscale an LLM serving cluster?</b></summary>
 
 Scale on metrics that reflect LLM load: requests waiting in the queue, KV cache use, or TTFT against the SLO, not CPU. Keep a minimum of two replicas, scale up quickly and down slowly to avoid oscillation, and account for cold starts by keeping warm spares or scaling ahead of predictable peaks. Route by queue length rather than round robin. Set a maximum based on GPU quota and budget, and shed or queue low-priority traffic when at the maximum.
 
 </details>
 
 <details>
-<summary><b>Q13. What causes cold starts for model servers, and how do you reduce them?</b></summary>
+<summary><b>Q14. What causes cold starts for model servers, and how do you reduce them?</b></summary>
 
 A new replica must get a GPU node, pull the container image, download the weights (16 GB for an 8B model, 140 GB for 70B in BF16), load them into GPU memory, and start the engine (memory profiling, CUDA graph capture). That can take minutes for large models. Reduce it with weights on local NVMe or baked into the image, fast storage close to the GPUs, smaller or quantized weights, warm spare replicas, scheduled or predictive scale-up, and engine options that skip slow start-up steps when acceptable.
 
 </details>
 
 <details>
-<summary><b>Q14. When does serverless GPU inference make sense?</b></summary>
+<summary><b>Q15. When does serverless GPU inference make sense?</b></summary>
 
 When traffic is low, spiky or unpredictable, so always-on GPUs would sit idle: internal tools, prototypes, batch jobs, nightly runs. You pay per second of use and can scale to zero. The costs are cold starts when scaling from zero (seconds to minutes), a higher per-second price than reserved GPUs, and less control over hardware. For steady high traffic, reserved or always-on GPUs are cheaper.
 
 </details>
 
 <details>
-<summary><b>Q15. How do you serve an LLM from multiple regions?</b></summary>
+<summary><b>Q16. How do you serve an LLM from multiple regions?</b></summary>
 
 Run replicas in each region, put a gateway or global load balancer in front that routes users to the nearest healthy region, and keep model versions identical across regions through the same registry and release process. Keep data in its region where residency rules apply (prompts, logs, caches, vector stores). Plan capacity so the remaining regions can absorb a failed region's traffic, or fall back to a hosted API ([topic 6](06-ai-system-design.md#65-reliability-errors-retries-fallbacks)). GPU availability differs by region, which affects where you can grow.
 
 </details>
 
 <details>
-<summary><b>Q16. Throughput or latency: how do you tune a self-hosted server?</b></summary>
+<summary><b>Q17. Throughput or latency: how do you tune a self-hosted server?</b></summary>
 
 Decide the latency target first (for example p95 TTFT under 1 s and at least 30 tokens per second per user), then maximize throughput within it. Larger batches and more concurrency raise throughput and cost efficiency but slow each request; limit the maximum number of concurrent sequences to keep within the SLO. Other levers: chunked prefill so long prompts don't stall decoding, prefix caching, quantization, speculative decoding at low load, tensor parallelism for lower per-token latency, and separate replicas (or disaggregated prefill and decode) for latency-sensitive and batch traffic. Measure with a load test at realistic prompt and output lengths.
 
@@ -388,28 +406,28 @@ Decide the latency target first (for example p95 TTFT under 1 s and at least 30 
 ### Releases
 
 <details>
-<summary><b>Q17. How do you version models in production?</b></summary>
+<summary><b>Q18. How do you version models in production?</b></summary>
 
 Treat the deployable unit as weights + tokenizer + prompt + engine version and settings + retrieval configuration, and give each combination an immutable version in a registry, with its training data reference and eval results. Deploy by version, log the version on every request, and keep previous versions deployable for rollback. For hosted APIs, pin dated model identifiers where the provider offers them and record which one served each request.
 
 </details>
 
 <details>
-<summary><b>Q18. What is shadow traffic, and what does it catch?</b></summary>
+<summary><b>Q19. What is shadow traffic, and what does it catch?</b></summary>
 
 Copies of real production requests sent to the new version, whose outputs are recorded but not shown to users. It catches problems offline evals miss: latency and memory under real load and real prompt lengths, crashes on unusual inputs, and differences in behaviour on real traffic (measured by agreement with the current version or by judges on samples). Don't shadow requests whose tool calls have side effects, or route those tools to stubs. Shadowing doubles the inference cost for the traffic copied, so sample it.
 
 </details>
 
 <details>
-<summary><b>Q19. Design a canary release for a new model version.</b></summary>
+<summary><b>Q20. Design a canary release for a new model version.</b></summary>
 
 Route a small share of traffic (1%) to the new version, then 5%, 25% and 50%, holding each stage long enough to collect data. At each stage compare the canary with the current version on error rate, latency, guardrail blocks and quality signals (judge pass rate, thumbs down, task success), and roll back automatically if the canary is significantly worse. Promote only when the data shows it isn't worse by more than an agreed margin. In [8.12.6](#8126-canary-releases-and-drift), a release that was 4 points worse was rolled back at 1% in all 500 simulations after 1,000 canary requests; one 1 point worse was usually stopped at 1% or 5%; a release of equal quality was promoted 491 times out of 500. Use sticky assignment so a user sees one version.
 
 </details>
 
 <details>
-<summary><b>Q20. A new model version is live and complaints rise. What do you do?</b></summary>
+<summary><b>Q21. A new model version is live and complaints rise. What do you do?</b></summary>
 
 Roll back first if the evidence points to the release (complaints started with the rollout, canary metrics are worse), since rollback is fast if the old version stayed deployable. Then investigate with traces: which requests, which version served them, what changed in outputs. Turn the failures into eval cases, fix, and re-release through shadow and canary. Afterwards, ask why the gates missed it: a missing eval case, a canary metric that didn't capture the problem, or a stage that was too short.
 
@@ -418,35 +436,35 @@ Roll back first if the evidence points to the release (complaints started with t
 ### Monitoring and cost
 
 <details>
-<summary><b>Q21. What would you monitor for a self-hosted LLM service?</b></summary>
+<summary><b>Q22. What would you monitor for a self-hosted LLM service?</b></summary>
 
 User-facing SLOs (TTFT, time per output token, end-to-end latency, errors), engine metrics (requests running and waiting, KV cache use, preemptions, prefix cache hits, tokens per second; vLLM exposes these with Prometheus names such as `vllm:num_requests_waiting` and `vllm:kv_cache_usage_perc`), GPU health and utilization, quality signals (judge scores, guardrail blocks, feedback), input and output drift, and cost per request, per tenant and per GPU-hour. Alert on SLO burn rate and sustained queueing, not on single spikes.
 
 </details>
 
 <details>
-<summary><b>Q22. How do you define latency SLOs for an LLM product?</b></summary>
+<summary><b>Q23. How do you define latency SLOs for an LLM product?</b></summary>
 
 Choose SLIs that match what users notice: TTFT for chat, time per output token for long answers, end-to-end latency for non-streaming calls and agents. Set a target per surface, for example 99% of chat requests with TTFT under 1 s over 28 days, which gives an error budget of 1% of requests. Alert when the budget is being spent fast (burn-rate alerts), and slow down risky releases when it is nearly gone. Exclude or separately track requests whose latency the user chose, such as very long outputs.
 
 </details>
 
 <details>
-<summary><b>Q23. How do you detect drift in an LLM application?</b></summary>
+<summary><b>Q24. How do you detect drift in an LLM application?</b></summary>
 
 Compare recent traffic with a reference period on input features (length, language, topic mix from a classifier, embedding distribution) and output features (length, refusal rate, tool use, judge scores). Use the population stability index for distributions (below 0.1 stable, 0.1–0.25 moderate, above 0.25 large) or a distance between embedding distributions. In [8.12.6](#8126-canary-releases-and-drift), 30% longer prompts gave a PSI of 0.17, and a product launch that added a new topic gave 2.04. Drift tells you where to look; confirm impact by running evals on recent samples and adding new cases to the eval set.
 
 </details>
 
 <details>
-<summary><b>Q24. Your GPU bill is high. Where do you look?</b></summary>
+<summary><b>Q25. Your GPU bill is high. Where do you look?</b></summary>
 
 GPU utilization first: idle or lightly loaded replicas are the most common waste. Then: right-size the model (a smaller or quantized model may pass evals), raise batch sizes and concurrency within the SLO, enable prefix caching for shared prompts, scale down at night or use serverless for spiky workloads, consolidate several fine-tuned variants onto one base model with LoRA adapters, move batch work to off-peak or cheaper capacity, use reserved or spot capacity where interruptions are tolerable, and compare with the API cost per request for the same task. A cost dashboard with GPU-hours per 1,000 requests by model and feature shows which change matters most.
 
 </details>
 
 <details>
-<summary><b>Q25. What should a cost dashboard for an LLM platform show?</b></summary>
+<summary><b>Q26. What should a cost dashboard for an LLM platform show?</b></summary>
 
 Spend by provider, model, feature and tenant over time; cost per request and per successful task; token mix (input, cached, output) for APIs; GPU-hours, utilization and cost per 1,000 requests for self-hosted models; cache hit rates; the share of traffic on each model tier from the router; and a forecast against budget. Annotate releases on the timeline so cost jumps can be tied to changes, and alert on week-over-week increases per feature.
 

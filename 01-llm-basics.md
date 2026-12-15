@@ -174,6 +174,9 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 | [Tiktokenizer](https://tiktokenizer.vercel.app/) and [openai/tiktoken](https://github.com/openai/tiktoken) | See how different tokenizers split the same text; count tokens in code |
 | [Jay Alammar: The Illustrated GPT-2](https://jalammar.github.io/illustrated-gpt2/) | Diagrams of a decoder-only model, masked self-attention and sampling |
 | [Lilian Weng: The Transformer Family Version 2.0](https://lilianweng.github.io/posts/2023-01-27-the-transformer-family-v2/) | A survey of transformer variants: attention patterns, positional encodings, long context, efficiency |
+| [Steve Brunton on YouTube](https://www.youtube.com/@Eigensteve) | Lecture series on the maths under ML: linear algebra and the SVD, optimization, data-driven science. Useful if the linear algebra in [1.3](#13-core-formulas) is rusty |
+| [Seeing Theory](https://seeing-theory.brown.edu/) and [Explained Visually](https://setosa.io/ev/) | Interactive visuals: probability and statistics (Brown University), and PCA, eigenvectors, Markov chains and least squares |
+| [MLU-Explain](https://mlu-explain.github.io/) and [TensorFlow Playground](https://playground.tensorflow.org/) | Visual essays on core ML concepts from Amazon's Machine Learning University, and a small neural network you train in the browser while changing layers, activations and regularization |
 
 ### Practice questions online
 
