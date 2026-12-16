@@ -9,8 +9,9 @@ accounts that share 5 payment methods. The campaign has two roles:
   - graders (10 accounts): ordinary volume, one rubric-grading template, no reasoning
     requests (the model used as a reward model for reinforcement learning)
 
-Three detectors are compared against the ground truth:
-  1. volume only: flag accounts above the 99th percentile of requests per day
+Four detectors are compared against the ground truth:
+  1. volume only, two ways: above the 99th percentile of requests per day, or a
+     robust z-score above 3.5 on requests per day
   2. any 3 of 4 behaviour signals (volume, template repetition, reasoning requests,
      narrow topics)
   3. the reasoning-request signal plus 2 others, then expand to every account that
@@ -178,9 +179,11 @@ if __name__ == "__main__":
 
     cut = sorted(f["per_day"] for f in feats.values())[int(0.99 * len(feats))]
     volume = {a for a, f in feats.items() if f["per_day"] > cut}
+    volume_z = {a for a, h in outlier_signals(feats).items() if "per_day" in h}
     any3, expanded = detect(feats, payment)
     print(f"\n{'detector':<36}{'caught':>7}{'false +':>9}{'precision':>11}{'recall':>8}")
     for name, flagged in [("volume above 99th percentile", volume),
+                          ("volume, robust z > 3.5", volume_z),
                           ("any 3 of 4 signals", any3),
                           ("reasoning + 2 others, then payment", expanded)]:
         tp, fp, p, r = score(flagged, truth)

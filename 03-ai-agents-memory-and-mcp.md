@@ -166,7 +166,7 @@ robots.txt became an IETF standard, [RFC 9309](https://www.rfc-editor.org/rfc/rf
 
 1. **Choose one group.** A group is one or more `User-agent` lines followed by rules. The crawler uses the group whose name matches its product token (case-insensitive); if none matches, it uses the `*` group. Groups that name the same token are merged. `ClaudeBot` does not match a group for `Claude`.
 2. **Longest match wins.** Among the `Allow` and `Disallow` rules that match the path, the one with the longest path applies, wherever it appears in the file. If an Allow and a Disallow are equally long, Allow wins. `*` matches any characters and `$` anchors the end, so `Disallow: /*.pdf$` blocks PDFs.
-3. **Failures.** If robots.txt returns 4xx, there are no restrictions. If it returns 5xx or cannot be reached, assume everything is disallowed. Crawlers should not cache it for more than 24 hours.
+3. **Failures.** If robots.txt returns 4xx, there are no restrictions. If it returns 5xx or cannot be reached, assume everything is disallowed. Google treats 429 (too many requests) like a 5xx, which is the safer choice for your own crawler too. Crawlers should not cache it for more than 24 hours.
 
 `Crawl-delay` is not in the RFC. Anthropic honours it and Googlebot ignores it. robots.txt is a request, not access control: a client that ignores it can still fetch every page, and listing private paths in it tells everyone where they are. Python's `urllib.robotparser` predates the RFC: it applies the first matching rule instead of the longest, does not expand wildcards and does not merge groups. [3.9.5](#395-robotstxt-by-rfc-9309-with-ai-usage-preferences) shows four files where it gives the opposite answer to the standard.
 
@@ -538,7 +538,7 @@ Yes. Under RFC 9309 the longest matching rule applies regardless of order: `/doc
 <summary><b>Q26. You are building a crawler that ingests public documentation into a RAG index. What makes it well behaved?</b></summary>
 
 - A User-Agent with its own product token and a contact URL, so sites can write rules for it.
-- robots.txt fetched once per host and cached for up to 24 hours, read with RFC 9309 rules; 5xx means stop, 4xx means no rules.
+- robots.txt fetched once per host and cached for up to 24 hours, read with RFC 9309 rules; 5xx means stop, 4xx means no rules, except 429, which should be treated as "stop and retry later".
 - Rate limits: `Crawl-delay` if present, otherwise a conservative default such as one request per second per host, with back-off on 429 and 503 using `Retry-After`.
 - Conditional requests with `If-None-Match` and `If-Modified-Since`, so a re-crawl of unchanged pages returns 304 with no body.
 - llms.txt and markdown versions of pages where the site offers them: less parsing and fewer tokens per chunk.
@@ -561,7 +561,7 @@ A markdown file at `/llms.txt` with a title, a one-paragraph summary and section
 
 1. **IP check:** download each company's published ranges (`gptbot.json` and so on) and match the source IP. A request that claims GPTBot from an address outside its ranges is spoofed. For Google, do a reverse DNS lookup, then a forward lookup to confirm.
 2. **Act on the result:** serve verified bots according to your robots.txt policy; rate-limit or block spoofed ones, which are usually scrapers borrowing a trusted name.
-3. **Web Bot Auth** handles cases IP checks cannot: agents that run in shared cloud browsers, or IPs that change. The bot signs each request with its private key (HTTP Message Signatures, RFC 9421). The signature covers your host name and is valid only between `created` and `expires`. A nonce stops a captured request being replayed, and a site can check the key against the bot's published key directory. A signature copied to another site fails because the host name differs. In 3.9.7 the simulated log has 1,900 spoofed requests that the IP check catches, and the signature check rejects replay, wrong host, expiry and unknown keys.
+3. **Web Bot Auth** handles cases IP checks cannot: agents that run in shared cloud browsers, or IPs that change. The bot signs each request with its private key (HTTP Message Signatures, RFC 9421). The signature covers your host name and is valid only between `created` and `expires`. A nonce stops a captured request being replayed only if the site remembers the nonces it has seen until their `expires` time, as 3.9.7 does; a short validity window keeps that store small. A site can also check the key against the bot's published key directory. A signature copied to another site fails because the host name differs. In 3.9.7 the simulated log has 1,900 spoofed requests that the IP check catches, and the signature check rejects replay, wrong host, expiry and unknown keys.
 
 </details>
 
