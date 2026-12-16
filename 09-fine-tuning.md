@@ -24,6 +24,7 @@ Fine-tuning changes a model's weights by training it on your examples. It is the
   - [Data](#data) (Q11–Q15)
   - [Preference tuning](#preference-tuning) (Q16–Q20)
   - [Evaluation and operations](#evaluation-and-operations) (Q21–Q25)
+  - [Distillation disputes](#distillation-disputes) (Q26–Q27)
 - [9.10 Code](#910-code)
 - [9.11 Build project](#911-build-project)
 
@@ -144,6 +145,27 @@ Data decides most of the result. [LIMA](https://arxiv.org/abs/2305.11206) fine-t
 - **Model collapse:** training repeatedly on model-generated data narrows the distribution and loses rare cases ([Shumailov et al.](https://arxiv.org/abs/2305.17493)); keep real data in the mix.
 - **Terms of use:** some providers' terms restrict using outputs to train competing models; check before distilling.
 
+### Distillation in the news: the 2026 dispute
+
+Distillation itself is routine: labs distil their own large models into the smaller, cheaper ones they sell. The 2026 dispute is about distilling a competitor's model through its API, against its terms, using accounts set up to get around access restrictions. US labs and the US government say Chinese labs did this at scale; China rejects the claim.
+
+| Date | What happened | Source |
+| --- | --- | --- |
+| Jan 2025 | DeepSeek releases R1, with results close to top US models from far fewer chips. OpenAI later said it began looking into distillation by DeepSeek at this point | [Rest of World](https://restofworld.org/2026/openai-deepseek-distillation-dispute-us-china/) |
+| 12 Feb 2026 | OpenAI's memo to the US House Select Committee on China says DeepSeek staff reached its models through "obfuscated third-party routers" and wrote code to collect outputs for distillation | [Rest of World](https://restofworld.org/2026/openai-deepseek-distillation-dispute-us-china/) |
+| 23 Feb 2026 | Anthropic reports that DeepSeek, Moonshot and MiniMax generated over 16 million exchanges with Claude through about 24,000 fraudulent accounts, aimed at agentic reasoning, tool use and coding. DeepSeek's prompts asked Claude to write out the reasoning behind finished answers (chain-of-thought training data) and to grade answers against rubrics (Claude as a reward model). MiniMax moved nearly half its traffic to a new Claude model within 24 hours of its release | [Anthropic: Detecting and preventing distillation attacks](https://www.anthropic.com/news/detecting-and-preventing-distillation-attacks) |
+| 8 Sep 2026 | A US advisory from the NSA, CISA and partner agencies (AA26-251A) names six companies: DeepSeek, Moonshot AI, Alibaba, MiniMax, StepFun and Z.AI. It lists the US models each distilled and the capabilities taken, and recommends that US labs detect anomalous prompts, accounts and networks; subtly alter responses to suspected distillation so they are worth less as training data; and share intelligence across model providers, cloud platforms and API resellers | [CISA advisory AA26-251A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-251a) |
+| 10 Sep 2026 | China's Ministry of Commerce says the claims lack factual and legal grounds, calls distillation a neutral technique used worldwide, including by US firms, and warns it will respond if the US acts against Chinese AI companies | [South China Morning Post](https://www.scmp.com/economy/article/3367001/china-rejects-us-claims-industrial-scale-ai-model-distillation-warns-retaliation) |
+| 18 Sep 2026 | Cohere's CEO Aidan Gomez says some distillation happened but Chinese labs also built strong capability of their own: distillation can close a gap, but "you can't copy or distill to better". A former White House AI adviser, Sriram Krishnan, says it is unclear how much distillation adds | [CNBC](https://www.cnbc.com/2026/09/18/china-ai-progress-distillation-tech-download.html) |
+
+**How a provider tells distillation from normal use.** One prompt looks harmless; the pattern gives it away. From Anthropic's report and the advisory:
+- **Volume on a narrow target:** tens of thousands of requests on the same few capabilities, instead of the spread of topics real users have.
+- **Templates:** the same prompt structure with the slots changed, sent over and over.
+- **Training-data requests:** prompts that ask for step-by-step reasoning behind an answer, or ask the model to grade answers against a rubric.
+- **Coordination:** hundreds or thousands of accounts with shared payment methods, matching timing and request metadata, often through resellers that mix this traffic with legitimate customers' requests ("hydra clusters": when one account is banned, another takes its place).
+
+Responses: classifiers and behavioural fingerprints on API traffic, stricter verification for the account types most abused (education, research and startup programmes), sharing indicators with other labs and cloud providers, and changing outputs for suspected distillers so they are less useful for training. [9.10.7](#9107-flagging-accounts-that-look-like-a-distillation-campaign) builds a small detector, and Q26–Q27 cover the interview questions.
+
 ## 9.6 Preference tuning: RLHF, DPO and related methods
 
 **RLHF** ([InstructGPT](https://arxiv.org/abs/2203.02155)): SFT on demonstrations, then a reward model trained on human rankings of outputs, then reinforcement learning (PPO) to maximize that reward with a KL penalty that keeps the model close to the SFT model. Labelers preferred outputs of the 1.3B InstructGPT model to those of 175B GPT-3. RLHF needs four models in memory (policy, reference, reward, value) and careful tuning.
@@ -190,6 +212,7 @@ Related methods: [KTO](https://arxiv.org/abs/2402.01306) learns from unpaired go
 | [InstructGPT](https://arxiv.org/abs/2203.02155), [DPO](https://arxiv.org/abs/2305.18290), [KTO](https://arxiv.org/abs/2402.01306), [ORPO](https://arxiv.org/abs/2403.07691), [DeepSeekMath (GRPO)](https://arxiv.org/abs/2402.03300) | RLHF and its successors |
 | [LIMA](https://arxiv.org/abs/2305.11206), [Self-Instruct](https://arxiv.org/abs/2212.10560), [phi-1: Textbooks are all you need](https://arxiv.org/abs/2306.11644), [The curse of recursion](https://arxiv.org/abs/2305.17493) | Data quality, synthetic data, model collapse |
 | [Distilling the knowledge in a neural network](https://arxiv.org/abs/1503.02531) | The original distillation paper |
+| [Anthropic: Detecting and preventing distillation attacks](https://www.anthropic.com/news/detecting-and-preventing-distillation-attacks) and [CISA advisory AA26-251A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-251a) | How distillation campaigns against model APIs work and how providers detect them; the 2026 dispute in [9.5](#distillation-in-the-news-the-2026-dispute) |
 | [Hugging Face PEFT](https://huggingface.co/docs/peft/index), [TRL](https://huggingface.co/docs/trl/index) ([SFT](https://huggingface.co/docs/trl/sft_trainer), [DPO](https://huggingface.co/docs/trl/dpo_trainer)), [chat templates](https://huggingface.co/docs/transformers/main/en/chat_templating) | The libraries used in 9.10.6 |
 | [Unsloth](https://github.com/unslothai/unsloth), [Axolotl](https://github.com/axolotl-ai-cloud/axolotl) | Fine-tuning tools with memory and speed optimizations and config-driven training |
 | [vLLM multi-LoRA serving](https://github.com/vllm-project/vllm/blob/main/docs/features/lora.md) | Serving many adapters on one base model |
@@ -435,9 +458,25 @@ Re-run evals on the new base with prompting alone, since it may now meet the bar
 
 </details>
 
+### Distillation disputes
+
+<details>
+<summary><b>Q26. Where is the line between legitimate and illicit distillation?</b></summary>
+
+The technique is the same; what differs is whether you have the right to use the teacher's outputs. Legitimate: distilling your own models; distilling an open-weight model whose licence allows it; using API outputs where the provider's terms allow training on them. Illicit: training on a provider's outputs against its terms, especially through fake accounts or resellers set up to get around access restrictions. The 2026 dispute adds a policy argument. US labs say illicit distillation lets competitors catch up without the chips that export controls restrict, and strips out safety training. China and some industry voices answer that all models learn from other people's content, and that distillation can close a gap but can't produce a better model than the teacher. In an interview, give both sides, then say what you would do in practice: check the licence or terms before using any model's outputs as training data, and record where each training set came from ([9.5](#distillation-in-the-news-the-2026-dispute)).
+
+</details>
+
+<details>
+<summary><b>Q27. You run an LLM API. How would you detect accounts collecting outputs for distillation?</b></summary>
+
+Treat it as anomaly detection with few labels. Per account, compute behaviour features: requests per day; template repetition (normalize prompts to a skeleton or MinHash signature and measure how much the top few templates cover); the share of prompts asking for step-by-step reasoning or rubric grading; and topic entropy (a narrow focus is suspicious). Score each feature against the population with a robust z-score (median and MAD), because the outliers you are looking for would distort a mean and standard deviation. Volume and repetition alone flag legitimate automation such as a customer's CI pipeline, so require the most specific signal (training-data requests) plus others. Then use coordination: build a graph of accounts linked by shared payment methods, IP ranges, device fingerprints or matching timing, and expand from high-confidence accounts to their component. That finds accounts that stay quiet on every behaviour signal. Weight the edges, because one reseller's payment method can be shared by many legitimate customers. Send flags to human review before banning, track precision on reviewed cases, and expect the campaign to adapt (paraphrased prompts, spread-out load), so retrain the features on new confirmed cases. [9.10.7](#9107-flagging-accounts-that-look-like-a-distillation-campaign) shows the effect: volume alone caught 3 of 40 campaign accounts; requiring reasoning requests plus two other signals, then expanding through shared payment methods, caught all 40 with no false positives.
+
+</details>
+
 ## 9.10 Code
 
-All scripts are in [`code/09_finetuning/`](code/09_finetuning/) and were run on 13 Dec 2026 on an Apple M3 laptop (CPU) with 8 GB of memory; output is shown under each. 9.10.6 uses libraries that need a GPU for real models and was not run.
+All scripts are in [`code/09_finetuning/`](code/09_finetuning/) and were run on 13 Dec 2026 on an Apple M3 laptop (CPU) with 8 GB of memory; output is shown under each. 9.10.6 uses libraries that need a GPU for real models and was not run. 9.10.7 uses only the Python standard library and was run on 16 Dec 2026.
 
 ### 9.10.1 Synthetic data with quality checks
 
@@ -759,6 +798,84 @@ dpo = DPOTrainer(model="sft-out", train_dataset=pref_data, peft_config=lora,
                  args=DPOConfig(output_dir="dpo-out", beta=0.1, learning_rate=5e-6))
 dpo.train()
 ```
+
+### 9.10.7 Flagging accounts that look like a distillation campaign
+
+File: [`distillation_detect.py`](code/09_finetuning/distillation_detect.py). Tests: [`test_distillation_detect.py`](code/09_finetuning/test_distillation_detect.py).
+
+The script simulates a week of API logs: 300 ordinary accounts; 3 legitimate automation accounts (a customer's CI pipeline generating unit tests all day); and a campaign of 40 accounts sharing 5 payment methods. The campaign has 30 collectors (high volume, a few templates, 60% of prompts ask for step-by-step reasoning) and 10 graders (ordinary volume, one rubric-grading template, no reasoning requests). It then compares three detectors.
+
+```python
+def skeleton(prompt):
+    """The prompt with numbers removed, cut to its first 6 words: a template key."""
+    return " ".join(re.sub(r"\d+", "#", prompt).lower().split()[:6])
+
+def features(logs):
+    by_acct = defaultdict(list)
+    for acct, day, minute, prompt in logs:
+        by_acct[acct].append(prompt)
+    out = {}
+    for acct, prompts in by_acct.items():
+        skel = Counter(skeleton(p) for p in prompts)
+        top3 = sum(c for _, c in skel.most_common(3))
+        out[acct] = {
+            "per_day": len(prompts) / DAYS,
+            "template_share": top3 / len(prompts),          # how much the top 3 templates cover
+            "cot_share": sum(bool(COT_RE.search(p)) for p in prompts) / len(prompts),
+            "topic_entropy": entropy(Counter(topic_of(p) for p in prompts)),
+        }
+    return out
+
+def robust_z(values):
+    """(x - median) / (1.4826 * MAD): a z-score that a few outliers can't distort."""
+    med = median(values)
+    mad = median(abs(v - med) for v in values) or 1e-9
+    return [(v - med) / (1.4826 * mad) for v in values]
+
+def detect(feats, payment):
+    hits = outlier_signals(feats)        # per account: the signals with robust z > 3.5
+    any3 = {a for a, h in hits.items() if len(h) >= 3}
+    cot_plus2 = {a for a, h in hits.items() if "cot_share" in h and len(h) >= 3}
+    cards = defaultdict(set)
+    for a, card in payment.items():
+        cards[card].add(a)
+    expanded = set(cot_plus2)
+    for a in cot_plus2:
+        expanded |= cards[payment[a]]    # every account sharing a payment method
+    return any3, expanded
+```
+
+```text
+179,799 requests from 343 accounts; 40 belong to the campaign
+
+signal (median)     others  campaign
+per_day              21.00    396.00
+template_share        0.17      1.00
+cot_share             0.03      0.60
+topic_entropy         2.78      1.00
+
+detector                             caught  false +  precision  recall
+volume above 99th percentile              3        0       1.00    0.07
+any 3 of 4 signals                       30        3       0.91    0.75
+reasoning + 2 others, then payment       40        0       1.00    1.00
+
+false positives of 'any 3 of 4': ['ci-bot0', 'ci-bot1', 'ci-bot2']
+graders missed by 'any 3 of 4':   10
+```
+
+What the output shows:
+- **Volume alone fails:** the campaign spreads its load, and legitimate heavy users are as busy as most of its accounts, so a volume cut catches 3 of 40.
+- **Generic outlier rules flag automation:** the CI pipeline is high-volume, templated and narrow, so it scores on 3 of 4 signals, exactly like a collector. What it never does is ask for reasoning traces, which is why the third detector requires that signal.
+- **Coordination finds the quiet accounts:** the 10 graders are outliers on only template repetition and topic focus, so no behaviour rule should flag them on its own. They share payment methods with collectors, and the expansion step picks up all 10.
+
+The data is simulated and the campaign is easier to separate than a real one, so treat the numbers as an illustration of why each layer is needed, not as expected performance. In production a shared payment method can belong to a reseller with many legitimate customers, so weight the links and send flags to review ([Q27](#distillation-disputes)).
+
+```text
+$ pytest -q test_distillation_detect.py
+4 passed in 1.29s
+```
+
+The tests check that the robust z-score ignores a few outliers, that slot variants of a prompt map to one template, that the CI pipeline is never an outlier on reasoning requests, and that the payment expansion finds all 10 graders with no false positives.
 
 ## 9.11 Build project
 
