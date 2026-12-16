@@ -26,8 +26,8 @@ This file is the plan for working through the repository. It says what order to 
 | --- | --- | --- |
 | Topics | 11 | `01-llm-basics.md` to `11-frameworks.md` |
 | Key concepts | 271 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 270 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 64, with 97 tests | `code/`, explained in each topic's "Code" section |
+| Interview questions with model answers | 276 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 69, with 104 tests | `code/`, explained in each topic's "Code" section |
 | Videos | 96, about 72 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 11 | the last section of each topic |
@@ -306,7 +306,7 @@ Topic 11 pins framework versions in its own `code/11_frameworks/requirements.txt
 | --- | --- |
 | Nothing beyond `requirements.txt` | Most code samples in every topic. They use NumPy, small local models or scripted stand-ins for the LLM, so they run on a laptop without an API key. |
 | An API key | 1.6.5, 2.7.6, 5.10.5, 6.10.5, 6.10.6, 7.12.4, and the real-model options in topics 3 and 4. Each makes a few short calls. |
-| A Linux machine with a GPU | 8.12.8 (vLLM) and 9.10.6 (PEFT and TRL), and build projects 8 and 9. Renting one GPU for a few hours is enough. |
+| A Linux machine with a GPU | 8.12.8 (vLLM) and 9.11.6 (PEFT and TRL), and build projects 8 and 9. Renting one GPU for a few hours is enough. |
 | Postgres, Redis or Docker | 2.7.7 (pgvector), the Dockerfile in topic 10, and build projects 2, 6, 10 and 11 |
 
 Each topic's Code section states which samples were run and which need a key or a GPU. On 13 Dec 2026 all 85 tests passed (topics 4, 6, 7, 8, 9, 10 and 11).

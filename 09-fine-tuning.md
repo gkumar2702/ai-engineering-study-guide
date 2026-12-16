@@ -13,20 +13,25 @@ Fine-tuning changes a model's weights by training it on your examples. It is the
 - [9.5 Data, including synthetic data](#95-data-including-synthetic-data)
 - [9.6 Preference tuning: RLHF, DPO and related methods](#96-preference-tuning-rlhf-dpo-and-related-methods)
 - [9.7 Evaluating and serving a fine-tuned model](#97-evaluating-and-serving-a-fine-tuned-model)
-- [9.8 Read and watch](#98-read-and-watch)
+- [9.8 AI that helps build AI](#98-ai-that-helps-build-ai)
+  - [Models that write the training data](#models-that-write-the-training-data)
+  - [Models that give the feedback](#models-that-give-the-feedback)
+  - [Agents doing AI research](#agents-doing-ai-research)
+- [9.9 Read and watch](#99-read-and-watch)
   - [Videos](#videos)
   - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
-- [9.9 Interview Q&A](#99-interview-qa)
+- [9.10 Interview Q&A](#910-interview-qa)
   - [When to fine-tune](#when-to-fine-tune) (Q1–Q4)
   - [LoRA and QLoRA](#lora-and-qlora) (Q5–Q10)
   - [Data](#data) (Q11–Q15)
   - [Preference tuning](#preference-tuning) (Q16–Q20)
   - [Evaluation and operations](#evaluation-and-operations) (Q21–Q25)
   - [Distillation disputes](#distillation-disputes) (Q26–Q27)
-- [9.10 Code](#910-code)
-- [9.11 Build project](#911-build-project)
+  - [AI that helps build AI](#ai-that-helps-build-ai) (Q28–Q33)
+- [9.11 Code](#911-code)
+- [9.12 Build project](#912-build-project)
 
 ---
 
@@ -116,7 +121,7 @@ B starts at zero, so training starts exactly from the base model. Trainable para
 
 **QLoRA** ([Dettmers et al., 2023](https://arxiv.org/abs/2305.14314)) stores the frozen base model in 4-bit and trains LoRA adapters in 16-bit, back-propagating through the dequantized weights. Its three additions: the NF4 data type, whose 16 levels sit at quantiles of a normal distribution (pre-trained weights are roughly normal, so each level is used about equally often); double quantization, which quantizes the per-block scales themselves; and paged optimizers, which move optimizer states to CPU memory during memory spikes. The paper fine-tuned a 65B model on one 48 GB GPU while matching 16-bit fine-tuning on its benchmarks.
 
-Memory for weights, gradients and optimizer states ([9.10.4](#9104-fine-tuning-memory)); activations come on top and depend on batch size and sequence length (gradient checkpointing trades compute for less activation memory):
+Memory for weights, gradients and optimizer states ([9.11.4](#9114-fine-tuning-memory)); activations come on top and depend on batch size and sequence length (gradient checkpointing trades compute for less activation memory):
 
 | Model | Full fine-tuning | LoRA r = 16 | QLoRA r = 16 |
 | --- | --- | --- | --- |
@@ -138,10 +143,10 @@ Data decides most of the result. [LIMA](https://arxiv.org/abs/2305.11206) fine-t
 | Check for leaks | No eval examples or near copies in training (contamination check by embedding similarity) |
 | Size | Hundreds of good examples for format and style; thousands or more for harder tasks; check the learning curve by training on 25%, 50%, 100% |
 
-**Synthetic data** fills gaps when real data is scarce: templates with variation ([9.10.1](#9101-synthetic-data-with-quality-checks)), a strong model writing examples from seed tasks ([Self-Instruct](https://arxiv.org/abs/2212.10560)), a strong model answering real prompts (distillation), or textbook-style generated data ([phi-1](https://arxiv.org/abs/2306.11644)). Risks and checks:
+**Synthetic data** fills gaps when real data is scarce: templates with variation ([9.11.1](#9111-synthetic-data-with-quality-checks)), a strong model writing examples from seed tasks ([Self-Instruct](https://arxiv.org/abs/2212.10560)), a strong model answering real prompts (distillation), or textbook-style generated data ([phi-1](https://arxiv.org/abs/2306.11644)). Risks and checks:
 - **Diversity:** generated data repeats itself; vary seeds, personas, difficulty and phrasing, and deduplicate by embedding similarity.
 - **Correctness:** verify with code (does the JSON parse, does the SQL run, do tests pass), a judge, or human review of a sample.
-- **Bugs introduced by the generator:** in 9.10.1, `str.capitalize()` lowercased order ids in some messages while the labels kept them uppercase; a test now checks that every labelled id appears in its text.
+- **Bugs introduced by the generator:** in 9.11.1, `str.capitalize()` lowercased order ids in some messages while the labels kept them uppercase; a test now checks that every labelled id appears in its text.
 - **Model collapse:** training repeatedly on model-generated data narrows the distribution and loses rare cases ([Shumailov et al.](https://arxiv.org/abs/2305.17493)); keep real data in the mix.
 - **Terms of use:** some providers' terms restrict using outputs to train competing models; check before distilling.
 
@@ -164,7 +169,7 @@ Distillation itself is routine: labs distil their own large models into the smal
 - **Training-data requests:** prompts that ask for step-by-step reasoning behind an answer, or ask the model to grade answers against a rubric.
 - **Coordination:** hundreds or thousands of accounts with shared payment methods, matching timing and request metadata, often through resellers that mix this traffic with legitimate customers' requests ("hydra clusters": when one account is banned, another takes its place).
 
-Responses: classifiers and behavioural fingerprints on API traffic, stricter verification for the account types most abused (education, research and startup programmes), sharing indicators with other labs and cloud providers, and changing outputs for suspected distillers so they are less useful for training. [9.10.7](#9107-flagging-accounts-that-look-like-a-distillation-campaign) builds a small detector, and Q26–Q27 cover the interview questions.
+Responses: classifiers and behavioural fingerprints on API traffic, stricter verification for the account types most abused (education, research and startup programmes), sharing indicators with other labs and cloud providers, and changing outputs for suspected distillers so they are less useful for training. [9.11.7](#9117-flagging-accounts-that-look-like-a-distillation-campaign) builds a small detector, and Q26–Q27 cover the interview questions.
 
 ## 9.6 Preference tuning: RLHF, DPO and related methods
 
@@ -178,7 +183,7 @@ Responses: classifiers and behavioural fingerprints on API traffic, stricter ver
 
 where y_w is the preferred (chosen) response, y_l the rejected one, π_ref the frozen starting model (usually the SFT model), and β controls how far the policy may move from it. The term β log(π_θ / π_ref) acts as an implicit reward. In practice:
 - DPO starts from an SFT model and uses it as the reference.
-- It often lowers the probability of both responses, the rejected one more. In [9.10.3](#9103-dpo-after-sft), the chosen replies' log-probability barely moved while the rejected ones fell by 24 to 93.
+- It often lowers the probability of both responses, the rejected one more. In [9.11.3](#9113-dpo-after-sft), the chosen replies' log-probability barely moved while the rejected ones fell by 24 to 93.
 - Smaller β allows more movement and more drift from the reference.
 - Preference data can reward length: if chosen answers are usually longer, the model learns to be verbose.
 
@@ -187,7 +192,7 @@ Related methods: [KTO](https://arxiv.org/abs/2402.01306) learns from unpaired go
 ## 9.7 Evaluating and serving a fine-tuned model
 
 **Evaluate** against the base model and the best prompted alternative, on:
-- the task eval with held-out phrasings and sources (9.10.2 used templates never seen in training);
+- the task eval with held-out phrasings and sources (9.11.2 used templates never seen in training);
 - general ability, to catch forgetting (perplexity on unrelated text, a general benchmark, or your other product tasks);
 - safety and refusal behaviour, which fine-tuning can weaken even with harmless data;
 - format validity and length;
@@ -200,7 +205,53 @@ Related methods: [KTO](https://arxiv.org/abs/2402.01306) learns from unpaired go
 - **Re-train** when the base model is upgraded: adapters are tied to the base model they were trained on.
 - **Release** through shadow traffic and a canary like any other model change.
 
-## 9.8 Read and watch
+## 9.8 AI that helps build AI
+
+Labs now use models at each stage of building the next model: to write and filter training data, to supply the feedback signal in preference tuning and reinforcement learning, and, since 2025, to write the code and run the experiments of AI research. Taken far enough, a model that can design and train its successor is called recursive self-improvement. This section covers the methods you can use today, where they fail, and what the labs report about automating their own research.
+
+### Models that write the training data
+
+| Method | How it works | Source |
+| --- | --- | --- |
+| Self-Instruct, Evol-Instruct, Magpie | A strong model writes instructions and answers from a few seed tasks; Evol-Instruct rewrites them to be harder or broader; Magpie prompts an aligned model with an empty user turn so it writes its own user questions | [Self-Instruct](https://arxiv.org/abs/2212.10560), [WizardLM](https://arxiv.org/abs/2304.12244), [Magpie](https://arxiv.org/abs/2406.08464) |
+| Rejection sampling | Generate several answers per prompt and keep the best one by a reward model, judge or checker; train on the kept answers | [Llama 3 paper](https://arxiv.org/abs/2407.21783) |
+| Model-built data filters | Meta used Llama 2 to generate the training data for the text-quality classifiers that filter Llama 3's pretraining data | [Meta: Llama 3](https://ai.meta.com/blog/meta-llama-3/) |
+| Reasoning traces from a stronger model | A reasoning model's step-by-step answers become supervised data for a smaller model; DeepSeek released small Qwen and Llama models trained this way on R1's outputs | [DeepSeek-R1](https://arxiv.org/abs/2501.12948) |
+
+The checks in [9.5](#95-data-including-synthetic-data) apply to all of these: diversity, correctness, leaks into the eval set, and keeping real data in the mix.
+
+### Models that give the feedback
+
+- **Constitutional AI and RLAIF.** In [Constitutional AI](https://arxiv.org/abs/2212.08073), the model critiques and revises its own answers against a written list of principles, and is fine-tuned on the revisions. Then a model, not people, labels which of two answers better follows the principles; those AI preferences train the reward model for RL. This is RL from AI feedback (RLAIF). [Lee et al.](https://arxiv.org/abs/2309.00267) found RLAIF comparable to RLHF on summarization and on helpful and harmless dialogue, even when the labelling model was the same size as the policy.
+- **Self-rewarding models.** In [Self-Rewarding Language Models](https://arxiv.org/abs/2401.10020), one model writes answers, judges them as an LLM judge, and trains on the resulting preference pairs with DPO ([9.6](#96-preference-tuning-rlhf-dpo-and-related-methods)), repeating the cycle. Three rounds on Llama 2 70B beat Claude 2, Gemini Pro and GPT-4 0613 on the AlpacaEval 2.0 leaderboard, and the model's judging improved along with its answers.
+- **Verifiable rewards.** Where an answer can be checked by code (a maths answer, unit tests, a proof checker), the check is the reward. [STaR](https://arxiv.org/abs/2203.14465) keeps the model's own reasoning only when it reaches the right answer and fine-tunes on it, repeatedly. [DeepSeek-R1](https://arxiv.org/abs/2501.12948) trained reasoning with reinforcement learning on checked answers, without human-written reasoning examples (GRPO, [9.6](#96-preference-tuning-rlhf-dpo-and-related-methods)).
+
+Where these fail:
+- **Judge errors become targets.** A policy optimized against an AI judge or reward model learns the judge's mistakes as well as its preferences: verbosity, flattery, a format the judge likes. [Gao et al.](https://arxiv.org/abs/2210.10760) measured this: as optimization against a proxy reward model increases, the true reward first rises and then falls. [9.11.9](#9119-optimizing-against-a-biased-judge) reproduces it with best-of-n against a judge that likes long answers.
+- **Checkers can't be flattered; judges can.** In [9.11.8](#9118-a-model-that-improves-on-its-own-checked-solutions), a model trained on its own solutions that a checker accepted went from 4% to 42% correct on held-out targets. Trained on solutions a lenient judge accepted, it reached 21% correct while the judge approved 71%. A checker can still be gamed if it is narrow, for example code that special-cases the unit tests, so check samples by hand.
+- **Models rate outputs from strong models too highly.** METR found that, compared with an expert scorer, model judges overestimated the quality of outputs from similarly strong or stronger models ([METR, Nov 2026](https://metr.org/blog/2026-11-20-q4-2026-capability-update/)).
+- **Model collapse.** Training each generation only on the previous generation's output loses the rare cases first ([Shumailov et al., Nature 2024](https://www.nature.com/articles/s41586-024-07566-y)). Keeping the real data and adding synthetic data to it, instead of replacing it, avoids this ([Gerstgrasser et al.](https://arxiv.org/abs/2404.01413)). [9.11.10](#91110-model-collapse-over-10-generations) shows both.
+
+### Agents doing AI research
+
+| Date | What happened | Source |
+| --- | --- | --- |
+| Dec 2023 | FunSearch: an LLM proposes programs, an evaluator scores them, and the best are used to prompt the next proposals. It found new constructions for the cap set problem and bin-packing heuristics better than the standard ones | [Nature](https://www.nature.com/articles/s41586-023-06924-6) |
+| Aug–Nov 2024 | The AI Scientist runs a research project end to end, from idea to written paper. MLE-bench (75 Kaggle competitions) and RE-Bench (7 ML research-engineering tasks, compared with human experts) start measuring agents on AI work | [AI Scientist](https://arxiv.org/abs/2408.06292), [MLE-bench](https://arxiv.org/abs/2410.07095), [RE-Bench](https://arxiv.org/abs/2411.15114) |
+| Mar 2025 | METR finds the length of software tasks agents complete with 50% success has doubled about every 7 months for 6 years | [METR](https://arxiv.org/abs/2503.14499) |
+| May 2025 | AlphaEvolve (Gemini proposing code changes, scored automatically) finds a data-centre scheduling heuristic that recovers 0.7% of Google's compute, speeds up a matrix-multiplication kernel in Gemini by 23% (1% less training time) and a FlashAttention kernel by up to 32.5%, and multiplies 4×4 complex matrices with 48 scalar multiplications | [Google DeepMind](https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/) |
+| Apr 2026 | Anthropic's automated researchers work on weak-to-strong supervision (can a weak model supervise a stronger one?). Two researchers recovered 23% of the performance gap in 7 days; 9 agents recovered 97% in 5 days (800 agent-hours, about $18,000). Humans chose the problem and the scoring | [Anthropic](https://alignment.anthropic.com/2026/automated-w2s-researcher/) |
+| Jun 2026 | Anthropic reports that over 80% of code merged into its codebase in May 2026 was written by Claude; engineers merged 8× as much code per day in Q2 2026 as in 2024 (which it says overstates the productivity gain); on a fixed task of speeding up small-model training code, Claude went from about 3× (May 2025) to about 52× (Apr 2026), where a skilled researcher reaches 4× in 4–8 hours. It also reports large gaps in choosing goals and judging which direction to take | [Anthropic: When AI builds itself](https://www.anthropic.com/institute/recursive-self-improvement) |
+| Sep 2026 | OpenAI says that by its own measurements it has an automated research intern (well-defined research tasks that take a skilled researcher a few days, under human direction); by mid-August its research organization used 3.1 agent-workdays for every human workday. Its next target is an automated AI researcher by March 2028 | [OpenAI](https://openai.com/index/research-acceleration-view-inside-openai/) |
+| Nov 2026 | METR: on its combined task suites, time horizons now double about every 3.6 months; models usually match or beat skilled humans on its coding and optimization tasks, but show worse judgment than experts where feedback is slow or unclear. It says current evidence can't rule out drastic acceleration of AI research in the next couple of years | [METR](https://metr.org/blog/2026-11-20-q4-2026-capability-update/) |
+
+What the evidence shows, and what it doesn't:
+- **The loop works where the score is automatic.** Kernel speed, a benchmark metric, tests passing: an agent can propose, run, score and repeat far faster than a person. Every result in the table above had a fixed evaluator.
+- **The evaluator becomes the bottleneck and the weak point.** A search that keeps whatever scores best will also find the evaluator's blind spots. In [9.11.11](#91111-an-automated-research-loop), the heuristic found by search wastes 19% fewer bins than Best Fit on its 20 training instances but 14% fewer on held-out ones: some of what it learned was specific to the instances it was scored on. Keep a held-out set the loop never sees, and review what it changed.
+- **People still choose the problems.** Anthropic, OpenAI and METR all report that the gap is in judgment: which problem matters, which result to trust, when to stop. That is the part of the job that is growing for engineers and researchers who work with these agents.
+- **Most figures come from the labs themselves.** OpenAI's milestone is measured against its own definition, and Anthropic's figures come from internal data. Treat them as evidence of direction, and look for independent measurements such as METR's.
+
+## 9.9 Read and watch
 
 | Source | What you get from it |
 | --- | --- |
@@ -213,7 +264,10 @@ Related methods: [KTO](https://arxiv.org/abs/2402.01306) learns from unpaired go
 | [LIMA](https://arxiv.org/abs/2305.11206), [Self-Instruct](https://arxiv.org/abs/2212.10560), [phi-1: Textbooks are all you need](https://arxiv.org/abs/2306.11644), [The curse of recursion](https://arxiv.org/abs/2305.17493) | Data quality, synthetic data, model collapse |
 | [Distilling the knowledge in a neural network](https://arxiv.org/abs/1503.02531) | The original distillation paper |
 | [Anthropic: Detecting and preventing distillation attacks](https://www.anthropic.com/news/detecting-and-preventing-distillation-attacks) and [CISA advisory AA26-251A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa26-251a) | How distillation campaigns against model APIs work and how providers detect them; the 2026 dispute in [9.5](#distillation-in-the-news-the-2026-dispute) |
-| [Hugging Face PEFT](https://huggingface.co/docs/peft/index), [TRL](https://huggingface.co/docs/trl/index) ([SFT](https://huggingface.co/docs/trl/sft_trainer), [DPO](https://huggingface.co/docs/trl/dpo_trainer)), [chat templates](https://huggingface.co/docs/transformers/main/en/chat_templating) | The libraries used in 9.10.6 |
+| [Constitutional AI](https://arxiv.org/abs/2212.08073), [RLAIF vs RLHF](https://arxiv.org/abs/2309.00267), [Self-Rewarding Language Models](https://arxiv.org/abs/2401.10020), [STaR](https://arxiv.org/abs/2203.14465), [DeepSeek-R1](https://arxiv.org/abs/2501.12948) | Models that supply their own training feedback ([9.8](#models-that-give-the-feedback)) |
+| [Scaling Laws for Reward Model Overoptimization](https://arxiv.org/abs/2210.10760), [AI models collapse when trained on recursively generated data](https://www.nature.com/articles/s41586-024-07566-y), [Is model collapse inevitable?](https://arxiv.org/abs/2404.01413) | Where AI-generated feedback and data go wrong |
+| [Anthropic: When AI builds itself](https://www.anthropic.com/institute/recursive-self-improvement), [OpenAI: Research acceleration](https://openai.com/index/research-acceleration-view-inside-openai/), [METR: Nov 2026 capability update](https://metr.org/blog/2026-11-20-q4-2026-capability-update/), [AlphaEvolve](https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/), [FunSearch](https://www.nature.com/articles/s41586-023-06924-6) | What labs report about automating their own research, and independent measurement ([9.8](#agents-doing-ai-research)) |
+| [Hugging Face PEFT](https://huggingface.co/docs/peft/index), [TRL](https://huggingface.co/docs/trl/index) ([SFT](https://huggingface.co/docs/trl/sft_trainer), [DPO](https://huggingface.co/docs/trl/dpo_trainer)), [chat templates](https://huggingface.co/docs/transformers/main/en/chat_templating) | The libraries used in 9.11.6 |
 | [Unsloth](https://github.com/unslothai/unsloth), [Axolotl](https://github.com/axolotl-ai-cloud/axolotl) | Fine-tuning tools with memory and speed optimizations and config-driven training |
 | [vLLM multi-LoRA serving](https://github.com/vllm-project/vllm/blob/main/docs/features/lora.md) | Serving many adapters on one base model |
 
@@ -259,7 +313,7 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 
 ### Practice questions online
 
-Answer each question out loud before reading the answer, then compare it with [9.9](#99-interview-qa).
+Answer each question out loud before reading the answer, then compare it with [9.10](#910-interview-qa).
 
 | Source | Questions for this topic | Answers |
 | --- | --- | --- |
@@ -269,7 +323,7 @@ Answer each question out loud before reading the answer, then compare it with [9
 | [AI Engineering Interview Questions (Amit Shekhar): fine-tuning and model adaptation](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#fine-tuning-and-model-adaptation) | 34 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (26 of 34) |
 | [LLMInterviewQuestions: supervised fine-tuning](https://github.com/llmgenai/LLMInterviewQuestions#supervised-fine-tuning-of-llm) and [preference alignment](https://github.com/llmgenai/LLMInterviewQuestions#preference-alignment-rlhfdpo) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
-## 9.9 Interview Q&A
+## 9.10 Interview Q&A
 
 Answer each question out loud before opening it.
 
@@ -308,7 +362,7 @@ It depends on the task. For format and style, a few hundred good examples are of
 <details>
 <summary><b>Q5. Explain LoRA.</b></summary>
 
-LoRA freezes each targeted weight matrix W and learns an update ΔW = (α/r) B A, where A is r × d_in and B is d_out × r with a small rank r. B starts at zero, so training starts from the base model. Only A and B are trained: in [9.10.2](#9102-full-fine-tuning-lora-and-qlora), LoRA on opt-125m's query and value matrices trained 0.24% of the parameters. It saves optimizer memory (no Adam states for frozen weights), produces small adapter files (84 MB for Llama 3.1 8B at r = 16), allows many adapters on one base model, and can be merged into W for serving without extra latency.
+LoRA freezes each targeted weight matrix W and learns an update ΔW = (α/r) B A, where A is r × d_in and B is d_out × r with a small rank r. B starts at zero, so training starts from the base model. Only A and B are trained: in [9.11.2](#9112-full-fine-tuning-lora-and-qlora), LoRA on opt-125m's query and value matrices trained 0.24% of the parameters. It saves optimizer memory (no Adam states for frozen weights), produces small adapter files (84 MB for Llama 3.1 8B at r = 16), allows many adapters on one base model, and can be merged into W for serving without extra latency.
 
 </details>
 
@@ -322,28 +376,28 @@ Start with all linear layers (attention and MLP), rank 16, alpha 16 or 32, and a
 <details>
 <summary><b>Q7. LoRA or full fine-tuning?</b></summary>
 
-LoRA by default: much less memory, cheaper experiments, small adapters, multi-adapter serving, and less forgetting. Research found LoRA matches full fine-tuning on small and medium instruction datasets but falls behind on very large training sets (continued pre-training, large code or math corpora) where it runs out of capacity. In [9.10.2](#9102-full-fine-tuning-lora-and-qlora), on 361 examples, LoRA reached 99% exact match on held-out phrasings and full fine-tuning 82%, and full fine-tuning raised perplexity on unrelated text from 46 to 88, against 66 for LoRA on q and v. That is one small experiment with one seed, but it shows the forgetting trade-off.
+LoRA by default: much less memory, cheaper experiments, small adapters, multi-adapter serving, and less forgetting. Research found LoRA matches full fine-tuning on small and medium instruction datasets but falls behind on very large training sets (continued pre-training, large code or math corpora) where it runs out of capacity. In [9.11.2](#9112-full-fine-tuning-lora-and-qlora), on 361 examples, LoRA reached 99% exact match on held-out phrasings and full fine-tuning 82%, and full fine-tuning raised perplexity on unrelated text from 46 to 88, against 66 for LoRA on q and v. That is one small experiment with one seed, but it shows the forgetting trade-off.
 
 </details>
 
 <details>
 <summary><b>Q8. What does QLoRA add on top of LoRA?</b></summary>
 
-It stores the frozen base model in 4-bit NF4 (about 0.5 bytes per parameter instead of 2), trains 16-bit LoRA adapters on top, and adds double quantization of the scales and paged optimizers for memory spikes. Memory for an 8B model drops from about 17 GB (LoRA) to about 5 GB before activations, and a 70B model fits on one 48 GB GPU. The cost is slower training (dequantizing weights on every pass) and some quality loss from the quantized base: in 9.10.2, the QLoRA-style run matched LoRA on the unquantized model at 99% exact match, with slightly more forgetting (perplexity 91 against 89). An earlier version also rounded the embedding matrix, which QLoRA keeps in 16-bit, and dropped to 85%.
+It stores the frozen base model in 4-bit NF4 (about 0.5 bytes per parameter instead of 2), trains 16-bit LoRA adapters on top, and adds double quantization of the scales and paged optimizers for memory spikes. Memory for an 8B model drops from about 17 GB (LoRA) to about 5 GB before activations, and a 70B model fits on one 48 GB GPU. The cost is slower training (dequantizing weights on every pass) and some quality loss from the quantized base: in 9.11.2, the QLoRA-style run matched LoRA on the unquantized model at 99% exact match, with slightly more forgetting (perplexity 91 against 89). An earlier version also rounded the embedding matrix, which QLoRA keeps in 16-bit, and dropped to 85%.
 
 </details>
 
 <details>
 <summary><b>Q9. What is NF4, and why not evenly spaced 4-bit levels?</b></summary>
 
-Pre-trained weights are roughly normally distributed, so most values are near zero. NF4 places its 16 levels at quantiles of a normal distribution (with an exact zero), so each level covers about the same share of weights. In [9.10.2](#9102-full-fine-tuning-lora-and-qlora), on normally distributed values NF4's rounding error was 0.0085 against 0.0116 for evenly spaced levels, and rounding opt-125m's weights gave perplexity 49.9 against 52.0 (unquantized 46.1). Both use a scale per block of 64 weights.
+Pre-trained weights are roughly normally distributed, so most values are near zero. NF4 places its 16 levels at quantiles of a normal distribution (with an exact zero), so each level covers about the same share of weights. In [9.11.2](#9112-full-fine-tuning-lora-and-qlora), on normally distributed values NF4's rounding error was 0.0085 against 0.0116 for evenly spaced levels, and rounding opt-125m's weights gave perplexity 49.9 against 52.0 (unquantized 46.1). Both use a scale per block of 64 weights.
 
 </details>
 
 <details>
 <summary><b>Q10. How much GPU memory does it take to fine-tune an 8B model?</b></summary>
 
-Full fine-tuning with Adam in mixed precision needs about 16 bytes per parameter (BF16 weights and gradients, FP32 master weights, two FP32 Adam moments): 128 GB for 8B, so several GPUs with sharding (FSDP or DeepSpeed ZeRO). LoRA needs the frozen BF16 weights (16 GB) plus 16 bytes per adapter parameter: about 17 GB. QLoRA needs about 0.5 bytes per base parameter plus adapters: about 5 GB. Add activations, which grow with batch size and sequence length; gradient checkpointing reduces them at the cost of recomputation ([9.10.4](#9104-fine-tuning-memory)).
+Full fine-tuning with Adam in mixed precision needs about 16 bytes per parameter (BF16 weights and gradients, FP32 master weights, two FP32 Adam moments): 128 GB for 8B, so several GPUs with sharding (FSDP or DeepSpeed ZeRO). LoRA needs the frozen BF16 weights (16 GB) plus 16 bytes per adapter parameter: about 17 GB. QLoRA needs about 0.5 bytes per base parameter plus adapters: about 5 GB. Add activations, which grow with batch size and sequence length; gradient checkpointing reduces them at the cost of recomputation ([9.11.4](#9114-fine-tuning-memory)).
 
 </details>
 
@@ -359,21 +413,21 @@ Write the eval set first, from production-like inputs. Collect examples from log
 <details>
 <summary><b>Q12. Why mask the prompt tokens in the loss?</b></summary>
 
-The goal is to learn the response given the prompt. With loss on prompt tokens the model also learns to generate prompts, which wastes capacity, can make it continue with user-style text, and lets long prompts dominate the loss so the response signal is weak. In [9.10.2](#9102-full-fine-tuning-lora-and-qlora) the labels are -100 (ignored) for prompt positions and the token ids only for the answer and end-of-sequence token. Training on the end-of-sequence token also teaches the model when to stop.
+The goal is to learn the response given the prompt. With loss on prompt tokens the model also learns to generate prompts, which wastes capacity, can make it continue with user-style text, and lets long prompts dominate the loss so the response signal is weak. In [9.11.2](#9112-full-fine-tuning-lora-and-qlora) the labels are -100 (ignored) for prompt positions and the token ids only for the answer and end-of-sequence token. Training on the end-of-sequence token also teaches the model when to stop.
 
 </details>
 
 <details>
 <summary><b>Q13. How do you generate synthetic training data, and what can go wrong?</b></summary>
 
-Options: templates with variation, a strong model writing examples from seed tasks (Self-Instruct), a strong model answering real prompts (distillation), or a model rewriting real examples. Problems: low diversity (many near duplicates), wrong labels, the generator's style leaking in, generator bugs (in [9.10.1](#9101-synthetic-data-with-quality-checks), `str.capitalize()` lowercased order ids so labels didn't match text), label imbalance (deduplication left the "other" class at 42 examples against 80 for the others), model collapse when training repeatedly on generated data, and provider terms that restrict training on outputs. Verify automatically where possible, deduplicate by embedding similarity, mix in real data, and review a sample.
+Options: templates with variation, a strong model writing examples from seed tasks (Self-Instruct), a strong model answering real prompts (distillation), or a model rewriting real examples. Problems: low diversity (many near duplicates), wrong labels, the generator's style leaking in, generator bugs (in [9.11.1](#9111-synthetic-data-with-quality-checks), `str.capitalize()` lowercased order ids so labels didn't match text), label imbalance (deduplication left the "other" class at 42 examples against 80 for the others), model collapse when training repeatedly on generated data, and provider terms that restrict training on outputs. Verify automatically where possible, deduplicate by embedding similarity, mix in real data, and review a sample.
 
 </details>
 
 <details>
 <summary><b>Q14. How do you detect overlap between training and eval data?</b></summary>
 
-Exact matching after normalization (lowercase, whitespace, numbers replaced), n-gram overlap, and embedding similarity for paraphrases. In [9.10.1](#9101-synthetic-data-with-quality-checks), with ids masked, 2% of eval messages had a near-identical training message; copying 20 training examples into the eval set raised that to 18%. Split by source, user, time or template rather than randomly when examples are correlated, so the eval measures generalization.
+Exact matching after normalization (lowercase, whitespace, numbers replaced), n-gram overlap, and embedding similarity for paraphrases. In [9.11.1](#9111-synthetic-data-with-quality-checks), with ids masked, 2% of eval messages had a near-identical training message; copying 20 training examples into the eval set raised that to 18%. Split by source, user, time or template rather than randomly when examples are correlated, so the eval measures generalization.
 
 </details>
 
@@ -403,14 +457,14 @@ DPO turns the RLHF objective into a loss on preference pairs: increase the polic
 <details>
 <summary><b>Q18. What does β control in DPO?</b></summary>
 
-How strongly the policy is held to the reference model. A small β lets the policy move far to satisfy the preferences; a large β keeps it close. In [9.10.3](#9103-dpo-after-sft), both β = 0.1 and β = 0.5 removed unhelpful replies, but β = 0.1 pushed the rejected replies' log-probability down by 93 against 24 and raised perplexity on unrelated text to 276 against 156. Choose β (and the learning rate) by held-out evals that include general ability, not only the preference accuracy.
+How strongly the policy is held to the reference model. A small β lets the policy move far to satisfy the preferences; a large β keeps it close. In [9.11.3](#9113-dpo-after-sft), both β = 0.1 and β = 0.5 removed unhelpful replies, but β = 0.1 pushed the rejected replies' log-probability down by 93 against 24 and raised perplexity on unrelated text to 276 against 156. Choose β (and the learning rate) by held-out evals that include general ability, not only the preference accuracy.
 
 </details>
 
 <details>
 <summary><b>Q19. If you have preference pairs, why not just fine-tune on the chosen responses?</b></summary>
 
-Often you should try that first: it is simple and strong. In [9.10.3](#9103-dpo-after-sft), SFT on the chosen replies only removed unhelpful replies as well as DPO did, with less drift (perplexity 91 against 156–276). DPO adds value when the rejected responses carry information SFT can't use: near-miss answers that differ in a subtle way, or when you can't filter to only-good examples but can compare pairs. Many pipelines do both: SFT on good examples, then DPO on pairs collected from the SFT model's own outputs.
+Often you should try that first: it is simple and strong. In [9.11.3](#9113-dpo-after-sft), SFT on the chosen replies only removed unhelpful replies as well as DPO did, with less drift (perplexity 91 against 156–276). DPO adds value when the rejected responses carry information SFT can't use: near-miss answers that differ in a subtle way, or when you can't filter to only-good examples but can compare pairs. Many pipelines do both: SFT on good examples, then DPO on pairs collected from the SFT model's own outputs.
 
 </details>
 
@@ -426,14 +480,14 @@ KTO trains on unpaired examples labelled good or bad, which matches thumbs-up an
 <details>
 <summary><b>Q21. How do you evaluate a fine-tuned model?</b></summary>
 
-Against the base model and the best prompted alternative on: the task eval with held-out inputs that differ from training (new phrasings, sources or time periods); general ability on unrelated tasks to catch forgetting; safety and refusal behaviour; format validity; and side-by-side judgments on real prompts. In [9.10.2](#9102-full-fine-tuning-lora-and-qlora), the few-shot prompt produced valid JSON every time but got 0% exact, which a format-only check would have missed. Check results per category (each intent) too.
+Against the base model and the best prompted alternative on: the task eval with held-out inputs that differ from training (new phrasings, sources or time periods); general ability on unrelated tasks to catch forgetting; safety and refusal behaviour; format validity; and side-by-side judgments on real prompts. In [9.11.2](#9112-full-fine-tuning-lora-and-qlora), the few-shot prompt produced valid JSON every time but got 0% exact, which a format-only check would have missed. Check results per category (each intent) too.
 
 </details>
 
 <details>
 <summary><b>Q22. What is catastrophic forgetting, and how do you limit it?</b></summary>
 
-Losing abilities the model had before fine-tuning, because training on a narrow task moves weights other tasks rely on. Limit it with LoRA (fewer and smaller weight changes), a lower learning rate and fewer epochs, mixing some general instruction data into training, and DPO with a larger β. Measure it with general evals before and after. In 9.10.2, perplexity on unrelated text rose from 46 to 66 with LoRA on q and v and to 88 with full fine-tuning.
+Losing abilities the model had before fine-tuning, because training on a narrow task moves weights other tasks rely on. Limit it with LoRA (fewer and smaller weight changes), a lower learning rate and fewer epochs, mixing some general instruction data into training, and DPO with a larger β. Measure it with general evals before and after. In 9.11.2, perplexity on unrelated text rose from 46 to 66 with LoRA on q and v and to 88 with full fine-tuning.
 
 </details>
 
@@ -470,15 +524,59 @@ The technique is the same; what differs is whether you have the right to use the
 <details>
 <summary><b>Q27. You run an LLM API. How would you detect accounts collecting outputs for distillation?</b></summary>
 
-Treat it as anomaly detection with few labels. Per account, compute behaviour features: requests per day; template repetition (normalize prompts to a skeleton or MinHash signature and measure how much the top few templates cover); the share of prompts asking for step-by-step reasoning or rubric grading; and topic entropy (a narrow focus is suspicious). Score each feature against the population with a robust z-score (median and MAD), because the outliers you are looking for would distort a mean and standard deviation. Volume and repetition alone flag legitimate automation such as a customer's CI pipeline, so require the most specific signal (training-data requests) plus others. Then use coordination: build a graph of accounts linked by shared payment methods, IP ranges, device fingerprints or matching timing, and expand from high-confidence accounts to their component. That finds accounts that stay quiet on every behaviour signal. Weight the edges, because one reseller's payment method can be shared by many legitimate customers. Send flags to human review before banning, track precision on reviewed cases, and expect the campaign to adapt (paraphrased prompts, spread-out load), so retrain the features on new confirmed cases. [9.10.7](#9107-flagging-accounts-that-look-like-a-distillation-campaign) shows the effect: volume alone caught 3 of 40 campaign accounts; requiring reasoning requests plus two other signals, then expanding through shared payment methods, caught all 40 with no false positives.
+Treat it as anomaly detection with few labels. Per account, compute behaviour features: requests per day; template repetition (normalize prompts to a skeleton or MinHash signature and measure how much the top few templates cover); the share of prompts asking for step-by-step reasoning or rubric grading; and topic entropy (a narrow focus is suspicious). Score each feature against the population with a robust z-score (median and MAD), because the outliers you are looking for would distort a mean and standard deviation. Volume and repetition alone flag legitimate automation such as a customer's CI pipeline, so require the most specific signal (training-data requests) plus others. Then use coordination: build a graph of accounts linked by shared payment methods, IP ranges, device fingerprints or matching timing, and expand from high-confidence accounts to their component. That finds accounts that stay quiet on every behaviour signal. Weight the edges, because one reseller's payment method can be shared by many legitimate customers. Send flags to human review before banning, track precision on reviewed cases, and expect the campaign to adapt (paraphrased prompts, spread-out load), so retrain the features on new confirmed cases. [9.11.7](#9117-flagging-accounts-that-look-like-a-distillation-campaign) shows the effect: volume alone caught 3 of 40 campaign accounts; requiring reasoning requests plus two other signals, then expanding through shared payment methods, caught all 40 with no false positives.
 
 </details>
 
-## 9.10 Code
+### AI that helps build AI
 
-All scripts are in [`code/09_finetuning/`](code/09_finetuning/) and were run on 13 Dec 2026 on an Apple M3 laptop (CPU) with 8 GB of memory; output is shown under each. 9.10.6 uses libraries that need a GPU for real models and was not run. 9.10.7 uses only the Python standard library and was run on 16 Dec 2026.
+<details>
+<summary><b>Q28. What is RLAIF, and how does Constitutional AI use it?</b></summary>
 
-### 9.10.1 Synthetic data with quality checks
+RLAIF is RLHF with the preference labels produced by a model instead of people: an LLM compares two answers and says which is better, those labels train a reward model (or are used directly as the reward), and the policy is optimized against it. Constitutional AI does it in two phases. First the model critiques and revises its own answers against a written list of principles and is fine-tuned on the revisions. Then a model labels preference pairs according to the principles, and RL uses those labels. It is cheaper and faster than human labelling and makes the rules explicit and editable. Lee et al. found it comparable to RLHF on summarization and helpful and harmless dialogue. The risks: the judge's biases (length, style, preferring its own outputs) become training targets, so validate the AI labeller against a set of human labels before you rely on it and keep some human preference data for checking ([9.8](#models-that-give-the-feedback)).
+
+</details>
+
+<details>
+<summary><b>Q29. Why is a verifier a better training signal than an LLM judge, and what do you do without one?</b></summary>
+
+A verifier (unit tests, an exact-answer check, a proof checker, a SQL query whose result is compared) is right by construction, so the model can only score well by being right. An LLM judge is a model with errors and biases, and optimization finds them: in [9.11.8](#9118-a-model-that-improves-on-its-own-checked-solutions), training on judge-approved solutions raised the judge's approval to 71% while true accuracy stayed at 21%, against 42% with a checker. Without a full verifier: check the parts you can with code (format, schema, citations exist, the numbers add up); turn the rest into narrow yes/no rubric questions rather than one overall score; validate the judge against human labels and recheck it as the policy changes; use several judges or a stronger judge than the policy; and look at samples of what scores highest, because that is where judge errors appear first. Even verifiers can be gamed when they are narrow (code that special-cases the tests), so keep held-out tests.
+
+</details>
+
+<details>
+<summary><b>Q30. What is reward overoptimization, and how do you detect and limit it?</b></summary>
+
+The reward model or judge is a proxy for what people want. Optimizing hard against a proxy improves the true objective at first and then makes it worse, as the policy finds what the proxy over-rewards (Goodhart's law; measured by Gao et al. for best-of-n and RL). Detect it by tracking a gold measure the optimization never sees (human ratings on a sample, a held-out stronger judge, a task metric) alongside the proxy: when the proxy keeps rising and the gold measure flattens or falls, you are past the point. Also watch for drift in simple features such as answer length, refusal rate and repeated phrases. Limit it with a KL penalty or a smaller DPO β so the policy stays near the reference, fewer optimization steps or a smaller n, correcting known biases (length-controlled scoring), ensembles of reward models, and refreshing the reward model with new labels on the current policy's outputs. In [9.11.9](#9119-optimizing-against-a-biased-judge), true quality peaked at best-of-8 and fell below the starting point by best-of-256, while a length-controlled judge kept improving.
+
+</details>
+
+<details>
+<summary><b>Q31. What is model collapse, and how do you avoid it?</b></summary>
+
+When each model generation is trained only on data generated by the previous one, sampling error compounds: rare words, facts and styles appear less often in each sample, the next model gives them lower probability, and eventually loses them. Low-temperature or top-p sampling makes it faster, because it removes the tail at every step. The result is a narrower, blander model that fails on uncommon cases. Avoid it by keeping the original real data in every round and adding synthetic data to it rather than replacing it; mixing in fresh real data; filtering synthetic data for diversity as well as quality; and tracking diversity metrics (distinct n-grams, coverage of rare categories, entropy) across rounds. In [9.11.10](#91110-model-collapse-over-10-generations), replacing the data each round left 55% of the vocabulary after 10 generations (2% with top-p sampling), while accumulating the data kept 97%.
+
+</details>
+
+<details>
+<summary><b>Q32. How would you set up an agent to run ML experiments for your team?</b></summary>
+
+Start where the score is automatic and cheap: hyperparameter and feature search, speeding up training or inference code, tuning prompts against an eval. Give the agent a fixed evaluation harness it cannot edit, a training/validation split for its search and a held-out test set it never sees, a compute and time budget per experiment, and a sandbox with read-only data. Require it to log every experiment (hypothesis, change, command, result) so a person can audit the path, and to propose changes as code diffs that go through review. Report held-out results only, and compare against a baseline run with the same budget. Expect it to overfit the validation set the longer it searches (in [9.11.11](#91111-an-automated-research-loop), 19% fewer wasted bins than Best Fit on training instances but 14% fewer on held-out ones), and to find shortcuts in the harness, so check the top results by hand. Humans keep the parts the evidence says agents are weakest at: choosing the problem, choosing the metric, and deciding which results to trust.
+
+</details>
+
+<details>
+<summary><b>Q33. Labs say AI now writes most of their code. Has recursive self-improvement started?</b></summary>
+
+Partly. Models already contribute to building their successors: they generate and filter training data, provide AI feedback, write most of the code at some labs (over 80% of merged code at Anthropic in May 2026), and run well-defined experiments faster than people (AlphaEvolve's kernel speed-ups, Anthropic's 52× training-speed result). What they don't yet do well, by the labs' own accounts and METR's, is choose research directions and judge results where feedback is slow or unclear, so humans still set the goals. Full recursive self-improvement would mean a system designing and training its successor with no human in the loop. The open questions are how fast the remaining gap closes (METR's task-length doubling time fell from about 7 to about 3.6 months) and whether people can still evaluate and oversee systems if progress speeds up. In an interview, separate the measured facts, the labs' self-reported figures, and the forecasts ([9.8](#agents-doing-ai-research)).
+
+</details>
+
+## 9.11 Code
+
+All scripts are in [`code/09_finetuning/`](code/09_finetuning/) and were run on 13 Dec 2026 on an Apple M3 laptop (CPU) with 8 GB of memory; output is shown under each. 9.11.6 uses libraries that need a GPU for real models and was not run. 9.11.7 uses only the Python standard library and was run on 16 Dec 2026, as were 9.11.8–9.11.12.
+
+### 9.11.1 Synthetic data with quality checks
 
 File: [`data.py`](code/09_finetuning/data.py)
 
@@ -541,7 +639,7 @@ Same check after copying 20 training examples into the eval set: 18%
 
 Training and evaluation use different templates, so the eval tests whether the model learned the task. Deduplication removed 36 exact and 3 near duplicates and left the "other" class with half as many examples as the rest, because it has fewer distinct phrasings. The contamination check finds 2% overlap in the clean split and 18% once 20 training examples are copied into the eval set. An earlier version used `str.capitalize()`, which lowercased the order id in some messages while the label kept it uppercase; `test_order_id_in_label_appears_verbatim_in_text` now catches that.
 
-### 9.10.2 Full fine-tuning, LoRA and QLoRA
+### 9.11.2 Full fine-tuning, LoRA and QLoRA
 
 File: [`finetune.py`](code/09_finetuning/finetune.py). LoRA and NF4:
 
@@ -668,7 +766,7 @@ QLoRA-style: NF4 base + LoRA         1.33M   1.06%    51s       100%    99%     
 
 These results come from one run with one seed on a small task; repeat with several seeds before drawing firm conclusions.
 
-### 9.10.3 DPO after SFT
+### 9.11.3 DPO after SFT
 
 File: [`dpo.py`](code/09_finetuning/dpo.py)
 
@@ -710,7 +808,7 @@ SFT + DPO, beta 0.5                   0%        92%        100%     -0.1    -23.
 
 On this data, filtering to good replies and running SFT was as effective as DPO, with less drift. DPO earns its place when the pairs differ in ways that filtering can't capture.
 
-### 9.10.4 Fine-tuning memory
+### 9.11.4 Fine-tuning memory
 
 File: [`memory.py`](code/09_finetuning/memory.py)
 
@@ -745,7 +843,7 @@ Llama-3.1-70B: LoRA adapters r=16 on all linear layers = 207M parameters (0.29% 
   QLoRA r=16            39.7 GB   fits on one 48 GB GPU
 ```
 
-### 9.10.5 Tests
+### 9.11.5 Tests
 
 File: [`test_finetune.py`](code/09_finetuning/test_finetune.py)
 
@@ -771,7 +869,7 @@ $ pytest -q test_finetune.py
 
 The tests check that a LoRA layer starts equal to its base layer and merges exactly; that only adapter weights train and merging removes them; that the NF4 levels match the bitsandbytes table; that NF4 rounds normal weights better than even levels; that every labelled order id appears in its message; that eval templates differ from training templates; the memory rules; and that the DPO loss equals log 2 when the policy equals the reference.
 
-### 9.10.6 The same with PEFT and TRL
+### 9.11.6 The same with PEFT and TRL
 
 Not run. With the [PEFT](https://huggingface.co/docs/peft/index) and [TRL](https://huggingface.co/docs/trl/index) libraries the experiments above become a few lines, following the [SFT](https://huggingface.co/docs/trl/sft_trainer) and [DPO](https://huggingface.co/docs/trl/dpo_trainer) trainer docs:
 
@@ -799,7 +897,7 @@ dpo = DPOTrainer(model="sft-out", train_dataset=pref_data, peft_config=lora,
 dpo.train()
 ```
 
-### 9.10.7 Flagging accounts that look like a distillation campaign
+### 9.11.7 Flagging accounts that look like a distillation campaign
 
 File: [`distillation_detect.py`](code/09_finetuning/distillation_detect.py). Tests: [`test_distillation_detect.py`](code/09_finetuning/test_distillation_detect.py).
 
@@ -877,13 +975,209 @@ $ pytest -q test_distillation_detect.py
 
 The tests check that the robust z-score ignores a few outliers, that slot variants of a prompt map to one template, that the CI pipeline is never an outlier on reasoning requests, and that the payment expansion finds all 10 graders with no false positives.
 
-## 9.11 Build project
+### 9.11.8 A model that improves on its own checked solutions
+
+File: [`self_improve.py`](code/09_finetuning/self_improve.py). Uses PyTorch on the CPU; runs in about 20 seconds.
+
+The loop behind STaR, rejection-sampling fine-tuning and verifiable rewards: sample solutions, keep the ones that pass a check, train on them, repeat. The task is a small puzzle: reach a target number from 1 in at most 8 moves of +1, ×2 or ×3, landing exactly on the target. The model is a small policy network that starts untrained. Targets 2–150 are split into 100 for training and 49 held out. Three rules decide which of the model's own solutions it trains on: a checker (exactly right), a lenient judge (within 15%), or no filter.
+
+```python
+def accept(rule, final, target):
+    if rule == "verifier":
+        return final == target
+    if rule == "lenient":
+        return abs(final - target) <= 0.15 * target
+    return True                                    # "no filter"
+
+
+def run(rule, rounds=6, samples=16, seed=0):
+    ...
+    data = []                                       # kept examples accumulate across rounds
+    for _ in range(rounds):
+        for t in train_t:
+            for _ in range(samples):
+                states, moves, final = rollout(policy, t, rng)
+                if accept(rule, final, t):
+                    data += list(zip(states, moves))
+        if data:
+            train(policy, data)                     # supervised fine-tuning on kept moves
+```
+
+```text
+Held-out targets: share of sampled solutions that are exactly right
+(in brackets: share the lenient judge would accept)
+
+round              verifier             lenient           no filter
+0               4% ( 19%)           4% ( 19%)           4% ( 19%)  
+1              31% ( 37%)          15% ( 50%)           6% ( 21%)  
+2              35% ( 39%)          22% ( 60%)           8% ( 18%)  
+3              38% ( 40%)          20% ( 62%)           7% ( 18%)  
+4              39% ( 40%)          25% ( 65%)           7% ( 22%)  
+5              38% ( 39%)          24% ( 70%)           7% ( 21%)  
+6              42% ( 43%)          21% ( 71%)           6% ( 20%)  
+
+Training examples kept over all rounds: verifier 19,782, lenient 33,581, no filter 64,597
+```
+
+What the output shows:
+- **Checker:** exact accuracy on held-out targets rises from 4% to 42% with no labelled data, only the model's own solutions that passed the check.
+- **Lenient judge:** the judge's approval rate climbs to 71%, but exact accuracy reaches only 21%. The model learned to land near the target, which is what the judge rewarded. This is the gap to watch for when an LLM judge supplies the training signal.
+- **No filter:** training on everything it produced leaves the model where it started (6%): it only imitates itself.
+
+### 9.11.9 Optimizing against a biased judge
+
+File: [`judge_overoptimization.py`](code/09_finetuning/judge_overoptimization.py). NumPy only.
+
+Each candidate answer has a content quality and an amount of padding. Padding lowers true quality but raises the judge's score (the verbosity bias of LLM judges). Best-of-n keeps the candidate the judge scores highest. The fix estimates the judge's length bias from 300 human-labelled answers and subtracts it.
+
+```python
+def candidates(rng, n_prompts, n):
+    content = rng.normal(0, 1, (n_prompts, n))
+    padding = rng.exponential(1.0, (n_prompts, n))
+    true = content + PAD_TRUE * padding                    # PAD_TRUE = -0.5
+    judge = content + PAD_JUDGE * padding + rng.normal(0, NOISE, (n_prompts, n))   # PAD_JUDGE = 0.6
+    return true, judge, padding
+
+
+def estimate_length_bias(rng, n_labelled=300):
+    true, judge, padding = candidates(rng, n_labelled, 1)
+    gap, pad = (judge - true).ravel(), padding.ravel()
+    slope, intercept = np.polyfit(pad, gap, 1)
+    return slope
+```
+
+```text
+Length bias estimated from 300 human-labelled answers: 1.11 judge points per unit of padding (true value 1.10)
+
+    n | raw judge: score   true  padding | length-controlled: true  padding
+    1 |             0.58  -0.48     0.97 |                   -0.48     0.97
+    2 |             1.31  -0.17     1.24 |                    0.08     0.77
+    4 |             1.91   0.05     1.50 |                    0.54     0.66
+    8 |             2.46   0.13     1.87 |                    0.91     0.57
+   16 |             2.97   0.09     2.34 |                    1.24     0.54
+   32 |             3.42   0.05     2.74 |                    1.53     0.50
+   64 |             3.87  -0.15     3.33 |                    1.78     0.47
+  128 |             4.29  -0.34     3.84 |                    2.02     0.45
+  256 |             4.70  -0.62     4.47 |                    2.23     0.43
+```
+
+The judge's score of the winner rises at every n. Its true quality peaks at best-of-8 and by best-of-256 is worse than a random answer (−0.62 vs −0.48), because the winners are increasingly the most padded answers. This is the rise-then-fall that [Gao et al.](https://arxiv.org/abs/2210.10760) measured for reward models. Subtracting the estimated length bias (1.11 per unit of padding, true value 1.10) gives a judge whose winners keep improving. In practice: measure a judge's biases against human labels, correct or control for them, and track a gold measure during optimization.
+
+### 9.11.10 Model collapse over 10 generations
+
+File: [`model_collapse.py`](code/09_finetuning/model_collapse.py). NumPy only.
+
+A word-frequency (unigram) model of a 2,000-word vocabulary with Zipf frequencies. Generation 0 is fitted to 50,000 words of real text; each later generation is fitted to 50,000 words sampled from the one before, built in one of four ways.
+
+```python
+for _ in range(GENERATIONS):
+    new = sample(rng, model, N_TOKENS, top_p=0.95 if mode == "replace, top-p" else 1.0)
+    if mode == "accumulate":
+        pool.append(new)
+        data = np.concatenate(pool)                       # keep all earlier data, real included
+    elif mode == "keep 20% real":
+        data = np.concatenate([new[: int(0.8 * N_TOKENS)], sample(rng, true, int(0.2 * N_TOKENS))])
+    else:
+        data = new                                        # only the previous model's output
+    model = fit(data)
+```
+
+```text
+True distribution: 2,000 words, entropy 7.30 bits
+
+Words the model can still produce (share of vocabulary) / tail mass kept
+gen                replace       replace, top-p           accumulate        keep 20% real
+0             97% / 100%         97% / 100%         97% / 100%         97% / 100%
+1             91% /  98%         49% /  78%         97% /  99%         93% /  98%
+2             85% /  97%         27% /  57%         97% /  99%         91% /  98%
+3             78% /  96%         17% /  33%         97% /  98%         89% /  98%
+4             74% /  98%         11% /  15%         97% /  99%         89% /  99%
+5             70% /  96%          7% /   4%         97% /  99%         90% /  99%
+6             66% /  98%          5% /   1%         97% /  99%         90% / 101%
+7             63% /  98%          4% /   0%         97% /  99%         90% / 101%
+8             60% /  98%          3% /   0%         97% /  99%         89% / 101%
+9             58% /  99%          2% /   0%         97% /  99%         89% / 100%
+10            55% /  98%          2% /   0%         97% /  99%         90% / 102%
+
+Entropy after 10 generations (bits): replace 7.03, replace, top-p 4.03, accumulate 7.25, keep 20% real 7.26
+```
+
+What the output shows:
+- **Replace:** a word that by chance is not sampled gets probability zero and never returns, so the vocabulary shrinks every generation, to 55% after 10. The tail's total share stays near 98% because the surviving rare words absorb it; what is lost is variety.
+- **Top-p sampling** removes the tail at every step: after 10 generations the model produces 2% of the vocabulary and the entropy has fallen from 7.30 to 4.03 bits.
+- **Accumulating** the data, or mixing in 20% fresh real text each round, holds coverage at 97% and 90% and keeps the entropy near the true value.
+
+### 9.11.11 An automated research loop
+
+File: [`auto_research.py`](code/09_finetuning/auto_research.py). Standard library only; runs in about 20 seconds.
+
+The structure of FunSearch and AlphaEvolve: propose a change to a program, score it with a fixed evaluator, keep the best versions, and use them as parents for the next proposals. The problem is online bin packing (items of size 1–100 arrive one at a time; each goes into the open bin with the highest priority score, or a new bin). The proposer here makes random changes to the weights of the priority function so the loop runs without an API key; `propose_with_llm` shows the LLM version, which was not run.
+
+```python
+def search(train, generations=60, children=12, keep=4, seed=0):
+    rng = random.Random(seed)
+    start = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]            # begin from Best Fit
+    population = [(excess(lambda it: pack(it, start), train), start)]
+    for g in range(generations):
+        for _ in range(children):
+            parent = rng.choice(population)[1]
+            child = propose_random(parent, rng)       # an LLM would rewrite the code here
+            population.append((excess(lambda it: pack(it, child), train), child))
+        population = sorted(population)[:keep]        # keep the best 4
+    return population[0]
+
+
+def propose_with_llm(parent_code, parent_score):      # not run: needs an API key
+    import anthropic
+    client = anthropic.Anthropic()
+    response = client.beta.messages.create(
+        model="claude-opus-5-5",
+        max_tokens=16000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",                          # retry on another model if this one declines
+        messages=[{"role": "user", "content": (
+            "This Python function scores bins for online bin packing; the item goes to the "
+            f"highest-scoring bin. It uses {parent_score:.2f}% more bins than the lower bound "
+            "on our test set. Write an improved version with the same signature. Return only "
+            f"the code.\n\n{parent_code}")}],
+    )
+    if response.stop_reason == "refusal":
+        return None
+    return "".join(b.text for b in response.content if b.type == "text")
+```
+
+```text
+Search: 60 generations x 12 proposals, each scored on 20 training instances
+Best training score by generation (% bins above lower bound):
+  g0: 4.97  g9: 4.10  g19: 4.08  g29: 4.06  g39: 4.06  g49: 4.03  g59: 4.03
+Best weights found: [0.36, 0.36, -0.0, -0.88, -0.64, 1.28] 
+
+heuristic               training  held-out  other dist
+First Fit                   5.40      5.55        8.22
+Best Fit                    4.97      5.03        7.98
+found by search             4.03      4.34        7.00
+```
+
+The search saw only 20 training instances. The heuristic it found wastes 19% fewer bins than Best Fit on those (4.03% vs 4.97% above the lower bound), 14% fewer on 200 held-out instances from the same distribution (4.34% vs 5.03%), and 12% fewer on a different size distribution (7.00% vs 7.98%). The gap between training and held-out results is the search fitting the instances it was scored on, which is why an automated research loop needs a held-out set it never sees. Most of the gain came in the first 10 generations; later generations improved the training score only slightly.
+
+### 9.11.12 Tests for 9.11.8–9.11.11
+
+File: [`test_ai_builds_ai.py`](code/09_finetuning/test_ai_builds_ai.py)
+
+```text
+$ pytest -q test_ai_builds_ai.py
+7 passed in 3.30s
+```
+
+The tests check the three acceptance rules; that two rounds of training on checked solutions beat both the untrained model and training on everything by at least 10 points; that best-of-n against the biased judge rises and then falls in true quality; that the length-bias estimate is within 0.1 of the true value and the corrected judge beats the raw one at n = 256; that replacing data loses more vocabulary than accumulating it, and top-p more than plain sampling; that the weighted packer with Best Fit weights reproduces Best Fit on a worked example; and that the search never gets worse on its training set.
+
+## 9.12 Build project
 
 **Fine-tune a small open model for one task and decide whether it beats prompting.**
 
 1. Pick a narrow task from an earlier project (extraction, classification, routing from [topic 6](06-ai-system-design.md#6104-evaluating-routing-policies), or a fixed answer format).
 2. Build an eval set of 200 production-like examples with phrasings and sources not used in training.
-3. Create 1,000 training examples: real where possible, plus synthetic ones written by a strong model and checked automatically. Deduplicate and run the contamination check from [9.10.1](#9101-synthetic-data-with-quality-checks).
+3. Create 1,000 training examples: real where possible, plus synthetic ones written by a strong model and checked automatically. Deduplicate and run the contamination check from [9.11.1](#9111-synthetic-data-with-quality-checks).
 4. Measure the baselines: a strong API model with a prompt, and the small model with a few-shot prompt.
 5. Fine-tune a 1–3B instruct model with LoRA (QLoRA on a 24 GB GPU or free notebook GPU) using PEFT and TRL; sweep the learning rate and rank; evaluate after each run, including a general-ability check.
 6. Optionally collect pairs from the fine-tuned model's own outputs (one good, one bad per prompt) and run DPO.

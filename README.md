@@ -4,7 +4,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 12-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, and how to revise and run mock interviews.
 
-In total: 11 topics, 271 key concepts, 270 interview questions with answers, 64 code samples with 97 tests, 96 free videos (about 72 hours), 46 MOOC entries and 11 build projects.
+In total: 11 topics, 271 key concepts, 276 interview questions with answers, 69 code samples with 104 tests, 96 free videos (about 72 hours), 46 MOOC entries and 11 build projects.
 
 The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
@@ -20,7 +20,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 25 Q&A, 6 code samples | 10 (6.3 h) |
 | 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 25 concepts, 25 Q&A, 4 code samples | 7 (3.9 h) |
 | 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | 26 concepts, 28 Q&A, 9 code samples | 6 (1.8 h) |
-| 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO | 25 concepts, 27 Q&A, 7 code samples | 10 (5.4 h) |
+| 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback | 25 concepts, 33 Q&A, 12 code samples | 10 (5.4 h) |
 | 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 25 Q&A, 6 code samples | 12 (4.3 h) |
 | 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 25 Q&A, 6 code samples | 8 (11.4 h) |
 
@@ -49,7 +49,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 [8.1 API or self-hosting](08-deployment.md#81-api-or-self-hosting) · [8.2 Serving stack](08-deployment.md#82-serving-stack) · [8.3 Key concepts](08-deployment.md#83-key-concepts) · [8.4 GPU memory](08-deployment.md#84-gpu-memory-and-the-formulas-behind-it) · [8.5 Inference optimizations](08-deployment.md#85-inference-optimizations) · [8.6 Engines and platforms](08-deployment.md#86-serving-engines-and-platforms) · [8.7 Scaling](08-deployment.md#87-scaling-autoscaling-cold-starts-regions) · [8.8 Releases](08-deployment.md#88-releasing-models-safely) · [8.9 Monitoring](08-deployment.md#89-monitoring) · [8.10 Read and watch](08-deployment.md#810-read-and-watch) · [8.11 Interview Q&A](08-deployment.md#811-interview-qa) · [8.12 Code](08-deployment.md#812-code) · [8.13 Build project](08-deployment.md#813-build-project)
 
 ### Topic 9: Fine-tuning
-[9.1 Prompting, RAG or fine-tuning](09-fine-tuning.md#91-prompting-rag-or-fine-tuning) · [9.2 Methods](09-fine-tuning.md#92-the-fine-tuning-methods) · [9.3 Key concepts](09-fine-tuning.md#93-key-concepts) · [9.4 LoRA and QLoRA](09-fine-tuning.md#94-lora-and-qlora) · [9.5 Data](09-fine-tuning.md#95-data-including-synthetic-data) · [9.6 Preference tuning](09-fine-tuning.md#96-preference-tuning-rlhf-dpo-and-related-methods) · [9.7 Evaluating and serving](09-fine-tuning.md#97-evaluating-and-serving-a-fine-tuned-model) · [9.8 Read and watch](09-fine-tuning.md#98-read-and-watch) · [9.9 Interview Q&A](09-fine-tuning.md#99-interview-qa) · [9.10 Code](09-fine-tuning.md#910-code) · [9.11 Build project](09-fine-tuning.md#911-build-project)
+[9.1 Prompting, RAG or fine-tuning](09-fine-tuning.md#91-prompting-rag-or-fine-tuning) · [9.2 Methods](09-fine-tuning.md#92-the-fine-tuning-methods) · [9.3 Key concepts](09-fine-tuning.md#93-key-concepts) · [9.4 LoRA and QLoRA](09-fine-tuning.md#94-lora-and-qlora) · [9.5 Data](09-fine-tuning.md#95-data-including-synthetic-data) · [9.6 Preference tuning](09-fine-tuning.md#96-preference-tuning-rlhf-dpo-and-related-methods) · [9.7 Evaluating and serving](09-fine-tuning.md#97-evaluating-and-serving-a-fine-tuned-model) · [9.8 AI that helps build AI](09-fine-tuning.md#98-ai-that-helps-build-ai) · [9.9 Read and watch](09-fine-tuning.md#99-read-and-watch) · [9.10 Interview Q&A](09-fine-tuning.md#910-interview-qa) · [9.11 Code](09-fine-tuning.md#911-code) · [9.12 Build project](09-fine-tuning.md#912-build-project)
 
 ### Topic 10: Backend
 [10.1 Request path](10-backend.md#101-the-request-path-of-an-ai-service) · [10.2 Key concepts](10-backend.md#102-key-concepts) · [10.3 API design](10-backend.md#103-api-design) · [10.4 Auth](10-backend.md#104-authentication-and-authorization) · [10.5 Postgres and indexes](10-backend.md#105-postgres-sql-and-indexes) · [10.6 Redis](10-backend.md#106-caching-with-redis) · [10.7 Queues and webhooks](10-backend.md#107-queues-background-jobs-and-webhooks) · [10.8 Rate limits and retries](10-backend.md#108-rate-limits-timeouts-retries-and-load-balancing) · [10.9 SSE and WebSockets](10-backend.md#109-streaming-sse-and-websockets) · [10.10 Docker and CI/CD](10-backend.md#1010-docker-cicd-logs-and-metrics) · [10.11 Read and watch](10-backend.md#1011-read-and-watch) · [10.12 Interview Q&A](10-backend.md#1012-interview-qa) · [10.13 Code](10-backend.md#1013-code) · [10.14 Build project](10-backend.md#1014-build-project)
@@ -80,13 +80,13 @@ cd ../04_evals && pytest -q          # regression gate on the topic 2 retriever
 cd ../06_system_design && pytest -q # gateway tests
 cd ../07_security && pytest -q      # security regression tests
 cd ../08_deployment && pytest -q    # deployment calculators, simulations and energy
-cd ../09_finetuning && pytest -q    # LoRA, NF4, data, DPO and distillation-detection checks
+cd ../09_finetuning && pytest -q    # LoRA, NF4, data, DPO, distillation detection, self-improvement loops
 cd ../10_backend && pytest -q       # notes API, queue, webhooks, load balancing
 pip install -r ../11_frameworks/requirements.txt   # pinned framework versions (use a separate venv)
 cd ../11_frameworks && pytest -q   # LangGraph crash/resume, Agents SDK, chunking vs embedder, DSPy
 ```
 
-Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests then in the repository passed; the 4 chunking tests added on 15 Dec the 4 distillation-detection tests and the 4 energy-calculator tests added on 16 Dec also pass. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
+Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests then in the repository passed; the 4 chunking tests added on 15 Dec the 4 distillation-detection tests, the 4 energy-calculator tests and the 7 tests for the AI-builds-AI samples added on 16 Dec also pass. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
 
 ## Repository layout
 
@@ -114,7 +114,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 │   ├── 06_system_design/              capacity and cost calculator, LLM gateway + tests, router evaluation
 │   ├── 07_security/                   prompt-injection lab, RAG access control, security tests
 │   ├── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary, energy
-│   ├── 09_finetuning/                 synthetic data, LoRA and QLoRA from scratch, DPO, memory, distillation detection, tests
+│   ├── 09_finetuning/                 synthetic data, LoRA and QLoRA from scratch, DPO, memory, distillation detection, AI-builds-AI loops, tests
 │   ├── 10_backend/                    notes API (JWT, cache, idempotency, SSE), SQL demo, job queue, webhooks, load balancing, Dockerfile, CI
 │   └── 11_frameworks/                 RAG in 3 frameworks, LangGraph crash/resume, Agents SDK, DSPy, overhead
 └── requirements.txt
