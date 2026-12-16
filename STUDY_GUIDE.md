@@ -8,7 +8,7 @@ This file is the plan for working through the repository. It says what order to 
 - [Choose a plan](#choose-a-plan)
 - [Topic order](#topic-order)
 - [How to study one topic](#how-to-study-one-topic)
-- [12-week plan](#12-week-plan)
+- [13-week plan](#13-week-plan)
 - [6-week plan](#6-week-plan)
 - [2-week revision plan](#2-week-revision-plan)
 - [Videos: core and optional](#videos-core-and-optional)
@@ -24,20 +24,20 @@ This file is the plan for working through the repository. It says what order to 
 
 | | Total | Where |
 | --- | --- | --- |
-| Topics | 11 | `01-llm-basics.md` to `11-frameworks.md` |
-| Key concepts | 271 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 281 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 73, with 112 tests | `code/`, explained in each topic's "Code" section |
-| Videos | 96, about 72 hours | "Read and watch" → "Videos" in each topic |
+| Topics | 12 | `01-llm-basics.md` to `12-interpretability.md` |
+| Key concepts | 298 | the "Key concepts" table in each topic |
+| Interview questions with model answers | 309 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 82, with 119 tests | `code/`, explained in each topic's "Code" section |
+| Videos | 107, about 80 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
-| Build projects | 11 | the last section of each topic |
+| Build projects | 12 | the last section of each topic |
 | Online practice sets | 3–6 per topic | "Read and watch" → "Practice questions online" |
 
 Each topic file has the same structure:
 
 1. An overview (a request flow, pipeline, threat model or decision guide), a **Key concepts** table, and in topics 1, 2, 4, 6 and 8 the **formulas** you should be able to derive.
 2. **Read and watch**: papers and docs, then free videos, MOOCs, courses, repositories and online practice questions.
-3. **Interview Q&A**: 21–25 questions with model answers.
+3. **Interview Q&A**: 21–33 questions with model answers.
 4. **Code**: runnable samples with their real output, and tests.
 5. **Build project**: a larger project to do on your own.
 
@@ -45,11 +45,11 @@ Each topic file has the same structure:
 
 | Plan | Time | For | What you skip |
 | --- | --- | --- | --- |
-| [12 weeks](#12-week-plan) | 12–14 hours a week, including about 2 hours for the week's MOOC part | Learning the material properly, with a portfolio of projects at the end | Nothing; optional videos and full MOOCs are marked |
+| [13 weeks](#13-week-plan) | 12–14 hours a week, including about 2 hours for the week's MOOC part | Learning the material properly, with a portfolio of projects at the end | Nothing; optional videos and full MOOCs are marked |
 | [6 weeks](#6-week-plan) | 15–18 hours a week | You know some of the topics already | Most build projects, long videos and MOOC parts for topics you know |
 | [2 weeks](#2-week-revision-plan) | 3–4 hours a day | An interview is close and you have studied before | Build projects, MOOCs, most videos, most code |
 
-If you are not sure, take the 12-week plan and move faster through the topics you already know. To check whether you know a topic, answer its first five interview questions out loud without opening them. If you can answer four, use the faster loop for that topic.
+If you are not sure, take the 13-week plan and move faster through the topics you already know. To check whether you know a topic, answer its first five interview questions out loud without opening them. If you can answer four, use the faster loop for that topic.
 
 ## Topic order
 
@@ -73,12 +73,15 @@ flowchart LR
     T2 --> T11[11 Frameworks]
     T3 --> T11
     T10 --> T11
+    T1 --> T12[12 Interpretability]
+    T9 --> T12
 ```
 
 Two changes to the order are reasonable:
 
 - If you have not built web services before, do **topic 10 (backend) after topic 2**. Topics 6, 8 and 11 assume you know APIs, queues, caching and rate limits.
 - If your target role is about training models rather than building applications, do **topic 9 (fine-tuning) after topic 4** and topic 8 after it.
+- **Topic 12 (interpretability)** comes last because it uses ideas from topics 1 and 9. Data science roles that explain tabular models can read its section 12.3 at any point; research, applied scientist and AI safety roles should take all of it.
 
 ## How to study one topic
 
@@ -100,7 +103,9 @@ Rules that apply to every session:
 - Keep a list of questions you marked "partly" or "not at all". That list is what you revise from (see [revision](#revision-and-mock-interviews)).
 - Read at least the first two papers or docs in each topic's "Read and watch" list. The videos explain; the papers and docs are what interviewers expect you to have read.
 
-## 12-week plan
+<a id="12-week-plan"></a>
+
+## 13-week plan
 
 One topic a week, then a week of revision and mock interviews. The checkpoint questions come from each topic's Q&A section: by the end of the week you should be able to answer them without notes.
 
@@ -117,7 +122,8 @@ One topic a week, then a week of revision and mock interviews. The checkpoint qu
 | 9 | [9. Fine-tuning](09-fine-tuning.md) | [Edward Hu: What is LoRA](https://www.youtube.com/watch?v=DhRoTONcyZE) (7 min) | Generative AI with LLMs (fine-tuning and RLHF), or HF Deep RL unit 8 part 1 | Fine-tune a small model for one task and compare with prompting | Q1 (when to fine-tune), Q5 (LoRA), Q10 (memory for 8B), Q17 (DPO) |
 | 10 | [10. Backend](10-backend.md) | [Hussein Nasser: The journey of an HTTP request](https://www.youtube.com/watch?v=K2qV6VpfR7I) (37 min) | CS50 SQL lecture 5, Optimizing | Notes and Q&A API with login, cache, job queue and streaming | Q3 (safe retries for payments), Q12 (isolation and lost updates), Q16 (500 PDF uploads), Q20 (rate limiter) |
 | 11 | [11. Frameworks](11-frameworks.md) | [OpenAI: Build Hour, Agents SDK](https://www.youtube.com/watch?v=tK32trvj_b4) (48 min) or the [Claude Agent SDK workshop](https://www.youtube.com/watch?v=TqC1qOfiVcQ), whichever SDK you will use | Berkeley LLM Agents, Fall 2024: the framework lecture you need | The same document Q&A agent, with and without a framework | Q1 (framework or plain code), Q7 (checkpointing and crashes), Q16 (agent SDKs compared), Q25 (stack design) |
-| 12 | Revision | | Plan one [full course](#after-the-12-weeks-one-full-course) to take next | Finish one unfinished project | [Mock interviews](#revision-and-mock-interviews) on three days; revise every question marked "partly" or "not at all" |
+| 12 | [12. Interpretability](12-interpretability.md) | [Anthropic: What is interpretability?](https://www.youtube.com/watch?v=TxhhMTOTMDg) (4 min) | Kaggle Learn: Machine Learning Explainability, then the first ARENA chapter 1 notebook (TransformerLens and induction heads) | Find and test a mechanism in an open model, then use it | Q3 (what a probe shows), Q7 (SHAP vs permutation importance), Q17 (activation patching), Q21 (sparse autoencoders), Q24 (CoT faithfulness) |
+| 13 | Revision | | Plan one [full course](#after-the-13-weeks-one-full-course) to take next | Finish one unfinished project | [Mock interviews](#revision-and-mock-interviews) on three days; revise every question marked "partly" or "not at all" |
 
 If you start on Monday 14 December 2026, week 7 is 25–31 January 2027, the week Kaggle and Google run the free [5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) live (25–29 January). Join it as revision of topic 4 and take the time from the week 7 build project. If you start on another date, check whether the intensive's material is still online as a self-paced Kaggle guide, as earlier intensives were.
 
@@ -133,6 +139,8 @@ Two topics a week. Do the sessions from [How to study one topic](#how-to-study-o
 | 4 | 7 Security, 8 Deployment | Read the two build projects and write down how you would do them |
 | 5 | 9 Fine-tuning, 10 Backend | Read the two build projects and write down how you would do them |
 | 6 | 11 Frameworks, revision | Two [mock interviews](#revision-and-mock-interviews) |
+
+Topic 12 (interpretability) is not in the 6-week plan. If your target role asks about explaining models, read its sections 12.3–12.5 and answer Q1–Q16 during week 6.
 
 ## 2-week revision plan
 
@@ -161,6 +169,8 @@ For when an interview is close. About 3–4 hours a day. Skip the MOOCs. Each to
 | 13 | System design practice: two design questions from the list in [revision](#revision-and-mock-interviews), 45 minutes each, out loud, with a diagram |
 | 14 | Mock interview 2; the [numeric questions](#revision-and-mock-interviews) once more |
 
+Topic 12 (interpretability) is left out. If the role involves explaining models (credit, healthcare, research), replace day 13 with topic 12's sections 12.3–12.5 and questions Q1–Q16.
+
 ## Videos: core and optional
 
 Each topic lists 6–12 videos. Watch the core ones during the topic week; save the optional ones for when you want more depth. Lengths are rounded.
@@ -178,10 +188,11 @@ Each topic lists 6–12 videos. Watch the core ones during the topic week; save 
 | 9 | Edward Hu, LoRA (7 min); LoRA and QLoRA explained (15 min); StatQuest, RLHF (18 min); Luis Serrano, DPO (21 min) | Umar Jamil on LoRA and DPO (1.3 h together); Stanford CS234 DPO lecture (1.3 h) |
 | 10 | Hussein Nasser, HTTP request (37 min); ByteByteGo, rate limiter (8 min); SSE vs WebSockets (6 min); Arpit Bhayani, idempotency keys (17 min) | Docker crash course (1.1 h); Redis deep dive (31 min); message queues (27 min) |
 | 11 | The SDK video for the framework you will use (48 min–1.9 h); Connor Shorten, DSPy (54 min) | freeCodeCamp LangGraph course (3.2 h); LangChain v1 crash course (2.5 h) |
+| 12 | Anthropic, What is interpretability (4 min); 3Blue1Brown, How might LLMs store facts (23 min); Welch Labs, The Dark Matter of AI (24 min); A Data Odyssey, SHAP values (7 min); Anthropic, Tracing the thoughts of an LLM (3 min) | Josh Batson at Stanford CS25 (1.2 h); Anthropic's interpretability discussion (1 h); Neel Nanda on 80,000 Hours (3 h) |
 
 ## MOOCs: weekly parts and full courses
 
-Every topic has a "MOOCs (full online courses)" table in its "Read and watch" section. A full course runs from about 10 hours (Agentic AI) to a semester of two-hour lectures, too much for a topic week, so each week has one part of about 2 hours (session 3). The full courses are for after the 12 weeks, or for a topic you want to go deeper in. Where a course is on Coursera or needs a paid certificate, the topic's table says so.
+Every topic has a "MOOCs (full online courses)" table in its "Read and watch" section. A full course runs from about 10 hours (Agentic AI) to a semester of two-hour lectures, too much for a topic week, so each week has one part of about 2 hours (session 3). The full courses are for after the 13 weeks, or for a topic you want to go deeper in. Where a course is on Coursera or needs a paid certificate, the topic's table says so.
 
 | Topic | Weekly part (about 2 h) | Full courses for later |
 | --- | --- | --- |
@@ -196,8 +207,11 @@ Every topic has a "MOOCs (full online courses)" table in its "Read and watch" se
 | 9 | If you have Coursera access: the fine-tuning and RLHF material in [Generative AI with LLMs](https://www.coursera.org/learn/generative-ai-with-llms). Otherwise: [Hugging Face Deep RL Course](https://huggingface.co/learn/deep-rl-course), unit 8 part 1 (PPO) | The [MLHP book](https://mlhp.stanford.edu/) from Stanford CS329H (RLHF and DPO); the CS224N post-training lecture; the full Deep RL course |
 | 10 | [CS50 SQL](https://cs50.harvard.edu/sql/) lecture 5, "Optimizing": indexes, their time and space trade-offs, concurrency and transactions | [CMU 15-445](https://www.youtube.com/playlist?list=PLSE8ODhjZXjYMAgsGH-GtY5rJYZ6zjsd5) (the index and transaction lectures first); CS50 Web (testing, CI/CD, scalability and security); MIT Missing Semester |
 | 11 | [Berkeley LLM Agents, Fall 2024](https://llmagents-learning.org/f24): the 23 Sep lecture (Chi Wang on AutoGen, Jerry Liu on LlamaIndex) or the 7 Oct lecture (Omar Khattab on DSPy), whichever matches the framework you will use | Kaggle 5-Day AI Agents (codelabs in Google ADK); the full Agentic AI course, which builds everything without a framework |
+| 12 | [Kaggle Learn: Machine Learning Explainability](https://www.kaggle.com/learn/machine-learning-explainability) (permutation importance, partial dependence, SHAP), then the first notebook of [ARENA](https://learn.arena.education/) chapter 1 (TransformerLens and induction heads) | ARENA chapter 1 in full (circuits, superposition and SAEs, probing and steering); [BlueDot Impact's alignment course](https://bluedot.org/courses/alignment) |
 
-### After the 12 weeks: one full course
+<a id="after-the-12-weeks-one-full-course"></a>
+
+### After the 13 weeks: one full course
 
 Pick one full course by the kind of role you are aiming for, and take it at 4–6 hours a week alongside job applications and mock interviews:
 
@@ -206,6 +220,7 @@ Pick one full course by the kind of role you are aiming for, and take it at 4–
 | AI engineer building applications | [Berkeley Agentic AI, Fall 2025](https://agenticai-learning.org/f25), then [LLM Zoomcamp](https://github.com/DataTalksClub/llm-zoomcamp) with its project | Current agent research and production practice, then a complete RAG and agent project for your portfolio |
 | Applied scientist | [Stanford CS224N](https://web.stanford.edu/class/cs224n/), then [Stanford CS336](https://cs336.stanford.edu/) | How models are trained and post-trained, at the depth research-leaning interviews expect |
 | ML platform or infrastructure | [MIT 6.5940](https://hanlab.mit.edu/courses/2024-fall-65940), then [CMU 11-868](https://llmsystem.github.io/llmsystem2026spring/) | Quantization, efficient inference and the internals of serving systems |
+| Interpretability or AI safety research | [ARENA](https://learn.arena.education/) chapter 1 in full, then the Anthropic, OpenAI and Google DeepMind papers in [topic 12's reading list](12-interpretability.md#129-read-and-watch) | Hands-on circuits, SAEs and steering on open models, then the current research |
 
 ## Build projects
 
@@ -224,6 +239,7 @@ Five build projects extend an earlier one: the evals, patterns, security, fine-t
 | 9 | Fine-tune a small model for one task and compare with prompting | A task from an earlier project, such as routing from 6 | A GPU (rented or free Colab) |
 | 10 | Notes and Q&A API: Postgres, refresh tokens, OAuth, job queue, pgvector, SSE | `code/10_backend/app.py` | Docker |
 | 11 | The same document Q&A agent with and without a framework | 2, 10 | API key; Postgres |
+| 12 | Find and test a mechanism in an open model, then use it | `code/12_interpretability/gpt2_patching.py` | A laptop; a GPU helps for models above 1B |
 
 If you only have time for three, build **2, 4 and 6**. They cover retrieval, evaluation and system design, which appear in most AI engineering interviews, and you can describe the numbers you measured.
 
@@ -254,6 +270,7 @@ For SQL, do [PostgreSQL Exercises](https://pgexercises.com/) during week 10.
 | Evals | Error analysis, judges, statistics, CI | 4 | Topic 4 practice sets |
 | Coding | Implement a component, or build a small service | Code in every topic | [Coding practice](#coding-practice) |
 | Backend and general system design | APIs, databases, caching, queues, rate limits | 10 | Hello Interview, System design in a hurry |
+| Model explanations and interpretability | SHAP and permutation importance, probes, steering, circuits, CoT faithfulness | 12, 9 | Topic 12 practice sets and ARENA exercises |
 | Behavioural | Past projects, decisions, conflicts | Not covered | Use your build projects as examples: what you measured, what you changed, what you would do differently |
 
 ## Revision and mock interviews
@@ -280,6 +297,7 @@ For SQL, do [PostgreSQL Exercises](https://pgexercises.com/) during week 10.
 - Topic 7, Q4: defending an email assistant against prompt injection
 - Topic 10, Q16: a backend that indexes 500 uploaded PDFs
 - Topic 11, Q25: the stack for a document Q&A agent with approval for actions
+- Topic 12, Q28: investigating whether a fine-tuned open model learned a shortcut
 
 **Mock interview (90 minutes).** Do it with a friend, or record yourself and listen back.
 
@@ -308,6 +326,7 @@ Topic 11 pins framework versions in its own `code/11_frameworks/requirements.txt
 | An API key | 1.6.5, 2.7.6, 5.10.5, 6.10.5, 6.10.6, 7.12.4, and the real-model options in topics 3 and 4. Each makes a few short calls. |
 | A Linux machine with a GPU | 8.12.8 (vLLM) and 9.11.6 (PEFT and TRL), and build projects 8 and 9. Renting one GPU for a few hours is enough. |
 | Postgres, Redis or Docker | 2.7.7 (pgvector), the Dockerfile in topic 10, and build projects 2, 6, 10 and 11 |
+| A 500 MB model download | 12.11.4–12.11.7, which use GPT-2 small; `transformers` downloads it on first run |
 
 Each topic's Code section states which samples were run and which need a key or a GPU. On 13 Dec 2026 all 85 tests passed (topics 4, 6, 7, 8, 9, 10 and 11).
 
@@ -319,12 +338,13 @@ Copy this list into your notes and tick items as you finish them.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1. LLM basics | ☐ | ☐ | ☐ | ☐ 21 | ☐ | ☐ |
 | 2. RAG | ☐ | ☐ | ☐ | ☐ 22 | ☐ | ☐ |
-| 3. Agents and MCP | ☐ | ☐ | ☐ | ☐ 23 | ☐ | ☐ |
+| 3. Agents and MCP | ☐ | ☐ | ☐ | ☐ 28 | ☐ | ☐ |
 | 4. Evals | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
 | 5. Design patterns | ☐ | ☐ | ☐ | ☐ 24 | ☐ | ☐ |
 | 6. System design | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
 | 7. Security | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 8. Deployment | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
+| 8. Deployment | ☐ | ☐ | ☐ | ☐ 28 | ☐ | ☐ |
+| 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 33 | ☐ | ☐ |
 | 10. Backend | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
 | 11. Frameworks | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
+| 12. Interpretability | ☐ | ☐ | ☐ | ☐ 28 | ☐ | ☐ |

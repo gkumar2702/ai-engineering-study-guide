@@ -2,7 +2,7 @@
 
 Frameworks package the patterns from earlier topics: retrieval pipelines, agent loops, state and checkpoints, tool calling, handoffs, guardrails, tracing. Interviewers ask which ones you have used, why you chose them, what they cost, and whether you could build the same thing without them. This topic maps the main frameworks by what they do, goes deeper on LangGraph, LlamaIndex, the agent SDKs and DSPy, and measures two things that come up in practice: what framework defaults do to retrieval quality, and what durable execution looks like when a process actually crashes.
 
-[← Back to contents](README.md) · Previous: [← 10. Backend](10-backend.md) · Last topic
+[← Back to contents](README.md) · Previous: [← 10. Backend](10-backend.md) · Next: [12. Interpretability →](12-interpretability.md)
 
 ## Contents
 
@@ -731,4 +731,4 @@ Done when: a table compares the two versions on evaluation scores, p50/p95 laten
 
 ---
 
-[← Back to contents](README.md) · Previous: [← 10. Backend](10-backend.md) · Last topic
+[← Back to contents](README.md) · Previous: [← 10. Backend](10-backend.md) · Next: [12. Interpretability →](12-interpretability.md)

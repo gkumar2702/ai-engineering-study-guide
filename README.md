@@ -2,9 +2,9 @@
 
 Study notes for AI engineer, applied scientist and senior data scientist interviews. Each topic has the key concepts, primary sources to read, free videos, MOOCs (full online courses), courses and repositories, online practice questions, interview questions with model answers (click a question to show its answer), runnable Python code with its output, and a build project.
 
-**Start with the [study guide](STUDY_GUIDE.md).** It has 12-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, and how to revise and run mock interviews.
+**Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, and how to revise and run mock interviews.
 
-In total: 11 topics, 271 key concepts, 281 interview questions with answers, 73 code samples with 112 tests, 96 free videos (about 72 hours), 46 MOOC entries and 11 build projects.
+In total: 12 topics, 298 key concepts, 309 interview questions with answers, 82 code samples with 119 tests, 107 free videos (about 80 hours), 50 MOOC entries and 12 build projects.
 
 The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
@@ -23,6 +23,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback | 25 concepts, 33 Q&A, 12 code samples | 10 (5.4 h) |
 | 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 25 Q&A, 6 code samples | 12 (4.3 h) |
 | 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 25 Q&A, 6 code samples | 8 (11.4 h) |
+| 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 28 Q&A, 9 code samples | 11 (8.2 h) |
 
 ### Topic 1: LLM basics
 [1.1 Request flow](01-llm-basics.md#11-how-one-request-flows-through-the-model) · [1.2 Key concepts](01-llm-basics.md#12-key-concepts) · [1.3 Formulas](01-llm-basics.md#13-core-formulas) · [1.4 Read and watch](01-llm-basics.md#14-read-and-watch) · [1.5 Interview Q&A](01-llm-basics.md#15-interview-qa) · [1.6 Code](01-llm-basics.md#16-code) · [1.7 Build project](01-llm-basics.md#17-build-project)
@@ -57,6 +58,9 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 ### Topic 11: Frameworks
 [11.1 Do you need one?](11-frameworks.md#111-do-you-need-a-framework) · [11.2 Landscape](11-frameworks.md#112-the-landscape-by-layer) · [11.3 Key concepts](11-frameworks.md#113-key-concepts) · [11.4 LangChain and LangGraph](11-frameworks.md#114-langchain-and-langgraph) · [11.5 LlamaIndex and Haystack](11-frameworks.md#115-llamaindex-and-haystack) · [11.6 Agent SDKs](11-frameworks.md#116-agent-sdks-and-multi-agent-frameworks) · [11.7 DSPy](11-frameworks.md#117-dspy-and-prompt-optimization) · [11.8 Models and vector stores](11-frameworks.md#118-models-serving-and-vector-stores) · [11.9 Observability and protocols](11-frameworks.md#119-observability-and-protocols) · [11.10 Choosing](11-frameworks.md#1110-choosing-a-framework) · [11.11 Read and watch](11-frameworks.md#1111-read-and-watch) · [11.12 Interview Q&A](11-frameworks.md#1112-interview-qa) · [11.13 Code](11-frameworks.md#1113-code) · [11.14 Build project](11-frameworks.md#1114-build-project)
 
+### Topic 12: Interpretability
+[12.1 What it is for](12-interpretability.md#121-what-interpretability-is-for) · [12.2 Key concepts](12-interpretability.md#122-key-concepts) · [12.3 Tabular models](12-interpretability.md#123-explaining-tabular-models) · [12.4 Attribution and attention](12-interpretability.md#124-attribution-and-attention-in-neural-networks) · [12.5 Probes and steering](12-interpretability.md#125-probes-and-steering-vectors) · [12.6 Mechanistic interpretability](12-interpretability.md#126-mechanistic-interpretability) · [12.7 Chain of thought](12-interpretability.md#127-chain-of-thought-and-self-reports) · [12.8 In practice, 2023–2026](12-interpretability.md#128-interpretability-in-practice-20232026) · [12.9 Read and watch](12-interpretability.md#129-read-and-watch) · [12.10 Interview Q&A](12-interpretability.md#1210-interview-qa) · [12.11 Code](12-interpretability.md#1211-code) · [12.12 Build project](12-interpretability.md#1212-build-project)
+
 ## How to use this guide
 
 The [study guide](STUDY_GUIDE.md) has the full plan. The short version, for each topic:
@@ -85,9 +89,10 @@ cd ../09_finetuning && pytest -q    # LoRA, NF4, data, DPO, distillation detecti
 cd ../10_backend && pytest -q       # notes API, queue, webhooks, load balancing
 pip install -r ../11_frameworks/requirements.txt   # pinned framework versions (use a separate venv)
 cd ../11_frameworks && pytest -q   # LangGraph crash/resume, Agents SDK, chunking vs embedder, DSPy
+cd ../12_interpretability && pytest -q   # Shapley, superposition, SAEs, GPT-2 lens, patching, induction heads
 ```
 
-Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests then in the repository passed; the 4 chunking tests added on 15 Dec the 4 distillation-detection tests, the 4 energy-calculator tests the 7 tests for the AI-builds-AI samples and the 8 web-bot tests added on 16 Dec also pass. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
+Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests then in the repository passed; the 4 chunking tests added on 15 Dec the 4 distillation-detection tests, the 4 energy-calculator tests the 7 tests for the AI-builds-AI samples, the 8 web-bot tests and the 7 interpretability tests added on 16 Dec also pass. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
 
 ## Repository layout
 
@@ -106,6 +111,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 09-fine-tuning.md
 ├── 10-backend.md
 ├── 11-frameworks.md
+├── 12-interpretability.md
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
 │   ├── 02_rag/                        chunking (incl. heading-aware), BM25, HNSW, hybrid + rerank eval, citations, pgvector
@@ -117,6 +123,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 │   ├── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary, energy
 │   ├── 09_finetuning/                 synthetic data, LoRA and QLoRA from scratch, DPO, memory, distillation detection, AI-builds-AI loops, tests
 │   ├── 10_backend/                    notes API (JWT, cache, idempotency, SSE), SQL demo, job queue, webhooks, load balancing, Dockerfile, CI
-│   └── 11_frameworks/                 RAG in 3 frameworks, LangGraph crash/resume, Agents SDK, DSPy, overhead
+│   ├── 11_frameworks/                 RAG in 3 frameworks, LangGraph crash/resume, Agents SDK, DSPy, overhead
+│   └── 12_interpretability/           exact Shapley, superposition, SAEs, GPT-2 logit lens, IG, patching, induction heads, probes, steering, CoT test
 └── requirements.txt
 ```
