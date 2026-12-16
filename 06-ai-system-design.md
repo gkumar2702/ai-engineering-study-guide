@@ -196,7 +196,7 @@ The Python SDK retries twice by default (three attempts) for connection errors, 
 
 **C. Multi-tenant agent platform.**
 
-- Each agent task is a queued job with a checkpointed state ([topic 3](03-ai-agents-memory-and-mcp.md#384-checkpoints-and-human-approval-with-langgraph)), run by workers, so tasks survive restarts and can run for hours.
+- Each agent task is a queued job with a checkpointed state ([topic 3](03-ai-agents-memory-and-mcp.md#394-checkpoints-and-human-approval-with-langgraph)), run by workers, so tasks survive restarts and can run for hours.
 - Tenancy: per-tenant quotas (requests, tokens, concurrent tasks) enforced by token buckets, separate vector namespaces and cache keys per tenant, per-tenant cost tracking, and credentials scoped to the tenant inside tools.
 - Safety: tools are idempotent and permissioned; risky actions need approval; each tenant's data stays in its own context.
 - Progress: stream status events to the client; let users cancel; set a step and token budget per task.
@@ -429,7 +429,7 @@ Producers put jobs (a document id, a task) on a queue; workers pull jobs, call t
 <details>
 <summary><b>Q20. How do you run agents that take minutes or hours?</b></summary>
 
-Don't hold an HTTP request open. Accept the task, return a task id, and run it on a worker from a queue. Checkpoint the agent's state after every step (LangGraph checkpointers, or a durable-execution engine such as Temporal), so a crashed worker's task resumes on another worker from the last step. Make every tool idempotent, keyed by task id and step. Stream progress events to the client, support cancellation, and enforce budgets on steps, tokens, cost and wall-clock time. Long human approvals are just a pause in the checkpointed state ([topic 3](03-ai-agents-memory-and-mcp.md#384-checkpoints-and-human-approval-with-langgraph)).
+Don't hold an HTTP request open. Accept the task, return a task id, and run it on a worker from a queue. Checkpoint the agent's state after every step (LangGraph checkpointers, or a durable-execution engine such as Temporal), so a crashed worker's task resumes on another worker from the last step. Make every tool idempotent, keyed by task id and step. Stream progress events to the client, support cancellation, and enforce budgets on steps, tokens, cost and wall-clock time. Long human approvals are just a pause in the checkpointed state ([topic 3](03-ai-agents-memory-and-mcp.md#394-checkpoints-and-human-approval-with-langgraph)).
 
 </details>
 

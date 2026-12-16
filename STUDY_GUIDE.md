@@ -26,8 +26,8 @@ This file is the plan for working through the repository. It says what order to 
 | --- | --- | --- |
 | Topics | 11 | `01-llm-basics.md` to `11-frameworks.md` |
 | Key concepts | 271 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 276 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 69, with 104 tests | `code/`, explained in each topic's "Code" section |
+| Interview questions with model answers | 281 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 73, with 112 tests | `code/`, explained in each topic's "Code" section |
 | Videos | 96, about 72 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 11 | the last section of each topic |
@@ -108,7 +108,7 @@ One topic a week, then a week of revision and mock interviews. The checkpoint qu
 | --- | --- | --- | --- | --- | --- |
 | 1 | [1. LLM basics](01-llm-basics.md) | [3Blue1Brown: LLMs explained briefly](https://www.youtube.com/watch?v=LPZh9BOjkQs) (8 min) | CS224N: the transformers and pretraining lectures | Streaming CLI chatbot with a token counter | Q2 (one decoding step), Q10 (KV cache), Q11 (prefill vs decode), Q20 (cost estimate) |
 | 2 | [2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | [IBM: What is RAG?](https://www.youtube.com/watch?v=T-D1OfcDW1M) (7 min) | LLM Zoomcamp module 1, part 1 (RAG) | Chat with your PDFs, with citations | Q2 (RAG over 10,000 PDFs), Q8 (hybrid search), Q14 (compute the metrics), Q15 (debug a wrong answer) |
-| 3 | [3. Agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | [ByteByteGo: What are AI agents really about?](https://www.youtube.com/watch?v=eHEHE2fpnWQ) (5 min) | Agentic AI (Andrew Ng) modules 1 and 3 | An agent that books a meeting through a calendar tool | Q1 (agent vs workflow), Q2 (loop and stop conditions), Q9 (MCP), Q23 (support agent design) |
+| 3 | [3. Agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | [ByteByteGo: What are AI agents really about?](https://www.youtube.com/watch?v=eHEHE2fpnWQ) (5 min) | Agentic AI (Andrew Ng) modules 1 and 3 | An agent that books a meeting through a calendar tool | Q1 (agent vs workflow), Q2 (loop and stop conditions), Q9 (MCP), Q23 (support agent design), Q26 (a well-behaved crawler) |
 | 4 | [4. Evals](04-evals.md) | [Hamel Husain: AI eval concepts in 15 minutes](https://www.youtube.com/watch?v=3rlYBCDK0K4) (14 min) | LLM Zoomcamp module 4, part 2; Agentic AI module 4 | An eval suite for the week 2 app | Q3 (error analysis), Q9 (trusting a judge), Q16 (pass@k and pass^k), Q18 (82% vs 79%) |
 | 5 | [5. Design patterns](05-design-patterns.md) | [Eugene Yan: Building blocks for LLM systems](https://www.youtube.com/watch?v=LzeC1AQ-U5o) (17 min) | Agentic AI modules 2 and 5 | Add caching, guardrails, tracing and feedback to the week 2 app | Q1 (the patterns), Q5 (semantic cache), Q9 (guardrails), Q21 (debug a wrong answer from yesterday) |
 | 6 | [6. AI system design](06-ai-system-design.md) | [ByteByteGo: How ChatGPT works](https://www.youtube.com/watch?v=bSvTVREwSNw) (8 min) | CS 329S notes: deployment, and failures and monitoring | A mini LLM gateway as an HTTP service | Q1 (approach), Q2 (daily cost), Q10 (provider outage), Q23 (support assistant at 2M requests a day) |

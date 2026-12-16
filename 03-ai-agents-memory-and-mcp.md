@@ -1,6 +1,6 @@
 # 3. AI agents, memory and MCP
 
-An agent is an LLM running in a loop: it picks a tool, reads the result, and decides the next step until it reaches an answer or a stop condition. Interviews test four things: when an agent is the right design instead of a fixed workflow, how the loop is controlled (tools, stop conditions, approvals, state), how context and memory are managed, and how MCP connects agents to tools.
+An agent is an LLM running in a loop: it picks a tool, reads the result, and decides the next step until it reaches an answer or a stop condition. Interviews test four things: when an agent is the right design instead of a fixed workflow, how the loop is controlled (tools, stop conditions, approvals, state), how context and memory are managed, and how MCP connects agents to tools. Section 3.6 covers how agents and crawlers should behave on the open web: robots.txt, usage signals, llms.txt and bot verification.
 
 [← Back to contents](README.md) · Previous: [← 2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) · Next: [4. Evals →](04-evals.md)
 
@@ -11,18 +11,26 @@ An agent is an LLM running in a loop: it picks a tool, reads the result, and dec
 - [3.3 Key concepts](#33-key-concepts)
 - [3.4 MCP on one page](#34-mcp-on-one-page)
 - [3.5 Memory and state](#35-memory-and-state)
-- [3.6 Read and watch](#36-read-and-watch)
+- [3.6 Agents and crawlers on the web](#36-agents-and-crawlers-on-the-web)
+  - [Four kinds of AI bot](#four-kinds-of-ai-bot)
+  - [robots.txt rules (RFC 9309)](#robotstxt-rules-rfc-9309)
+  - [Usage preferences: what a bot may do with a page](#usage-preferences-what-a-bot-may-do-with-a-page)
+  - [llms.txt and markdown versions of pages](#llmstxt-and-markdown-versions-of-pages)
+  - [Enforcement: from trust to verification](#enforcement-from-trust-to-verification)
+  - [What this means for your crawler or agent](#what-this-means-for-your-crawler-or-agent)
+- [3.7 Read and watch](#37-read-and-watch)
   - [Videos](#videos)
   - [MOOCs (full online courses)](#moocs-full-online-courses)
   - [Courses, repositories and interactive tools](#courses-repositories-and-interactive-tools)
   - [Practice questions online](#practice-questions-online)
-- [3.7 Interview Q&A](#37-interview-qa)
+- [3.8 Interview Q&A](#38-interview-qa)
   - [Design](#design) (Q1–Q6)
   - [Multi-agent systems and protocols](#multi-agent-systems-and-protocols) (Q7–Q11)
   - [Memory and context](#memory-and-context) (Q12–Q15)
   - [Reliability and production](#reliability-and-production) (Q16–Q23)
-- [3.8 Code](#38-code)
-- [3.9 Build project](#39-build-project)
+  - [Agents and crawlers on the web](#agents-and-crawlers-on-the-web) (Q24–Q28)
+- [3.9 Code](#39-code)
+- [3.10 Build project](#310-build-project)
 
 ---
 
@@ -132,7 +140,111 @@ flowchart LR
 
 Design rules: decide explicitly what is worth writing (durable facts, not every message); let new facts replace contradicting old ones; recall with a query rewritten for memory ("which user preferences matter for booking a restaurant?"), not the raw task; show users what is stored and let them delete it. [`memory.py`](code/03_agents/memory.py) shows compaction and long-term recall, including a recall that fails until the query is rewritten.
 
-## 3.6 Read and watch
+## 3.6 Agents and crawlers on the web
+
+An agent that searches or browses is a bot to every site it visits, and so is a crawler that collects documents for RAG or training. Sites tell bots what they may do through robots.txt and newer usage signals, and since 2025 many enforce those rules at the CDN. This section covers both sides: what your crawler or agent has to respect, and what a site can publish and check. Code: [3.9.5](#395-robotstxt-by-rfc-9309-with-ai-usage-preferences) to [3.9.8](#398-tests-for-395397).
+
+### Four kinds of AI bot
+
+Each AI company now uses a separate product token for each purpose, so a site can allow one use and block another.
+
+| Kind | What it does | Product tokens | robots.txt |
+| --- | --- | --- | --- |
+| Training crawler | Collects pages that may be used to train models | `GPTBot` (OpenAI), `ClaudeBot` (Anthropic), `CCBot` (Common Crawl) | Respected |
+| Search crawler | Builds the index that an AI search product answers from and cites | `OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot` | Respected |
+| User-triggered fetcher | Fetches one page because a user asked a question or pasted a link | `ChatGPT-User`, `Claude-User`, `Perplexity-User` | Varies: Anthropic says Claude-User respects robots.txt; OpenAI says its rules "may not apply" to ChatGPT-User; Perplexity says Perplexity-User "generally ignores" them |
+| Hosted agent browser | A full browser in the provider's cloud, driven by an agent for a user | Anthropic: `Claude-Agent/1.0` in the User-Agent | Anthropic controls these separately from its crawler controls |
+
+- **Google** is the exception. `Googlebot` crawls for Search, and Search includes AI Overviews and AI Mode. `Google-Extended` is a robots.txt token, not a separate crawler: blocking it keeps content out of Gemini training and grounding, but not out of AI Overviews. On 3 June 2026 the UK Competition and Markets Authority required Google to let publishers opt out of AI features in Search, and out of model training, without losing their ranking in ordinary results.
+- **OpenAI** says GPTBot and OAI-SearchBot settings are independent. If a site allows both, one crawl may serve both purposes. A robots.txt change takes about 24 hours to reach OAI-SearchBot.
+- **Anthropic** honours `Crawl-delay` and says blocking its IP addresses may not reliably opt a site out; robots.txt is the supported control. Since 30 October 2026 it also honours the IETF "no AI training" signal (below); robots.txt rules that name ClaudeBot take priority over it.
+- **Published IP ranges** let a site check that a request claiming to be a bot really is: OpenAI publishes `gptbot.json`, `searchbot.json` and `chatgpt-user.json`, Perplexity publishes `perplexitybot.json` and `perplexity-user.json`, and Anthropic lists its hosted-browser addresses at `claude.com/.well-known/sail`. Google is verified by reverse DNS.
+
+### robots.txt rules (RFC 9309)
+
+robots.txt became an IETF standard, [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309.html), in September 2022, 28 years after the first version. The rules a crawler must implement:
+
+1. **Choose one group.** A group is one or more `User-agent` lines followed by rules. The crawler uses the group whose name matches its product token (case-insensitive); if none matches, it uses the `*` group. Groups that name the same token are merged. `ClaudeBot` does not match a group for `Claude`.
+2. **Longest match wins.** Among the `Allow` and `Disallow` rules that match the path, the one with the longest path applies, wherever it appears in the file. If an Allow and a Disallow are equally long, Allow wins. `*` matches any characters and `$` anchors the end, so `Disallow: /*.pdf$` blocks PDFs.
+3. **Failures.** If robots.txt returns 4xx, there are no restrictions. If it returns 5xx or cannot be reached, assume everything is disallowed. Crawlers should not cache it for more than 24 hours.
+
+`Crawl-delay` is not in the RFC. Anthropic honours it and Googlebot ignores it. robots.txt is a request, not access control: a client that ignores it can still fetch every page, and listing private paths in it tells everyone where they are. Python's `urllib.robotparser` predates the RFC: it applies the first matching rule instead of the longest, does not expand wildcards and does not merge groups. [3.9.5](#395-robotstxt-by-rfc-9309-with-ai-usage-preferences) shows four files where it gives the opposite answer to the standard.
+
+### Usage preferences: what a bot may do with a page
+
+robots.txt says whether a bot may fetch a page, not what the content may be used for. A news site may want to appear in AI search answers but stay out of training sets. Two proposals add that:
+
+- **Cloudflare Content Signals Policy** (24 September 2025): a `Content-Signal` line in robots.txt with three yes/no signals: `search` (build a search index and show links), `ai-input` (use the page as input to an AI answer, as in RAG or grounding) and `ai-train` (train or fine-tune models). Example: `Content-Signal: search=yes, ai-input=yes, ai-train=no`.
+- **IETF aipref** (working-group drafts, not yet standards): a vocabulary ([draft-ietf-aipref-vocab-09](https://datatracker.ietf.org/doc/draft-ietf-aipref-vocab/), December 2026) with the categories `train-ai`, `ai-use` and `search`, and a way to attach it ([draft-ietf-aipref-attach-05](https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/), August 2026): a `Content-Usage` line in robots.txt, optionally with a path (`Content-Usage: /archive/ train-ai=y`), or a `Content-Usage` HTTP header on a response. Values are `y` or `n`; anything else means unknown. The path rule uses the same longest-match rule as Allow and Disallow. When preferences from several sources conflict, any `n` means no, otherwise any `y` means yes.
+
+Both are statements of preference. Nothing in the protocol stops a crawler from ignoring them; they matter because companies say they honour them, and because contracts and regulators can refer to them.
+
+### llms.txt and markdown versions of pages
+
+[llms.txt](https://llmstxt.org/) was proposed by Jeremy Howard on 3 September 2024. A site publishes a markdown file at `/llms.txt` that tells a language model what the site is and which pages to read:
+
+```markdown
+# Example Shop
+
+> Help pages and API reference for Example Shop, an online store.
+
+Base URL: https://shop.example/docs/
+
+## Policies
+
+- [Refunds](refunds.md): refund window, payment method, exceptions
+
+## Optional
+
+- [Changelog](changelog.md): skip this when the context window is short
+```
+
+- **Format (version 2.1):** an H1 title (the only required part), a blockquote summary, an optional `Base URL:` line for relative links, free text, then H2 sections of `- [name](url): notes` links. A section called "Optional" can be skipped when context is short. A file can also sit under a subpath, such as `/docs/llms.txt`, for that part of the site.
+- **Markdown versions of pages:** the same proposal asks sites to serve a clean markdown copy of each page at the page URL plus `.md`. An HTML page can point to it with a `Link` header: `rel="alternate"; type="text/markdown"`. In [3.9.6](#396-a-well-behaved-web-agent-with-llmstxt) the markdown copy of a help page is 164 characters against 3,323 for the HTML, because navigation and scripts are gone.
+- **Who uses it:** it is read at inference time by agents and developer tools pointed at a site, such as coding assistants loading library documentation; Anthropic, OpenAI and Google (for the Gemini API) publish one for their developer docs. AnswerIndex found it on 1,123 of the top 10,000 sites on 19 November 2026 (11.23%), up from 556 in June 2026. Server-log studies report that the large training and search crawlers rarely request it. It is not a ranking signal and not a usage-permission signal.
+- **Related:** Microsoft's [NLWeb](https://github.com/nlweb-ai/NLWeb) (May 2025) gives a site a natural-language query endpoint and an MCP server built from its schema.org data, so an agent can ask the site questions instead of scraping its pages.
+
+### Enforcement: from trust to verification
+
+Until 2025, robots.txt relied on bots choosing to obey it. Publishers saw AI crawlers take many pages and send few visitors back, and the CDNs that carry their traffic started enforcing the rules:
+
+| Date | Event |
+| --- | --- |
+| Sep 2022 | RFC 9309 makes robots.txt an IETF standard |
+| Aug 2023 | OpenAI documents GPTBot, the first named AI training crawler; Google adds Google-Extended in September |
+| 15 May 2025 | Cloudflare proposes [Web Bot Auth](https://blog.cloudflare.com/web-bot-auth/): bots sign their requests so sites can verify them |
+| 1 Jul 2025 | Cloudflare's [Content Independence Day](https://blog.cloudflare.com/content-independence-day-no-ai-crawl-without-compensation/): AI crawlers blocked by default on new domains, and "pay per crawl" (HTTP 402) in private beta |
+| 4 Aug 2025 | Cloudflare [reports](https://blog.cloudflare.com/perplexity-is-using-stealth-undeclared-crawlers-to-evade-website-no-crawl-directives/) that Perplexity fetched sites that had blocked its declared bots using a generic Chrome User-Agent and rotating IP addresses, and removes it from its verified bots; Perplexity disputed the findings |
+| 29 Aug 2025 | Cloudflare [reports](https://blog.cloudflare.com/crawlers-click-ai-bots-training/) crawl-to-referral ratios for July 2025: Anthropic 38,000 pages crawled per visitor sent back (down from 286,000 in January), OpenAI 1,091, Perplexity 195; training is 79% of AI crawling |
+| 24 Sep 2025 | Cloudflare [Content Signals Policy](https://blog.cloudflare.com/content-signals-policy/) |
+| Mar 2026 | Cloudflare's CEO [predicts](https://techcrunch.com/2026/03/19/online-bot-traffic-will-exceed-human-traffic-by-2027-cloudflare-ceo-says/) bot traffic will exceed human traffic by 2027 |
+| 3 Jun 2026 | UK CMA [conduct requirement](https://www.gov.uk/government/news/cma-secures-fairer-deal-for-publishers-and-improves-google-search-services-in-uk): Google must let publishers opt out of AI features in Search and of training |
+| 1 Jul 2026 | Cloudflare [announces](https://techcrunch.com/2026/07/01/cloudflares-new-policy-pushes-ai-companies-to-pay-for-publishers-content/) that bots now exceed human traffic, a year earlier than predicted. From 15 Sep 2026 its default settings block "mixed-use" crawlers, which combine search with agent use or training, on pages that carry ads, for new customers, new sites and all free plans |
+| 30 Oct 2026 | Anthropic starts honouring the aipref "no AI training" signal |
+| 4 Nov 2026 | Anthropic documents its hosted agent browsers: the `Claude-Agent/1.0` token and published IPs, specified in [draft-kelley-webbotauth-sail-00](https://datatracker.ietf.org/doc/draft-kelley-webbotauth-sail/) |
+| 19 Nov 2026 | AnswerIndex: of the top 10,000 sites whose robots.txt could be read, 17.7% block CCBot and 16.7% GPTBot, but only 6.8% block OAI-SearchBot and Claude-SearchBot |
+
+A site can verify a bot in two ways:
+
+1. **IP ranges.** Check that the request comes from the published ranges of the bot it claims to be. A request with `GPTBot` in the User-Agent from any other address is spoofed. This fails when many agents share cloud IP addresses.
+2. **Web Bot Auth** ([draft-meunier-web-bot-auth-architecture-05](https://datatracker.ietf.org/doc/draft-meunier-web-bot-auth-architecture/), March 2026). The bot signs each request with an HTTP Message Signature ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421.html)), usually Ed25519. The signature covers the site's host name (`@authority`) and, as recommended, a `Signature-Agent` header that gives the URL of the bot's key directory. The signature parameters must include `created`, `expires` (24 hours at most is recommended), a `keyid` (the key's JWK thumbprint) and `tag="web-bot-auth"`, and may include a random `nonce` so a captured request cannot be replayed. The site fetches the public key once and checks every request against it. [3.9.7](#397-verifying-bots-ip-ranges-and-web-bot-auth) implements both checks.
+
+### What this means for your crawler or agent
+
+When you build a RAG ingestion crawler, a research agent or a browsing agent:
+
+1. **Identify it.** Put a product token and a contact URL in the User-Agent (`StudyGuideAgent/1.0; +https://example.com/bot`). Use a separate token for each purpose, so sites can allow your search or user fetches without allowing training. At scale, publish your IP ranges or sign requests with Web Bot Auth.
+2. **Read robots.txt with RFC 9309 rules**, once per host, cached for up to 24 hours. Treat 5xx as "disallow everything", not as "no rules".
+3. **Limit your rate.** Honour `Crawl-delay`, keep one connection per host, and back off on 429 and 503 using `Retry-After`.
+4. **Don't re-fetch unchanged pages.** Send `If-None-Match` or `If-Modified-Since`; an unchanged page then costs a 304 with no body. Cloudflare said in July 2026 that more than half of AI crawler traffic re-fetches pages that have not changed.
+5. **Prefer llms.txt and markdown versions** when an agent reads a site. They use far fewer tokens than HTML and leave out navigation and ads.
+6. **Store the usage preferences with each document** (`Content-Usage`, `Content-Signal`) and filter at the point of use: a page marked `train-ai=n` can be used to answer a user's question but should not go into a fine-tuning set (topic 9).
+7. **Keep user-triggered fetches separate.** A page an agent fetched because a user asked for it should not be added to a training corpus.
+8. **Treat every fetched page as untrusted input.** Pages can contain instructions aimed at your agent ([topic 7](07-ai-security.md)).
+
+On the site side: decide what to allow for each kind of bot, verify bots that claim to be well known, protect private content with authentication rather than robots.txt, and measure crawl-to-referral ratios before deciding whether a bot is worth its load.
+
+## 3.7 Read and watch
 
 | Source | What you get from it |
 | --- | --- |
@@ -150,14 +262,21 @@ Design rules: decide explicitly what is worth writing (durable facts, not every 
 | [MemGPT](https://arxiv.org/abs/2310.08560) | Memory managed like an operating system's virtual memory |
 | [Generative Agents](https://arxiv.org/abs/2304.03442) | A memory stream with recall by recency, importance and relevance |
 | [MCP: Architecture overview](https://modelcontextprotocol.io/docs/learn/architecture) and [specification](https://modelcontextprotocol.io/specification/latest) | Hosts, clients, servers, primitives and transports |
-| [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | The SDK used in [3.8.2](#382-an-mcp-server-and-a-client-that-calls-it) |
+| [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | The SDK used in [3.9.2](#392-an-mcp-server-and-a-client-that-calls-it) |
 | [A2A specification](https://a2a-protocol.org/latest/specification/) | Agent Cards, tasks, messages and artifacts |
-| [LangGraph: Persistence](https://langchain-ai.github.io/langgraph/concepts/persistence/) and [Human-in-the-loop](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/) | Checkpoints, threads and interrupts, used in [3.8.4](#384-checkpoints-and-human-approval-with-langgraph) |
+| [LangGraph: Persistence](https://langchain-ai.github.io/langgraph/concepts/persistence/) and [Human-in-the-loop](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/) | Checkpoints, threads and interrupts, used in [3.9.4](#394-checkpoints-and-human-approval-with-langgraph) |
 | [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) | Agents, handoffs, guardrails and tracing |
-| [Claude docs: Tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) | The tool-use message format used in [3.8.1](#381-a-tool-calling-agent-loop-with-guards) |
+| [Claude docs: Tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) | The tool-use message format used in [3.9.1](#391-a-tool-calling-agent-loop-with-guards) |
 | [Claude docs: Compaction](https://platform.claude.com/docs/en/build-with-claude/compaction) and [Context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing) | Server-side context management for long agent runs |
 | [Claude docs: Computer use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) | How a model drives a desktop through screenshots and actions |
 | [τ-bench](https://arxiv.org/abs/2406.12045) and [SWE-bench](https://www.swebench.com/) | Agent benchmarks: tool-agent-user dialogues, and fixing real GitHub issues |
+| [RFC 9309: Robots Exclusion Protocol](https://www.rfc-editor.org/rfc/rfc9309.html) | The robots.txt standard: group selection, longest match, wildcards, error handling ([3.6](#robotstxt-rules-rfc-9309)) |
+| [Anthropic: crawler documentation](https://support.claude.com/en/articles/8896518) and [OpenAI: bots](https://platform.openai.com/docs/bots) | Each company's product tokens, what blocking each one does, and published IP ranges |
+| [Google: common crawlers](https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers) and [Perplexity: bots](https://docs.perplexity.ai/guides/bots) | Google-Extended versus Googlebot; Perplexity's crawler and user fetcher |
+| [llmstxt.org](https://llmstxt.org/) | The llms.txt proposal and format, used in [3.9.6](#396-a-well-behaved-web-agent-with-llmstxt) |
+| [IETF aipref working group](https://datatracker.ietf.org/wg/aipref/about/) and [Cloudflare: Content Signals Policy](https://blog.cloudflare.com/content-signals-policy/) | Two ways to state what bots may do with content: Content-Usage and Content-Signal |
+| [Web Bot Auth architecture draft](https://datatracker.ietf.org/doc/draft-meunier-web-bot-auth-architecture/) and [Cloudflare: Web Bot Auth](https://blog.cloudflare.com/web-bot-auth/) | Signing bot requests with HTTP Message Signatures, implemented in [3.9.7](#397-verifying-bots-ip-ranges-and-web-bot-auth) |
+| [Cloudflare: The crawl-to-click gap](https://blog.cloudflare.com/crawlers-click-ai-bots-training/) and [AnswerIndex: AI crawler and llms.txt index](https://answerindex.org/reports/2026-11-ai-crawler-index/) | Measurements: crawl-to-referral ratios by company, and how many top sites block each bot or publish llms.txt |
 | [Hugging Face Agents Course](https://huggingface.co/learn/agents-course) | A free course with certificate, from the courses list |
 
 Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
@@ -193,10 +312,10 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 | Resource | What you get from it |
 | --- | --- |
 | [microsoft/ai-agents-for-beginners](https://github.com/microsoft/ai-agents-for-beginners) | 18 lessons with code: frameworks, design patterns, tool use, agentic RAG, planning, multi-agent, memory, context engineering, MCP and A2A, security |
-| [LangChain Academy: Introduction to LangGraph](https://academy.langchain.com/courses/intro-to-langgraph) | Free course, 55 lessons, about 6 hours, in six modules: introduction, state and memory, UX and human-in-the-loop, building an assistant, long-term memory, deployment ([3.8.4](#384-checkpoints-and-human-approval-with-langgraph)) |
+| [LangChain Academy: Introduction to LangGraph](https://academy.langchain.com/courses/intro-to-langgraph) | Free course, 55 lessons, about 6 hours, in six modules: introduction, state and memory, UX and human-in-the-loop, building an assistant, long-term memory, deployment ([3.9.4](#394-checkpoints-and-human-approval-with-langgraph)) |
 | [Anthropic Academy: Introduction to Model Context Protocol](https://anthropic.skilljar.com/introduction-to-model-context-protocol) | Free course: build an MCP server and client in Python with tools, resources and prompts |
 | [DeepLearning.AI: MCP: Build Rich-Context AI Apps with Anthropic](https://www.deeplearning.ai/short-courses/mcp-build-rich-context-ai-apps-with-anthropic/) and [AI Agents in LangGraph](https://www.deeplearning.ai/short-courses/ai-agents-in-langgraph/) | Short courses, free to enrol (the certificate needs a paid plan): an MCP server and client, and an agent built from scratch and then in LangGraph |
-| [MCP: Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) and [MCP Inspector](https://github.com/modelcontextprotocol/inspector) | The official tutorial, and the tool for testing a server by hand ([3.8.2](#382-an-mcp-server-and-a-client-that-calls-it)) |
+| [MCP: Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) and [MCP Inspector](https://github.com/modelcontextprotocol/inspector) | The official tutorial, and the tool for testing a server by hand ([3.9.2](#392-an-mcp-server-and-a-client-that-calls-it)) |
 | [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) | Reference MCP servers to read before writing your own |
 | [Claude Cookbooks: agent patterns](https://github.com/anthropics/claude-cookbooks/tree/main/patterns/agents) | Notebooks for the workflows in "Building effective agents": prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer |
 | [NirDiamant/GenAI_Agents](https://github.com/NirDiamant/GenAI_Agents) and [agents-towards-production](https://github.com/NirDiamant/agents-towards-production) | Agent tutorials from simple bots to multi-agent systems, and production topics: memory, tracing, guardrails, deployment |
@@ -205,7 +324,7 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 
 ### Practice questions online
 
-Answer each question out loud before reading the answer, then compare it with [3.7](#37-interview-qa).
+Answer each question out loud before reading the answer, then compare it with [3.8](#38-interview-qa).
 
 | Source | Questions for this topic | Answers |
 | --- | --- | --- |
@@ -215,7 +334,7 @@ Answer each question out loud before reading the answer, then compare it with [3
 | [LLMInterviewQuestions: agent-based systems](https://github.com/llmgenai/LLMInterviewQuestions#agent-based-system) | Question list collected from interviews | Questions only; the answers are in a paid course |
 | [AI Engineer Interview Questions: company question sets](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/14-company-interview-questions) | Questions reported from interviews at Anthropic, OpenAI, Google DeepMind and other companies, across all topics | In the repository |
 
-## 3.7 Interview Q&A
+## 3.8 Interview Q&A
 
 Answer each question out loud before opening it.
 
@@ -282,7 +401,7 @@ In orchestrator-worker, a lead agent keeps control: it splits the task, starts w
 <details>
 <summary><b>Q9. What is MCP, and what problem does it solve?</b></summary>
 
-The Model Context Protocol is an open standard for connecting AI applications to tools and data. A host application (an IDE, a chat app, your agent) runs one MCP client per server; each server exposes tools, resources and prompts over JSON-RPC 2.0, locally through stdio or remotely through Streamable HTTP. It turns N applications × M integrations into N + M: a tool wrapped once as an MCP server works in every MCP host, and a host gains new capabilities by connecting to a server instead of shipping new code. Details: [3.4](#34-mcp-on-one-page); code: [3.8.2](#382-an-mcp-server-and-a-client-that-calls-it).
+The Model Context Protocol is an open standard for connecting AI applications to tools and data. A host application (an IDE, a chat app, your agent) runs one MCP client per server; each server exposes tools, resources and prompts over JSON-RPC 2.0, locally through stdio or remotely through Streamable HTTP. It turns N applications × M integrations into N + M: a tool wrapped once as an MCP server works in every MCP host, and a host gains new capabilities by connecting to a server instead of shipping new code. Details: [3.4](#34-mcp-on-one-page); code: [3.9.2](#392-an-mcp-server-and-a-client-that-calls-it).
 
 </details>
 
@@ -342,7 +461,7 @@ Set stop conditions (max steps, timeouts). Retry transient failures (timeouts, 5
 <details>
 <summary><b>Q17. How do you make a long-running agent survive crashes and long pauses?</b></summary>
 
-Keep the agent's state in a typed object and checkpoint it after every step to durable storage (Postgres, Redis), keyed by a thread or task id. On restart, load the latest checkpoint and continue from the next node instead of starting over. Make tools idempotent (pass an idempotency key with payments and emails) so a step that ran just before a crash is not repeated with side effects. The same mechanism lets a run wait days for human approval, and lets you replay or branch from an earlier checkpoint when debugging. LangGraph checkpointers and durable-execution engines such as Temporal provide this. Code: [3.8.4](#384-checkpoints-and-human-approval-with-langgraph).
+Keep the agent's state in a typed object and checkpoint it after every step to durable storage (Postgres, Redis), keyed by a thread or task id. On restart, load the latest checkpoint and continue from the next node instead of starting over. Make tools idempotent (pass an idempotency key with payments and emails) so a step that ran just before a crash is not repeated with side effects. The same mechanism lets a run wait days for human approval, and lets you replay or branch from an earlier checkpoint when debugging. LangGraph checkpointers and durable-execution engines such as Temporal provide this. Code: [3.9.4](#394-checkpoints-and-human-approval-with-langgraph).
 
 </details>
 
@@ -377,7 +496,7 @@ The model gets a screenshot and a computer tool; it returns actions (move the mo
 <details>
 <summary><b>Q22. LangGraph, OpenAI Agents SDK, CrewAI, or no framework: how do you choose?</b></summary>
 
-A plain loop (about 30 lines, as in [3.8.1](#381-a-tool-calling-agent-loop-with-guards)) gives full control and is easiest to debug; it is a good choice for one agent with a few tools. LangGraph models the agent as a graph of nodes with typed state, and provides checkpoints, interrupts for human approval, and streaming; choose it for long-running, stateful flows with branches and approvals. The OpenAI Agents SDK centres on agents, handoffs between them, guardrails and tracing; choose it for triage-and-handoff conversations. CrewAI defines role-based agents ("researcher", "writer") working on tasks; it is quick for prototypes of multi-agent pipelines. Whatever you pick, you should still be able to see and change the exact prompt and context sent to the model.
+A plain loop (about 30 lines, as in [3.9.1](#391-a-tool-calling-agent-loop-with-guards)) gives full control and is easiest to debug; it is a good choice for one agent with a few tools. LangGraph models the agent as a graph of nodes with typed state, and provides checkpoints, interrupts for human approval, and streaming; choose it for long-running, stateful flows with branches and approvals. The OpenAI Agents SDK centres on agents, handoffs between them, guardrails and tracing; choose it for triage-and-handoff conversations. CrewAI defines role-based agents ("researcher", "writer") working on tasks; it is quick for prototypes of multi-agent pipelines. Whatever you pick, you should still be able to see and change the exact prompt and context sent to the model.
 
 </details>
 
@@ -395,11 +514,62 @@ A plain loop (about 30 lines, as in [3.8.1](#381-a-tool-calling-agent-loop-with-
 
 </details>
 
-## 3.8 Code
+### Agents and crawlers on the web
 
-All scripts are in [`code/03_agents/`](code/03_agents/) and were run on 12 Dec 2026; output is shown under each. 3.8.1 runs without an API key because a scripted fake model stands in for the LLM; its `claude_llm` adapter calls the real API and was not run. 3.8.2 uses `mcp` 2.3.0 and 3.8.4 uses `langgraph` 1.3.3.
+<details>
+<summary><b>Q24. A robots.txt has <code>Disallow: /docs/</code> followed by <code>Allow: /docs/public/</code> in the <code>*</code> group. May GPTBot fetch /docs/public/api.html? Why might your Python crawler say no?</b></summary>
 
-### 3.8.1 A tool-calling agent loop with guards
+Yes. Under RFC 9309 the longest matching rule applies regardless of order: `/docs/public/` (13 characters) is longer than `/docs/` (6), so the Allow wins. If an Allow and a Disallow were equally long, Allow would still win. Python's `urllib.robotparser` applies the first rule that matches, so it returns "disallowed". It also ignores `*` and `$` in paths and does not merge two groups for the same bot. A crawler built on it will both skip pages it may fetch and fetch pages it was asked to skip ([3.9.5](#395-robotstxt-by-rfc-9309-with-ai-usage-preferences)). Use a parser that follows the RFC, and test it on these cases.
+
+</details>
+
+<details>
+<summary><b>Q25. A publisher wants to appear in AI search answers but stay out of training sets. What do you configure?</b></summary>
+
+1. **robots.txt per token:** disallow the training crawlers (`GPTBot`, `ClaudeBot`, `CCBot`), allow the search crawlers (`OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`) and decide on user-triggered fetchers (`ChatGPT-User`, `Claude-User`). Note that some user fetchers do not follow robots.txt.
+2. **Google:** blocking `Google-Extended` removes the content from Gemini training and grounding but not from AI Overviews, which Googlebot feeds. In the UK, the CMA's June 2026 requirement obliges Google to offer an opt-out from AI features in Search without a ranking penalty.
+3. **Usage signals:** add `Content-Signal: search=yes, ai-input=yes, ai-train=no` and the IETF form `Content-Usage: train-ai=n, search=y`. Anthropic honours the aipref signal; neither is enforced by the protocol.
+4. **Enforcement:** robots.txt only works for bots that obey it. Use the CDN's bot management to block unverified bots that claim these names, and check logs for crawlers with generic browser User-Agents.
+5. **Measure:** track crawl-to-referral ratios per company to see what each bot costs and returns.
+
+</details>
+
+<details>
+<summary><b>Q26. You are building a crawler that ingests public documentation into a RAG index. What makes it well behaved?</b></summary>
+
+- A User-Agent with its own product token and a contact URL, so sites can write rules for it.
+- robots.txt fetched once per host and cached for up to 24 hours, read with RFC 9309 rules; 5xx means stop, 4xx means no rules.
+- Rate limits: `Crawl-delay` if present, otherwise a conservative default such as one request per second per host, with back-off on 429 and 503 using `Retry-After`.
+- Conditional requests with `If-None-Match` and `If-Modified-Since`, so a re-crawl of unchanged pages returns 304 with no body.
+- llms.txt and markdown versions of pages where the site offers them: less parsing and fewer tokens per chunk.
+- The `Content-Usage` and `Content-Signal` values stored as metadata on every chunk, so the RAG index can use a page while a later fine-tuning job excludes it.
+- Fetched text treated as untrusted when it reaches the model.
+
+[3.9.6](#396-a-well-behaved-web-agent-with-llmstxt) implements most of these against a local test site.
+
+</details>
+
+<details>
+<summary><b>Q27. What is llms.txt? Would you add one to a product's documentation site?</b></summary>
+
+A markdown file at `/llms.txt` with a title, a one-paragraph summary and sections of links (with notes) to markdown versions of the key pages; a section named "Optional" marks pages to skip when context is short. It was proposed in September 2024 and is used at inference time, when an agent or a developer tool reads the site, not by training crawlers. For a documentation site, yes: it costs little, coding assistants and agents use it to find the right pages, and markdown pages use far fewer tokens than HTML (164 against 3,323 characters for one page in 3.9.6). Do not expect it to change search rankings or to control training; it does neither. About 11% of the top 10,000 sites had one in November 2026.
+
+</details>
+
+<details>
+<summary><b>Q28. 30% of your site's traffic claims to be GPTBot or ClaudeBot. How do you tell real bots from fakes, and what does Web Bot Auth add?</b></summary>
+
+1. **IP check:** download each company's published ranges (`gptbot.json` and so on) and match the source IP. A request that claims GPTBot from an address outside its ranges is spoofed. For Google, do a reverse DNS lookup, then a forward lookup to confirm.
+2. **Act on the result:** serve verified bots according to your robots.txt policy; rate-limit or block spoofed ones, which are usually scrapers borrowing a trusted name.
+3. **Web Bot Auth** handles cases IP checks cannot: agents that run in shared cloud browsers, or IPs that change. The bot signs each request with its private key (HTTP Message Signatures, RFC 9421). The signature covers your host name and is valid only between `created` and `expires`. A nonce stops a captured request being replayed, and a site can check the key against the bot's published key directory. A signature copied to another site fails because the host name differs. In 3.9.7 the simulated log has 1,900 spoofed requests that the IP check catches, and the signature check rejects replay, wrong host, expiry and unknown keys.
+
+</details>
+
+## 3.9 Code
+
+All scripts are in [`code/03_agents/`](code/03_agents/) and were run on 12 Dec 2026; output is shown under each. 3.9.1 runs without an API key because a scripted fake model stands in for the LLM; its `claude_llm` adapter calls the real API and was not run. 3.9.2 uses `mcp` 2.3.0 and 3.9.4 uses `langgraph` 1.3.3. 3.9.5–3.9.8 were run on 16 Dec 2026 and need only the standard library and `cryptography`.
+
+### 3.9.1 A tool-calling agent loop with guards
 
 File: [`agent_loop.py`](code/03_agents/agent_loop.py). It uses the Anthropic Messages format for tool calls and results, so `claude_llm` passes the messages straight to the API.
 
@@ -474,7 +644,7 @@ Three scripted runs (the file also defines the tools and the fake model):
 
 Run 2 shows why errors go back as text: the error message says what a valid id looks like, so the model corrects itself. Run 3 shows both guards: the repeat detector refuses the call, and the step limit ends a model that ignores it.
 
-### 3.8.2 An MCP server and a client that calls it
+### 3.9.2 An MCP server and a client that calls it
 
 Files: [`orders_mcp_server.py`](code/03_agents/orders_mcp_server.py) and [`test_mcp_client.py`](code/03_agents/test_mcp_client.py). Version note: in `mcp` 2.x the server class is `MCPServer`; in 1.x it was `FastMCP` (`from mcp.server.fastmcp import FastMCP`).
 
@@ -547,7 +717,7 @@ resource        -> Refunds within 30 days for unused items. Digital goods are no
 
 An earlier version raised `ValueError` instead of `ToolError`; the client then received only "Error executing tool get_order" with no reason, because the SDK hides the text of unexpected exceptions. Use `ToolError` for failures the model should see.
 
-### 3.8.3 Short-term compaction and long-term memory
+### 3.9.3 Short-term compaction and long-term memory
 
 File: [`memory.py`](code/03_agents/memory.py)
 
@@ -604,7 +774,7 @@ recall 'user food and diet preferences': [('User is vegetarian and avoids eggs.'
 
 Three things to point out. Compaction ran on the fifth turn: adding it took the total to 64 tokens, over the budget of 60, so the first three turns were folded into the summary and the total fell to 39. "User is vegetarian and avoids eggs" replaced "User is vegetarian" (similarity 0.74). And recall with the raw task "book a restaurant in Kyoto" found nothing, because every fact scored under the 0.3 threshold ("lives in Bengaluru" 0.27, "vegetarian" 0.19); rewriting it as "user food and diet preferences" found the fact at 0.46. That rewrite is an LLM step in a real agent.
 
-### 3.8.4 Checkpoints and human approval with LangGraph
+### 3.9.4 Checkpoints and human approval with LangGraph
 
 File: [`langgraph_approval.py`](code/03_agents/langgraph_approval.py)
 
@@ -662,13 +832,307 @@ checkpoints saved: 5
 
 The first `invoke` stops at the interrupt and the state is saved under `thread_id` "ticket-42". The second `invoke` resumes that thread with the reviewer's answer. `InMemorySaver` is for tests; with a Postgres or SQLite checkpointer the resume can happen days later in a different process.
 
-## 3.9 Build project
+### 3.9.5 robots.txt by RFC 9309, with AI usage preferences
+
+File: [`robots.py`](code/03_agents/robots.py). Standard library only.
+
+A robots.txt parser that follows RFC 9309: group selection by exact product token with merging, longest match with Allow winning ties, `*` and `$` wildcards, and the 4xx/5xx rules. It also reads `Crawl-delay`, Cloudflare's `Content-Signal` and the IETF `Content-Usage` lines. The main block compares it with `urllib.robotparser` and then reads one news site's file as seven different bots.
+
+```python
+def pattern_matches(pattern, path):
+    """RFC 9309 path matching: prefix match, '*' matches any run of characters,
+    '$' at the end anchors the match to the end of the path."""
+    anchored = pattern.endswith("$")
+    body = pattern[:-1] if anchored else pattern
+    regex = "".join(".*" if c == "*" else re.escape(c) for c in body)
+    return re.match(regex + ("$" if anchored else ""), path) is not None
+
+
+def select_group(groups, product_token):
+    token = product_token.lower()
+    exact = [g for g in groups if token in g.agents]
+    chosen = exact or [g for g in groups if "*" in g.agents]
+    merged = Group(agents=[token])
+    for g in chosen:                                    # groups for the same token are merged
+        merged.rules += g.rules
+        merged.usage += g.usage
+        merged.signals.update(g.signals)
+        merged.crawl_delay = g.crawl_delay if g.crawl_delay is not None else merged.crawl_delay
+    return merged
+
+
+def longest_match(entries, path):
+    best = None
+    for value, pattern in entries:
+        if pattern_matches(pattern, path):
+            length = len(pattern.rstrip("$"))
+            # longest pattern wins; for Allow/Disallow a tie goes to Allow (True > False)
+            if best is None or (length, value is True) > (best[0], best[1] is True):
+                best = (length, value)
+    return None if best is None else best[1]
+
+
+@dataclass
+class Decision:
+    allowed: bool
+    usage: dict
+    crawl_delay: float | None
+
+
+def decide(robots_text, status, product_token, path):
+    """What a crawler with this product token may do with this path."""
+    if status is None or status >= 500:                 # unreachable: assume complete disallow
+        return Decision(False, {}, None)
+    if 400 <= status < 500:                             # unavailable: no restrictions
+        return Decision(True, {}, None)
+    group = select_group(parse(robots_text), product_token)
+    allowed = longest_match([(a, p) for a, p in group.rules], path)
+    allowed = True if allowed is None else allowed
+    usage = dict(group.signals)                         # Content-Signal: ai-train, ai-input, search
+    rule = longest_match([(u, p) for p, u in group.usage], path)
+    if rule:
+        usage.update(rule)                              # Content-Usage: train-ai, ai-use, search
+    return Decision(allowed, usage if allowed else {}, group.crawl_delay)
+```
+
+```text
+RFC 9309 vs urllib.robotparser
+
+case                                  bot        path                     RFC 9309  urllib
+Longest match wins over order         GPTBot     /docs/public/api.html        True   False
+Wildcards in paths                    ClaudeBot  /reports/q3.pdf             False    True
+Product token is matched exactly      ClaudeBot  /blog/post                   True   False
+Groups for the same bot are merged    GPTBot     /drafts/new                 False    True
+
+One site's robots.txt, read by different bots
+
+bot              path                   fetch  delay  usage preferences
+Googlebot        /news/today             True      -  ai-input=y, ai-train=n, search=y, train-ai=n
+OAI-SearchBot    /news/today             True      -  ai-input=y, ai-train=n, search=y, train-ai=n
+GPTBot           /news/today            False      -  -
+ClaudeBot        /news/today            False     2s  -
+ClaudeBot        /archive/2019/x         True     2s  -
+Claude-User      /archive/2019/x         True      -  ai-input=y, ai-train=n, search=y, train-ai=y
+Claude-User      /account/settings      False      -  -
+
+When robots.txt itself can't be read
+  status 404   -> may fetch /news/today: True
+  status 403   -> may fetch /news/today: True
+  status 503   -> may fetch /news/today: False
+  status None  -> may fetch /news/today: False
+```
+
+All four cases give the opposite answer in `urllib.robotparser`. It applies the first matching rule (`Disallow: /docs/` comes first), treats `*` and `$` as literal characters, matches `Claude` as a substring of `ClaudeBot`, and uses only the first GPTBot group. On the news site, GPTBot gets no access and ClaudeBot gets only `/archive/`, with a 2-second delay. Search and user-triggered bots fall into the `*` group: they may fetch, and they receive the preferences `ai-train=n` (Content-Signal) and `train-ai=n` (Content-Usage), except under `/archive/`, where the longer `Content-Usage` path sets `train-ai=y`. A disallowed path carries no preferences because the bot should not have the content at all.
+
+### 3.9.6 A well-behaved web agent with llms.txt
+
+File: [`web_agent.py`](code/03_agents/web_agent.py). Standard library only; it starts a test site on 127.0.0.1, so nothing leaves the machine. Runs in under a second.
+
+The test site serves a robots.txt that names the agent (with `Crawl-delay: 1`), an llms.txt, HTML help pages padded with navigation and scripts, a `Link` header on each page pointing to its markdown version, and an `/admin/` path the agent may not fetch. The agent checks robots.txt with 3.9.5's `decide`, keeps to the crawl delay (recorded on a simulated clock so the test does not sleep), revalidates cached pages with `If-None-Match`, and builds the context for a question from llms.txt.
+
+```python
+def parse_llms_txt(text, fetched_from):
+    """llms.txt v2.1: H1 title (required), blockquote summary, optional 'Base URL:' line,
+    free-form details, then H2 sections whose lists hold [name](url): notes."""
+    title = re.search(r"^# (.+)$", text, re.M)
+    if not title:
+        raise ValueError("llms.txt needs an H1 title")
+    summary = re.search(r"^> (.+)$", text, re.M)
+    base = re.search(r"^Base URL: (\S+)$", text, re.M)
+    base_url = base.group(1) if base else fetched_from
+    base_url = base_url if base_url.endswith("/") else base_url + "/"
+    sections, current = {}, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            current = line[3:].strip()
+            sections[current] = []
+        elif current and (m := re.match(r"- \[([^\]]+)\]\(([^)]+)\)(?::\s*(.*))?", line)):
+            sections[current].append({"name": m.group(1), "url": urljoin(base_url, m.group(2)),
+                                      "notes": m.group(3) or ""})
+    return {"title": title.group(1), "summary": summary.group(1) if summary else "",
+            "sections": sections}
+
+
+class Agent:
+    ...
+    def fetch(self, url):
+        status, text = self._robots_for(url)
+        path = urlparse(url).path or "/"
+        rule = decide(text, status, AGENT_TOKEN, path)
+        if not rule.allowed:
+            self.stats["blocked"] += 1
+            return None, {}
+        host = urlparse(url).netloc
+        if rule.crawl_delay and host in self.last_fetch:
+            wait = max(0.0, self.last_fetch[host] + rule.crawl_delay - self.clock)
+            self.waits.append(wait)
+            self.clock += wait
+        self.last_fetch[host] = self.clock
+        headers = {"If-None-Match": self.cache[url][0]} if url in self.cache else {}
+        code, body, resp_headers = self._get(url, headers=headers)
+        if code == 304:
+            self.stats["not_modified"] += 1
+            return self.cache[url][1], self.cache[url][2]
+        self.stats["fetched"] += 1
+        self.stats["bytes"] += len(body.encode())
+        if code == 200 and resp_headers.get("ETag"):
+            self.cache[url] = (resp_headers["ETag"], body, dict(resp_headers))
+        return (body if code == 200 else None), resp_headers
+
+    def markdown_for(self, html_url):
+        """Fetch a page, then follow its Link rel=alternate to the markdown version."""
+        body, headers = self.fetch(html_url)
+        link = headers.get("Link", "") if headers else ""
+        m = re.search(r'<([^>]+)>;\s*rel="alternate";\s*type="text/markdown"', link)
+        if m:
+            return self.fetch(urljoin(html_url, m.group(1)))[0]
+        return body
+```
+
+```text
+Same page as HTML:  185 words,  3323 characters
+Same page as markdown: 28 words,   164 characters
+
+Blocked by robots.txt: True
+Another bot (not named in robots.txt) may fetch /docs/: False 
+
+Context built from llms.txt for 'How long do refunds take to reach my card?':
+
+Site: Example Shop. Help pages and API reference for Example Shop, an online store. Policies apply to all orders.
+
+# Refunds
+
+Orders can be refunded within 30 days of delivery. Refunds go back to the original payment method within 5 business days. Gift cards are not refundable. 
+
+Requests the site saw: 10
+Agent stats: {'fetched': 4, 'not_modified': 5, 'blocked': 1, 'bytes': 4105}
+Crawl-delay waits (s): [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+```
+
+The markdown version of the refunds page is 164 characters against 3,323 for the HTML. An agent that reads HTML pays for the navigation and scripts in tokens. For the refunds question, llms.txt ranked the Refunds page first by word overlap with the link notes, and the 40-word budget stopped the agent before it added Shipping. The second visit cost five 304 responses with no bodies, because the agent sent the ETags it had stored. `/admin/` was never requested: the agent checked robots.txt first. A bot not named in the file falls into `User-agent: *` with `Disallow: /`. Every request after the first waited the 1 second that `Crawl-delay` asks for. A production agent would also back off on 429 and 503 responses and cache robots.txt for at most 24 hours.
+
+### 3.9.7 Verifying bots: IP ranges and Web Bot Auth
+
+File: [`bot_verify.py`](code/03_agents/bot_verify.py). Needs `cryptography` (installed with most Python distributions; `pip install cryptography`).
+
+Part 1 is the site's view of one simulated day: genuine crawlers from their published ranges, scrapers that put `GPTBot` or `ClaudeBot` in the User-Agent but come from other addresses, and human visitors, some referred by AI products. The ranges use documentation address blocks; real ones come from each company's JSON file. Part 2 implements Web Bot Auth as described in draft-meunier-web-bot-auth-architecture-05: an Ed25519 HTTP Message Signature over `@authority` and `Signature-Agent`, with `created`, `expires`, a JWK-thumbprint `keyid`, a nonce and `tag="web-bot-auth"`.
+
+```python
+def verify_ip(user_agent, ip):
+    bot = claimed_bot(user_agent)
+    if bot is None:
+        return "not a declared AI bot"
+    addr = ipaddress.ip_address(ip)
+    return "verified " + bot if any(addr in n for n in NETWORKS[bot]) else "spoofed " + bot
+
+
+def sign_request(private_key, authority, agent_url, now, ttl=300, nonce=None):
+    keyid = jwk_thumbprint(private_key.public_key())
+    nonce = nonce or b64url(random.randbytes(64))
+    params = (f'("@authority" "signature-agent";key="sig1");created={now};expires={now + ttl}'
+              f';keyid="{keyid}";alg="ed25519";nonce="{nonce}";tag="web-bot-auth"')
+    sig = private_key.sign(signature_base(authority, agent_url, params).encode())
+    return {"Signature-Agent": f'sig1="{agent_url}"',
+            "Signature-Input": f"sig1={params}",
+            "Signature": f"sig1=:{base64.b64encode(sig).decode()}:"}
+
+
+def verify_request(headers, authority, key_directory, now, seen_nonces):
+    """Return (ok, reason). key_directory maps keyid -> public key, as fetched from the
+    URL in Signature-Agent and cached."""
+    try:
+        params = headers["Signature-Input"].split("=", 1)[1]
+        agent_url = headers["Signature-Agent"].split("=", 1)[1].strip('"')
+        sig = base64.b64decode(headers["Signature"].split("=", 1)[1].strip(":"))
+    except (KeyError, IndexError):
+        return False, "no signature"
+    fields = dict(p.split("=", 1) for p in params.split(";")[1:])
+    if fields.get("tag") != '"web-bot-auth"':
+        return False, "wrong tag"
+    created, expires = int(fields["created"]), int(fields["expires"])
+    if not created <= now <= expires:
+        return False, "expired or not yet valid"
+    nonce = fields.get("nonce", "")
+    if nonce in seen_nonces:
+        return False, "replayed nonce"
+    key = key_directory.get(fields["keyid"].strip('"'))
+    if key is None:
+        return False, "unknown key"
+    try:
+        key.verify(sig, signature_base(authority, agent_url, params).encode())
+    except InvalidSignature:
+        return False, "bad signature"
+    seen_nonces.add(nonce)
+    return True, "verified"
+```
+
+```text
+Part 1: 16,616 requests in one simulated day
+
+  verified ClaudeBot         6,000
+  verified GPTBot            4,000
+  not a declared AI bot      3,016
+  spoofed ClaudeBot          1,200
+  verified OAI-SearchBot       900
+  spoofed GPTBot               700
+  verified PerplexityBot       500
+  verified Claude-User         300
+
+AI company       pages crawled  unchanged  visitors sent  crawl : referral
+chatgpt.com              4,900        58%              5           980 : 1
+claude.ai                6,300        59%              2         3,150 : 1
+perplexity.ai              500        59%              9            56 : 1
+google.com sent 3,000 visitors (its crawler is not in this simulated log)
+
+Part 2: Web Bot Auth
+
+  signed request                            verified
+  same request replayed                     replayed nonce
+  signature sent to another site            bad signature
+  signature used after it expired           expired or not yet valid
+  signed by an unknown key                  unknown key
+  User-Agent says ClaudeBot, no signature   no signature
+
+Signature-Input header: sig1=("@authority" "signature-agent";key="sig1");created=1797379200;expires=1797379500;keyid="DCsKeynjDzjoKtJE...
+```
+
+The IP check flags all 1,900 spoofed requests (11% of the day), which a User-Agent filter would have counted as GPTBot and ClaudeBot. The crawl-to-referral column divides verified pages crawled by visitors arriving from each company's product. The simulation is set up to resemble the imbalance Cloudflare reported in 2025 (thousands of pages per visitor for some companies), and to have about 60% of crawls re-fetch pages that had not changed. In Part 2 the same signed request verifies once and is rejected the second time because its nonce was used. Sent to `bank.example`, the signature fails because the host name is part of what was signed. An expired signature, a key that is not in the directory and a request that only claims a name in the User-Agent are all rejected. The site needs only the bot's public key, fetched once from the `Signature-Agent` URL.
+
+### 3.9.8 Tests for 3.9.5–3.9.7
+
+File: [`test_web.py`](code/03_agents/test_web.py). Run with `pytest -q test_web.py` (the folder's other test needs `mcp`).
+
+```python
+def test_agent_obeys_robots_prefers_markdown_and_revalidates():
+    server, site = wa.start_site()
+    try:
+        agent = wa.Agent()
+        assert agent.fetch(site + "/admin/users")[0] is None
+        md = agent.markdown_for(site + "/docs/refunds.html")
+        assert md.startswith("# Refunds") and "<nav>" not in md
+        assert agent.markdown_for(site + "/docs/refunds.html").startswith("# Refunds")   # after a 304
+        assert agent.stats["not_modified"] >= 1
+        assert all(w == 1.0 for w in agent.waits)                     # Crawl-delay: 1
+        ctx = agent.answer_context(site, "How long do refunds take?")
+        assert "5 business days" in ctx and "rate limit" not in ctx
+    finally:
+        server.shutdown()
+```
+
+```text
+........                                                                 [100%]
+8 passed in 0.75s
+```
+
+The eight tests check that the RFC parser disagrees with `urllib.robotparser` on all four cases, group and preference selection on the news-site file, the 4xx/5xx rules, the aipref parsing rules (last value wins, non-token values are unknown, an uppercase key invalidates the dictionary), llms.txt link resolution against `Base URL`, the agent end to end against the local site, the IP check on the simulated log, and Web Bot Auth sign, verify, replay and wrong-host cases.
+
+## 3.10 Build project
 
 **An agent that books a meeting through a calendar tool** (from the 20-concept roadmap).
 
 1. Tools: `find_free_slots(attendees, duration, date_range)`, `create_event(title, start, end, attendees, idempotency_key)`, `ask_user(question)`. Start with a fake in-memory calendar, then wrap a real calendar API as an MCP server.
 2. Loop: reuse [`agent_loop.py`](code/03_agents/agent_loop.py) with `claude_llm`; add a 10-step limit and the repeated-call guard.
-3. Approval: `create_event` with external attendees needs user confirmation (an interrupt, as in 3.8.4).
+3. Approval: `create_event` with external attendees needs user confirmation (an interrupt, as in 3.9.4).
 4. Memory: store preferences such as "no meetings before 10am" in long-term memory and recall them before searching for slots.
 5. Evals: 20 requests ("30 minutes with Priya next week, not Friday") with expected outcomes; run each 3 times; report success rate, steps per task and cost per task.
 
