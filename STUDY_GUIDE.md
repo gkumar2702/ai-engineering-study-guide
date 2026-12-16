@@ -17,6 +17,7 @@ This file is the plan for working through the repository. It says what order to 
 - [Coding practice](#coding-practice)
 - [Interview rounds and where each is covered](#interview-rounds-and-where-each-is-covered)
 - [Revision and mock interviews](#revision-and-mock-interviews)
+  - [Talking about AI trends](#talking-about-ai-trends)
 - [Setup and costs](#setup-and-costs)
 - [Progress checklist](#progress-checklist)
 
@@ -271,6 +272,7 @@ For SQL, do [PostgreSQL Exercises](https://pgexercises.com/) during week 10.
 | Coding | Implement a component, or build a small service | Code in every topic | [Coding practice](#coding-practice) |
 | Backend and general system design | APIs, databases, caching, queues, rate limits | 10 | Hello Interview, System design in a hurry |
 | Model explanations and interpretability | SHAP and permutation importance, probes, steering, circuits, CoT faithfulness | 12, 9 | Topic 12 practice sets and ARENA exercises |
+| Motivation and AI trends | Whether you follow the field and can connect news to engineering work | 3, 8, 9, 12 | [Talking about AI trends](#talking-about-ai-trends) |
 | Behavioural | Past projects, decisions, conflicts | Not covered | Use your build projects as examples: what you measured, what you changed, what you would do differently |
 
 ## Revision and mock interviews
@@ -305,7 +307,45 @@ For SQL, do [PostgreSQL Exercises](https://pgexercises.com/) during week 10.
 2. 45 minutes: one design question from the list above.
 3. 25 minutes: one coding challenge.
 
-Afterwards, write down every question where you hesitated and add it to the revision list.
+Afterwards, write down every question where you hesitated and add it to the revision list. In one of the mock interviews, start with "What's happening in AI that interests you?" and answer it as described in the next section.
+
+### Talking about AI trends
+
+Many interviews include a question such as "What's happening in AI that interests you?", "What have you read recently?" or "Where do you think the field is going?". It usually comes at the start or the end, and it is short. The interviewer checks three things: that you follow the field, that you can tell what happened from what was claimed, and that you can connect news to the engineering work of the role. The follow-up question goes one level deeper ("How would a provider detect that?"), so talk only about trends you have studied.
+
+**How to answer, in about two minutes:**
+
+1. **Pick one or two trends, not seven.** Choose ones you have a source for and, if possible, code or a project of your own.
+2. **What happened**: one or two facts, each with a date and a source ("In February 2026 Anthropic reported…").
+3. **Why it matters technically**: the mechanism behind it.
+4. **What it means for the work**: what you would build, measure or change because of it.
+5. **What is uncertain**: who measured it, and who disagrees.
+
+The seven trends below each link to the part of this guide that covers them. The facts were checked in December 2026. Before an interview, spend 30 minutes checking the sources for newer events.
+
+| Trend | Facts to cite | Why it matters for an engineer | Study in this guide |
+| --- | --- | --- | --- |
+| Benchmarks saturate and leak | SWE-bench Verified went from about 40% to over 80% in about a year. METR (November 2026) finds the length of tasks agents can complete doubles about every 3.6 months | Public scores shortlist models; a private eval set built from your own failures decides | [Topic 4](04-evals.md#47-interview-qa), Q20 |
+| Agents and MCP | MCP is the common way to connect an agent to tools and data; A2A connects agents from different vendors to each other | Tool design, approval steps for risky actions, and the security of third-party MCP servers | [3.4 MCP on one page](03-ai-agents-memory-and-mcp.md#34-mcp-on-one-page), Q9–Q11 |
+| Distillation dispute | In February 2026 Anthropic reported over 16 million exchanges with Claude through about 24,000 fraudulent accounts run for DeepSeek, Moonshot and MiniMax. A US advisory in September 2026 named six Chinese companies; China rejects the claims | Providers detect distillation from patterns (volume on narrow targets, templated prompts, coordinated accounts); check a provider's terms before training on its outputs | [Distillation in the news](09-fine-tuning.md#distillation-in-the-news-the-2026-dispute), Q26–Q27, code 9.11.7 |
+| Energy and data-centre power | The IEA estimates data centres used about 485 TWh in 2025 and projects about 950 TWh in 2030. Google's median Gemini text prompt used 0.24 Wh in May 2025, 33× less than a year earlier. Reasoning responses use about 25× the energy of chat responses | Grid connections limit how fast capacity grows; energy per request falls with the same levers as cost (batching, smaller models, shorter outputs, caching, routing) | [Electricity and power](08-deployment.md#electricity-and-power), Q27–Q28, code 8.12.9 |
+| AI that helps build AI | Anthropic reported that over 80% of code merged into its codebase in May 2026 was written by Claude. OpenAI says it has an automated research intern and aims for an automated AI researcher by March 2028. METR finds models show worse judgment than experts where feedback is slow or unclear | Self-improvement loops work where an automatic checker scores the result; judges can be gamed, and the evaluator becomes the weak point | [9.8 AI that helps build AI](09-fine-tuning.md#98-ai-that-helps-build-ai), Q28–Q33, code 9.11.8–9.11.11 |
+| Bots on the web | AI companies use separate crawler names for training, search and user-requested fetches, so sites can allow one and block another. CDNs have enforced these rules since 2025, and Anthropic has honoured the IETF "no AI training" signal since 30 October 2026 | A crawler or agent you build must read robots.txt and usage signals, identify itself and stay within rate limits; sites verify bots by IP range or signature | [3.6 Agents and crawlers on the web](03-ai-agents-memory-and-mcp.md#36-agents-and-crawlers-on-the-web), Q24–Q28, code 3.9.5–3.9.7 |
+| Interpretability | Anthropic's December 2026 update says white-box monitoring runs on its training runs and internal deployments but is "not yet reliable enough to serve as a primary line of defense", and that Claude Mythos 5.2 is better than earlier models at solving problems without writing its reasoning down | Written reasoning is not always a faithful explanation; internal methods need open weights; probes on activations can be cheap monitors | [12.8 Interpretability in practice](12-interpretability.md#128-interpretability-in-practice-20232026), Q25, Q27 |
+
+**An example answer** (about 90 seconds):
+
+> "I've been following how labs use AI to build AI. Anthropic reported that over 80% of the code merged into its codebase in May 2026 was written by Claude, and OpenAI says it now has an automated research intern. What interests me is where these loops work. They work when an automatic checker scores the result, like tests passing or a kernel running faster. They fail when a model judge does the scoring, because training learns the judge's mistakes. I tried this on a small scale. A model trained on its own solutions that a checker accepted went from 4% to 42% correct, but with a lenient judge it reached 21% while the judge approved 71%. So in my own work I put the effort into the evaluator first. The part I'm unsure about is how far this goes: the figures come from the labs themselves, and METR finds models still show worse judgment than experts where feedback is slow."
+
+The small-scale result in the middle is code [9.11.8](09-fine-tuning.md#9118-a-model-that-improves-on-its-own-checked-solutions). Use it only after you have run it yourself, and replace it with your own project's numbers where you have them.
+
+**Mistakes to avoid:**
+
+- A number without a date or a source. Say "in May 2026, by Anthropic's own count", not "80% of code is written by AI".
+- Repeating a lab's claim as settled fact. Say who measured it, and mention independent measurements such as METR's where they exist.
+- Picking a trend you cannot go one level deeper on. If you mention distillation, be ready for "how would you detect it?"
+- Giving one side of a dispute. On distillation, say that China rejects the claims and that some industry leaders doubt how much distillation adds.
+- Hype words such as "AGI next year" or "game-changing". State what happened and what it changes for the work.
 
 ## Setup and costs
 

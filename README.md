@@ -2,7 +2,7 @@
 
 Study notes for AI engineer, applied scientist and senior data scientist interviews. Each topic has the key concepts, primary sources to read, free videos, MOOCs (full online courses), courses and repositories, online practice questions, interview questions with model answers (click a question to show its answer), runnable Python code with its output, and a build project.
 
-**Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, and how to revise and run mock interviews.
+**Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
 
 In total: 12 topics, 298 key concepts, 309 interview questions with answers, 82 code samples with 119 tests, 107 free videos (about 80 hours), 50 MOOC entries and 12 build projects.
 
