@@ -13,6 +13,7 @@ Deployment questions cover two paths: calling a hosted model through an API, or 
 - [8.5 Inference optimizations](#85-inference-optimizations)
 - [8.6 Serving engines and platforms](#86-serving-engines-and-platforms)
 - [8.7 Scaling: autoscaling, cold starts, regions](#87-scaling-autoscaling-cold-starts-regions)
+  - [Electricity and power](#electricity-and-power)
 - [8.8 Releasing models safely](#88-releasing-models-safely)
 - [8.9 Monitoring](#89-monitoring)
 - [8.10 Read and watch](#810-read-and-watch)
@@ -26,6 +27,7 @@ Deployment questions cover two paths: calling a hosted model through an API, or 
   - [Scaling](#scaling) (Q13–Q17)
   - [Releases](#releases) (Q18–Q21)
   - [Monitoring and cost](#monitoring-and-cost) (Q22–Q26)
+  - [Energy and power](#energy-and-power) (Q27–Q28)
 - [8.12 Code](#812-code)
 - [8.13 Build project](#813-build-project)
 
@@ -180,6 +182,25 @@ Google Cloud's Vertex AI and Microsoft's Azure AI Foundry offer the same kinds o
 - **Multi-region:** replicas in more than one region for availability and data residency, with the gateway routing by region and falling back across regions or to an API ([topic 6](06-ai-system-design.md#65-reliability-errors-retries-fallbacks)).
 - **Load balancing:** route by current load (queue length) instead of round robin, and send requests with the same prefix to the same replica so prefix caching works.
 
+### Electricity and power
+
+Electricity matters at two scales: the energy one request uses, and the power a data centre can get from the grid. In 2026 the second is the tighter limit on how fast AI capacity grows.
+
+| Figure | Source |
+| --- | --- |
+| Data centres worldwide used about 485 TWh in 2025, 17% more than in 2024; AI-focused data centres grew 50%. The IEA projects about 950 TWh in 2030, around 3% of the world's electricity, with AI-focused data centres tripling | [IEA: Key Questions on Energy and AI (2026)](https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary) |
+| US data centres used 176 TWh in 2023 (4.4% of US electricity), projected at 325–580 TWh (6.7–12%) by 2028 | [US DOE on the LBNL report (Dec 2024)](https://www.energy.gov/articles/doe-releases-new-report-evaluating-increase-electricity-demand-data-centers) |
+| The median Gemini Apps text prompt used 0.24 Wh in May 2025, counting the whole stack: AI accelerators 0.14 Wh, host CPU and memory 0.06 Wh, idle reserve machines 0.02 Wh, data-centre overhead (cooling, power conversion) 0.02 Wh. Counting only active chips gives 0.10 Wh. Energy per median prompt fell 33× in one year | [Google paper](https://arxiv.org/abs/2508.15734) and [blog post](https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference) |
+| A typical GPT-4o query is estimated at about 0.3 Wh, a tenth of the 3 Wh figure often quoted from 2023 | [Epoch AI (Feb 2025)](https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use) |
+| Across 46 models on H100 and B200 GPUs: reasoning tasks used about 25× the energy per response of chat, because answers are longer and long sequences allow smaller batches; video generation can use over 100× the energy of an image; GPU utilization alone changes energy 3–5× | [ML.ENERGY: Where Do the Joules Go? (Jan 2026)](https://arxiv.org/abs/2601.22076), [leaderboard](https://ml.energy/leaderboard) |
+| Energy per AI task is falling by at least 10× a year, but reasoning, agent and video requests can use hundreds or thousands of times the energy of a simple text query. Grid connections, gas turbines, transformers and memory chips are in short supply; slow grid connections are pushing US developers to build gas generation on site | [IEA: Key Questions on Energy and AI (2026)](https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary) |
+
+What this means when you build or run an LLM service:
+- **State the measurement boundary.** Per-request figures differ by 10× partly because of what they count. Google's full-stack figure is 1.72× its accelerator energy; a chips-only estimate at theoretical utilization is lower still.
+- **Energy per request = output tokens × energy per token.** Energy per token falls as the batch grows, until the GPU is fully used. So the levers are the ones that cut cost: batch to the latency limit, use a smaller or quantized model when it passes evals, keep outputs short, cache prefixes and answers, and send easy requests to models without reasoning.
+- **Electricity is a small share of cost; power is the limit on capacity.** At industrial prices, the electricity for a fully loaded GPU-hour (including host, idle reserve and cooling) is about 3% of the rental price ([8.12.9](#8129-energy-per-request-and-a-sites-power-budget)). What a provider can't easily buy is more megawatts: a site's grid connection fixes how many GPUs it can run. When power is fixed, throughput per watt (tokens per second per watt, which is tokens per joule) decides how many users the site can serve.
+- **Reasoning and agents change the arithmetic.** In 8.12.9, a 100 MW site that can serve about 32 billion chat answers a day serves about 1.4 billion reasoning answers. Cap reasoning effort and agent steps per request, and turn reasoning off where evals show it doesn't help.
+
 ## 8.8 Releasing models safely
 
 A "model release" includes any change that alters outputs: new weights, a new provider model version, a prompt change, new retrieval settings, a new quantization.
@@ -223,6 +244,7 @@ For hosted APIs, pin dated model versions where offered, and treat a provider's 
 | [KServe](https://kserve.github.io/website/), [Ray Serve](https://docs.ray.io/en/latest/serve/index.html), [Kubernetes HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/), [KEDA](https://keda.sh/) | Running and scaling model servers |
 | [Google SRE workbook: Canarying releases](https://sre.google/workbook/canarying-releases/) and [SRE book: SLOs](https://sre.google/sre-book/service-level-objectives/) | Canary design; SLIs, SLOs and error budgets |
 | [safetensors](https://github.com/safetensors/safetensors) | Safe, fast weight format (no code execution on load) |
+| [IEA: Key Questions on Energy and AI (2026)](https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary), [Google: Measuring the environmental impact of delivering AI at Google scale](https://arxiv.org/abs/2508.15734), [ML.ENERGY: Where Do the Joules Go?](https://arxiv.org/abs/2601.22076) and [leaderboard](https://ml.energy/leaderboard), [Epoch AI: How much energy does ChatGPT use?](https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use) | Data-centre electricity demand, energy per request and how to measure it ([8.7](#electricity-and-power)) |
 | [Amazon Bedrock overview](https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html), [Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html), [Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html), [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | A managed platform's model access, RAG, guardrails and agent services ([8.6](#86-serving-engines-and-platforms)) |
 
 Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
@@ -470,9 +492,25 @@ Spend by provider, model, feature and tenant over time; cost per request and per
 
 </details>
 
+### Energy and power
+
+<details>
+<summary><b>Q27. How much energy does one LLM request use, and what decides it?</b></summary>
+
+Published figures for a short text prompt are a fraction of a watt-hour: Google measured 0.24 Wh for the median Gemini Apps text prompt in May 2025, and Epoch AI estimated about 0.3 Wh for a typical GPT-4o query. The figure depends on four things. Output tokens: energy per response is output tokens times energy per token, so a reasoning answer of 7,000 tokens costs far more than a 600-token chat answer (about 23× in ML.ENERGY's measurements on one model). Energy per token: lower for smaller or quantized models and for larger batches, up to the point where the GPU is fully used. The measurement boundary: counting only the accelerators misses host CPUs and memory, idle machines kept for spikes, and cooling (Google's full-stack figure is 1.72× its accelerator energy). The task: an agent that makes 20 model calls uses roughly 20 requests' worth. Say which of these a number includes before comparing it with another.
+
+</details>
+
+<details>
+<summary><b>Q28. Data centres are short of power. How does that change how you serve models?</b></summary>
+
+When a site's power is fixed, the number of users it can serve is set by throughput per watt (tokens per joule), so energy efficiency becomes capacity, not only a cost or carbon issue. In practice: batch up to the latency SLO, since energy per token falls until the GPU is saturated; use the smallest or quantized model that passes evals; route easy requests away from reasoning models and cap reasoning tokens and agent steps; cache prefixes and repeated answers; move batch jobs to hours or regions with spare capacity; and track energy per request (or GPU-seconds per request as a proxy) on the same dashboard as cost and latency. For a company buying API access, the effect shows up as rate limits, capacity reservations and prices for reasoning-heavy models, so plan fallbacks and keep the ability to switch models ([8.7](#electricity-and-power), [8.12.9](#8129-energy-per-request-and-a-sites-power-budget)).
+
+</details>
+
 ## 8.12 Code
 
-All scripts are in [`code/08_deployment/`](code/08_deployment/) and were run on 13 Dec 2026 on an Apple M3 laptop with 8 GB of memory; output is shown under each. None needs an API key or a data-centre GPU. 8.12.8 needs an NVIDIA GPU and was not run.
+All scripts are in [`code/08_deployment/`](code/08_deployment/) and were run on 13 Dec 2026 on an Apple M3 laptop with 8 GB of memory; output is shown under each. None needs an API key or a data-centre GPU. 8.12.8 needs an NVIDIA GPU and was not run. 8.12.9 was added and run on 16 Dec 2026.
 
 ### 8.12.1 GPU memory calculator
 
@@ -861,6 +899,74 @@ for c in (1, 8, 32, 128):
 ```
 
 Cost per 1,000 requests = GPU price per hour ÷ (requests per second × 3,600) × 1,000, using the highest concurrency that still meets the latency SLO.
+
+### 8.12.9 Energy per request and a site's power budget
+
+File: [`energy.py`](code/08_deployment/energy.py). Tests: [`test_energy.py`](code/08_deployment/test_energy.py).
+
+The inputs are published measurements, not values measured on this laptop. Accelerator energy per output token comes from ML.ENERGY's Table 1 for Qwen 3 32B on one B200 GPU (0.151 J per token for chat at batch 512, 0.209 J at batch 128, 0.312 J for reasoning). The factors that turn accelerator energy into energy at the meter come from Google's breakdown of its 0.24 Wh prompt. The agent workload, average site load, electricity price and GPU rental price are assumptions marked in the file.
+
+```python
+HOST_RATIO = 0.06 / 0.14      # host CPU + DRAM energy per unit of accelerator energy
+IDLE_SHARE = 0.02 / 0.20      # idle reserve energy per unit of active (accelerator + host) energy
+PUE = 1.09                    # Google fleet average; facility energy / IT energy
+
+
+def full_stack_wh(accel_wh, host_ratio=HOST_RATIO, idle_share=IDLE_SHARE, pue=PUE):
+    """Accelerator energy -> energy at the data centre's meter."""
+    active = accel_wh * (1 + host_ratio)
+    return active * (1 + idle_share) * pue
+
+
+WORKLOADS = [
+    Workload("chat answer, batch 512", 1, 627, 0.151),
+    Workload("chat answer, batch 128", 1, 627, 0.209),
+    Workload("reasoning answer", 1, 7035, 0.312),
+    Workload("agent task, 20 calls", 20, 627, 0.209),   # ASSUMED: 20 chat-sized calls
+]
+
+
+def requests_per_day(wh_per_request, site_mw=SITE_MW, avg_load=AVG_LOAD):
+    wh_per_day = site_mw * 1e6 * avg_load * 24
+    return wh_per_day / wh_per_request
+```
+
+```text
+Check: Google's accelerator energy 0.14 Wh -> full stack 0.240 Wh (Google reports 0.24 Wh)
+Full-stack factor: 1.71x the accelerator energy
+
+workload                  accel Wh  total Wh  x chat    requests/day at 100 MW
+chat answer, batch 512       0.026     0.045     1.0            31,966,814,556
+chat answer, batch 128       0.036     0.062     1.4            23,095,641,139
+reasoning answer             0.610     1.044    23.2             1,378,875,814
+agent task, 20 calls         0.728     1.247    27.7             1,154,782,057
+
+A site serving 10 billion requests a day needs, on average:
+  chat answer, batch 512        19 MW
+  chat answer, batch 128        26 MW
+  reasoning answer             435 MW
+  agent task, 20 calls         520 MW
+
+Electricity for one GPU-hour at full load: 1.71 kWh, $0.137, 2.7% of a $5.00 rental
+  at $0.05/kWh: 1.7%
+  at $0.15/kWh: 5.1%
+  at $0.30/kWh: 10.3%
+```
+
+What the output shows:
+- **The factors reproduce Google's figure:** 0.14 Wh of accelerator energy becomes 0.240 Wh at the meter, and the factor of 1.71 matches the 1.72 in Google's paper.
+- **Batch size:** running the same chat workload at batch 128 instead of 512 uses 1.4× the energy per answer.
+- **Reasoning and agents:** a reasoning answer uses 23× the energy of a chat answer, and the same 100 MW site serves 23× fewer of them. Moving 10 billion daily requests from chat to reasoning would take the power from about 19 MW to about 435 MW.
+- **Electricity vs rental:** electricity is about 3% of the cost of a rented GPU-hour at $0.08 per kWh and still about 10% at $0.30, so power limits capacity more than it adds to cost per request.
+
+The chat figure (0.045 Wh) is lower than Google's 0.24 Wh because a 32B model on one new GPU is smaller than the models behind a consumer assistant, and Google's median includes its own mix of hardware and prompts. The agent row understates real agents, whose context grows with each call. Use the script to compare options under stated assumptions, not as a measurement.
+
+```text
+$ pytest -q test_energy.py
+4 passed in 0.18s
+```
+
+The tests check that the factors reproduce Google's 0.24 Wh and 1.72×, that the workloads reproduce ML.ENERGY's 95 J and 2,192 J per response and the 23× ratio, that site capacity is inversely proportional to energy per request, and that electricity stays under 5% of GPU rental at industrial prices.
 
 ## 8.13 Build project
 

@@ -26,8 +26,8 @@ This file is the plan for working through the repository. It says what order to 
 | --- | --- | --- |
 | Topics | 11 | `01-llm-basics.md` to `11-frameworks.md` |
 | Key concepts | 271 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 268 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 63, with 93 tests | `code/`, explained in each topic's "Code" section |
+| Interview questions with model answers | 270 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 64, with 97 tests | `code/`, explained in each topic's "Code" section |
 | Videos | 96, about 72 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 11 | the last section of each topic |
