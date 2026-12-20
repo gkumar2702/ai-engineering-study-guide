@@ -19,8 +19,10 @@ An LLM predicts the next token from the tokens before it, one token at a time. E
   - [Generation and inference](#generation-and-inference) (Q8–Q12)
   - [Prompting and output control](#prompting-and-output-control) (Q13–Q16)
   - [Training, reliability and cost](#training-reliability-and-cost) (Q17–Q21)
+  - [Evaluation and scaling](#evaluation-and-scaling) (Q22–Q23)
 - [1.6 Code](#16-code)
 - [1.7 Build project](#17-build-project)
+- [Teaching notes](#teaching-notes)
 
 ---
 
@@ -33,7 +35,7 @@ An LLM predicts the next token from the tokens before it, one token at a time. E
 5. **Sample.** Temperature, top-k and top-p turn the scores into one chosen token.
 6. **Repeat.** The chosen token is appended and the loop returns to step 3 until a stop token or `max_tokens`.
    - **Prefill** processes the whole prompt in parallel. It is compute-bound and sets the time to first token (TTFT).
-   - **Decode** produces one token per step. It is memory-bandwidth-bound and sets tokens per second.
+   - **Decode** produces one token per step. Each step reads every model weight from GPU memory to do a small amount of arithmetic, so its speed is limited by how fast memory can be read (memory-bandwidth-bound), not by arithmetic. It sets tokens per second. The [teaching notes](#the-hardest-idea-explained) work through the numbers.
    - The **KV cache** stores every past token's keys and values so decode steps don't recompute them.
 
 ```mermaid
@@ -49,7 +51,7 @@ flowchart LR
 
 | Concept | What it is | What interviewers check |
 | --- | --- | --- |
-| Token, BPE | A subword unit. BPE starts from bytes and repeatedly merges the most frequent adjacent pair. English averages about 0.75 words (4 characters) per token. | Cost and context limits are counted in tokens; code and non-English text need more tokens; why models miscount letters in a word |
+| Token, BPE | A subword unit. BPE starts from bytes and repeatedly merges the most frequent adjacent pair. English averages about 0.75 words (4 characters) per token, but the ratio depends on the tokenizer. | Cost and context limits are counted in tokens; code and non-English text need more tokens; why models miscount letters in a word |
 | Embedding | A learned vector: per token inside the model, or per text from an embedding model used for search | Token embeddings vs sentence embeddings |
 | Positional encoding | Gives attention a sense of order: sinusoidal (original paper), learned, RoPE, ALiBi | Attention without positions ignores word order; RoPE scaling extends context length |
 | Self-attention | Each token's query is compared with every key; softmax weights then mix the values | The formula, the √d_k scaling, O(n²) cost in sequence length |
@@ -57,7 +59,7 @@ flowchart LR
 | Causal mask | Token t can attend only to tokens at positions up to t | Decoder-only (GPT) vs encoder (BERT) vs encoder-decoder (T5) |
 | Feed-forward, MoE | The per-token MLP holds most parameters. MoE swaps it for many expert MLPs plus a router that picks the top k per token. | Total vs active parameters: Mixtral 8x7B has 47B total, 13B active per token |
 | Context window | The maximum number of prompt plus output tokens | Lost in the middle; long context vs RAG; cost grows with length |
-| Temperature | Divides the logits before softmax: below 1 sharpens the distribution, above 1 flattens it | Temperature 0 is still not fully deterministic |
+| Temperature | Divides the logits before softmax: below 1 sharpens the distribution, above 1 flattens it | Temperature 0 is still not fully deterministic; the Claude API no longer accepts a temperature setting (Q8) |
 | Top-k, top-p | Sample from the k most likely tokens, or from the smallest set whose probability adds up to at least p | Top-p adapts to how confident the model is |
 | KV cache | Keys and values of past tokens, kept in GPU memory and reused at every decode step | The memory formula; why long contexts limit batch size |
 | Prompt (prefix) caching | The KV cache of an identical prompt prefix (system prompt, tool definitions, a long document) is kept and reused by later requests, skipping that part of prefill | Put static content first and the variable part last; prompt caching vs semantic caching (Q21) |
@@ -67,7 +69,9 @@ flowchart LR
 | Function (tool) calling | The model outputs a tool name and arguments; your code runs the tool and returns the result | The model never runs the tool itself |
 | Reasoning models | Models trained with reinforcement learning to write a long chain of thought (thinking tokens) before answering | Better on maths, code and planning; slower and dearer |
 | Hallucination | Fluent output that the sources or facts don't support | Causes and mitigations |
-| Token pricing | Billed per million input and output tokens; output costs about 4 to 5 times input; a prompt-cache read costs 0.1 times the input price on most Claude models | Estimating a monthly bill |
+| Token pricing | Billed per million input and output tokens; output costs about 5 times input (5 to 6 times at Anthropic, OpenAI and Google in Dec 2026); a prompt-cache read costs 0.025 to 0.1 times the input price, depending on the Claude model | Estimating a monthly bill |
+| Perplexity | exp of the average negative log-likelihood per token: how many equally likely choices the model is, on average, unsure between | Only comparable between models with the same tokenizer (Q22) |
+| Scaling laws | Loss falls predictably as parameters, data and compute grow; Chinchilla gives the compute-optimal split between model size and training tokens | Why current small models are trained far past Chinchilla-optimal (Q23) |
 | Pretraining, SFT, RLHF, DPO | Next-token prediction on web-scale text, then instruction tuning, then preference optimization | What each stage changes in the model's behaviour |
 | Multimodal input | Images and audio are encoded into tokens the model attends to alongside text | Image tokens count against context and cost |
 | Streaming | Tokens are sent to the client as they are generated, usually over server-sent events | Lower perceived latency; parsing partial JSON |
@@ -119,13 +123,15 @@ Worked example, Llama 3 8B in fp16: 2 × 32 × 8 × 128 × 2 = 131,072 bytes (12
 | [Lost in the Middle](https://arxiv.org/abs/2307.03172) (Liu et al., 2023) | Models use information at the start and end of a long context better than in the middle |
 | [Chain-of-Thought Prompting](https://arxiv.org/abs/2201.11903) (Wei et al., 2022) | The paper that showed step-by-step reasoning improves multi-step tasks |
 | [InstructGPT](https://arxiv.org/abs/2203.02155) (Ouyang et al., 2022) | The SFT, reward model and PPO pipeline behind RLHF |
+| [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/) (Thinking Machines, 2025) | Why temperature 0 still gives different outputs (batch size changes the order of floating-point additions) and how batch-invariant kernels fix it (Q8) |
+| [Scaling Laws for Neural Language Models](https://arxiv.org/abs/2001.08361) (Kaplan et al., 2020) and [Chinchilla](https://arxiv.org/abs/2203.15556) (Hoffmann et al., 2022) | Loss as a power law in parameters, data and compute; the compute-optimal balance of model size and training tokens (Q23) |
 | [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (2024) | A sparse MoE model: 8 experts, 2 active per token |
 | [Anthropic: Prompt engineering overview](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview) | Practical prompting techniques from a model provider |
 | [Claude docs: Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) | Constrained decoding with JSON schemas, used in [1.6.5](#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk) |
 | [Claude docs: Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting) | Counting tokens before sending a request |
 | [Claude docs: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) and [Pricing](https://platform.claude.com/docs/en/about-claude/pricing) | How prefix caching works and what cache reads and writes cost |
 
-Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 20 Dec 2026.
 
 ### Videos
 
@@ -134,25 +140,25 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [3Blue1Brown: Large Language Models explained briefly](https://www.youtube.com/watch?v=LPZh9BOjkQs) (2024) | 8 min | The whole pipeline in one picture. Watch this first. |
 | [3Blue1Brown: Transformers, the tech behind LLMs](https://www.youtube.com/watch?v=wjZofJX0v4M) (2024) | 27 min | Tokens, embeddings, the unembedding matrix, softmax and temperature ([1.1](#11-how-one-request-flows-through-the-model)) |
 | [3Blue1Brown: Attention in transformers, step-by-step](https://www.youtube.com/watch?v=eMlx5fFNoYc) (2024) | 26 min | Queries, keys and values, the causal mask, multi-head attention ([1.6.2](#162-scaled-dot-product-and-multi-head-attention-in-numpy)) |
-| [3Blue1Brown: How might LLMs store facts](https://www.youtube.com/watch?v=9-Jl0dxWQs8) (2024) | 22 min | What the MLP blocks do between attention layers |
+| [3Blue1Brown: How might LLMs store facts](https://www.youtube.com/watch?v=9-Jl0dxWQs8) (2024) | 23 min | What the MLP blocks do between attention layers |
 | [StatQuest: Transformer Neural Networks, Clearly Explained](https://www.youtube.com/watch?v=zxQyTK8quyY) (2023) | 36 min | How a transformer works, one step at a time, on a short translation example |
 | [Umar Jamil: LLaMA explained: KV cache, RoPE, RMSNorm, GQA, SwiGLU](https://www.youtube.com/watch?v=Mn_9W1nCFLo) (2023) | 1 h 11 min | The parts of a modern decoder that [1.2](#12-key-concepts) and [1.3](#13-core-formulas) list, with the maths |
 | [Umar Jamil: Attention is all you need, model explanation with maths](https://www.youtube.com/watch?v=bCz4OMemCcA) (2023) | 58 min | The original transformer, training and inference |
-| [Stanford CS229: Building Large Language Models](https://www.youtube.com/watch?v=9vM4p9NN0Ts) (2024) | 1 h 44 min | A guest lecture by Yann Dubois on building a ChatGPT-like model: pretraining and post-training (SFT, RLHF), with the data, algorithms and evaluation for each |
+| [Stanford CS229: Building Large Language Models](https://www.youtube.com/watch?v=9vM4p9NN0Ts) (2024) | 1 h 45 min | A guest lecture by Yann Dubois on building a ChatGPT-like model: pretraining and post-training (SFT, RLHF), with the data, algorithms and evaluation for each |
 | [Karpathy: Deep Dive into LLMs like ChatGPT](https://www.youtube.com/watch?v=7xTGNNLPyMI) (2025) | 3 h 31 min | Data, tokenization, training, SFT, RLHF, hallucinations, tool use, reasoning models; covers most of this topic |
 | [Karpathy: How I use LLMs](https://www.youtube.com/watch?v=EWvNQjAaOHw) (2025) | 2 h 11 min | Context windows, tools, reasoning models and file inputs from the user's side |
 | [Karpathy: Let's reproduce GPT-2 (124M)](https://www.youtube.com/watch?v=l8pRSuU81PU) (2024) | 4 h 1 min | Train a GPT-2 end to end; watch after "Let's build GPT" in the table above |
-| [Grant Sanderson: Visualizing transformers and attention](https://www.youtube.com/watch?v=KJtZARuO3JY) (2024) | 57 min | A talk that summarises chapters 5–7 of the 3Blue1Brown series |
+| [Grant Sanderson: Visualizing transformers and attention](https://www.youtube.com/watch?v=KJtZARuO3JY) (2024) | 58 min | A talk that summarises chapters 5–7 of the 3Blue1Brown series |
 
-Playlists: [3Blue1Brown: Neural networks](https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) (chapters 1–7, from neurons to transformers), [Karpathy: Neural Networks: Zero to Hero](https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ) (backpropagation to GPT, in code), [Stanford CS336: Language Modeling from Scratch, 2025](https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_) (a full graduate course: tokenization, architectures, GPUs, scaling, data, alignment).
+Playlists: [3Blue1Brown: Neural networks](https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi) (chapters 1–7, from neurons to transformers), [Karpathy: Neural Networks: Zero to Hero](https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ) (backpropagation to GPT, in code), [Stanford CS336: Language Modeling from Scratch, Spring 2026](https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) ([Spring 2025](https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_)) (a full graduate course: tokenization, architectures, GPUs, scaling, data, alignment).
 
 ### MOOCs (full online courses)
 
-Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
-| [Stanford CS224N: Natural Language Processing with Deep Learning](https://web.stanford.edu/class/cs224n/) ([Spring 2024 lectures](https://www.youtube.com/playlist?list=PLoROMvodv4rOaMFbaqxPDoLWjDaRAdP9D)) | Free lecture videos (Christopher Manning), slides and assignments | Word vectors, neural networks, attention and transformers, pretraining and post-training. The university course behind most of [1.1](#11-how-one-request-flows-through-the-model) and [1.2](#12-key-concepts) |
+| [Stanford CS224N: Natural Language Processing with Deep Learning](https://web.stanford.edu/class/cs224n/) ([Spring 2024 lectures](https://www.youtube.com/playlist?list=PLoROMvodv4rOaMFbaqxPDoLWjDaRAdP9D)) | Free lecture videos (Christopher Manning), slides and assignments. The course runs every Winter; Spring 2024 is the latest public recording | Word vectors, neural networks, attention and transformers, pretraining and post-training. The university course behind most of [1.1](#11-how-one-request-flows-through-the-model) and [1.2](#12-key-concepts) |
 | [MIT 6.S191: Introduction to Deep Learning](https://introtodeeplearning.com/) ([YouTube playlist](https://www.youtube.com/playlist?list=PLtBw6njQRU-rwp5__7C0oIVt26ZgjG9NI)) | Free lectures and software labs, updated every year | Neural network basics, sequence models, attention and generative models. Take this first if backpropagation and attention are new to you |
 | [Stanford CS25: Transformers United](https://web.stanford.edu/class/cs25/) ([YouTube playlist](https://www.youtube.com/playlist?list=PLoROMvodv4rNiJRchCzutFw5ItR_Z27CM)) | Free; a seminar of guest talks, one season a year (V6 is the current one) | Talks by researchers from the major labs on transformer architectures, scaling, reasoning and current research. Pick talks by title; there is no fixed order |
 | [Kaggle and Google: 5-Day Gen AI Intensive](https://www.kaggle.com/learn-guide/5-day-genai) | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings | One day each on foundational models and prompt engineering, embeddings and vector stores, agents, domain-specific LLMs, and MLOps for generative AI |
@@ -163,7 +169,7 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 | Resource | What you get from it |
 | --- | --- |
 | [Hugging Face LLM Course](https://huggingface.co/learn/llm-course) | Transformers, tokenizers and fine-tuning with the Hugging Face libraries, chapter by chapter |
-| [Stanford CS336 course site](https://cs336.stanford.edu/spring2025) and [assignment 1](https://github.com/stanford-cs336/assignment1-basics) | Lectures plus an assignment that has you implement a BPE tokenizer, a transformer language model and AdamW yourself, with tests |
+| [Stanford CS336 course site](https://cs336.stanford.edu/) (Spring 2026) and [assignment 1](https://github.com/stanford-cs336/assignment1-basics) | Lectures plus an assignment that has you implement a BPE tokenizer, a transformer language model and AdamW yourself, with tests |
 | [karpathy/nn-zero-to-hero](https://github.com/karpathy/nn-zero-to-hero), [karpathy/minbpe](https://github.com/karpathy/minbpe), [karpathy/nanoGPT](https://github.com/karpathy/nanoGPT) | The notebooks for the Zero to Hero videos, a minimal BPE tokenizer with exercises, and a small GPT training codebase |
 | [rasbt/LLMs-from-scratch](https://github.com/rasbt/LLMs-from-scratch) | Notebooks that build a GPT in PyTorch step by step: tokenization, attention, pretraining, fine-tuning (the code for Sebastian Raschka's book) |
 | [mlabonne/llm-course](https://github.com/mlabonne/llm-course) | A roadmap of LLM fundamentals, the LLM scientist and the LLM engineer tracks, with Colab notebooks |
@@ -185,10 +191,10 @@ Answer each question out loud before reading the answer, then compare it with [1
 | Source | Questions for this topic | Answers |
 | --- | --- | --- |
 | [KalyanKS-NLP: LLM Interview Questions and Answers Hub](https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub) | 100+ questions; Q1–Q25 cover tokenization, embeddings, self-attention, masking and the KV cache | In the repository (the author also sells a book; it isn't needed) |
-| [AI Engineer Interview Questions: LLM fundamentals](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/02-llm-fundamentals) and [prompt engineering and context](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/03-prompt-engineering-and-context) | A crash course followed by 68 and 53 questions | In the repository |
+| [AI Engineer Interview Questions: LLM fundamentals](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/02-llm-fundamentals) and [prompt engineering and context](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/03-prompt-engineering-and-context) | A crash course followed by 69 and 54 questions | In the repository |
 | [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: attention, BPE tokenizer, sampling, positional encodings, layer norm and softmax, KV cache, a mini GPT forward pass, constrained JSON decoding | A reference solution and tests in each file |
 | [Awesome Generative AI Guide: 62 common GenAI questions](https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/main/interview_prep/60_gen_ai_questions.md) | The "Large Language Models" (17) and "Embeddings" (14) sections | In the file |
-| [AI Engineering Interview Questions (Amit Shekhar): LLM fundamentals](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llm-fundamentals) and [prompt engineering](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#prompt-engineering) | 87 and 31 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (72 of 87 and 13 of 31) |
+| [AI Engineering Interview Questions (Amit Shekhar): LLM fundamentals](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llm-fundamentals) and [prompt engineering](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#prompt-engineering) | 89 and 32 questions (counted 20 Dec 2026; the repository is updated often) | 75 of 89 and 14 of 32 link to an answer on the author's blog or YouTube channel; the rest have no answer |
 | [LLMInterviewQuestions: prompt engineering and basics](https://github.com/llmgenai/LLMInterviewQuestions#prompt-engineering--basics-of-llm) and [language models internal working](https://github.com/llmgenai/LLMInterviewQuestions#language-models-internal-working) | Question lists collected from interviews at large companies | Questions only; the answers are in a paid course |
 
 ## 1.5 Interview Q&A
@@ -200,7 +206,7 @@ Answer each question out loud before opening it. A strong answer gives the mecha
 <details>
 <summary><b>Q1. What is a token, and why do LLM APIs bill per token instead of per word?</b></summary>
 
-A token is a subword unit produced by the tokenizer. BPE tokenizers start from bytes and merge the most frequent adjacent pairs into new tokens, so common words become one token while rare words, numbers and code split into several. English averages about 0.75 words (4 characters) per token. The model's compute and memory grow with the number of tokens, and context limits are counted in tokens, so billing follows tokens. Two consequences: languages other than English often need several times more tokens for the same content, and models are poor at character-level tasks ("how many r's in strawberry") because they see tokens, not letters.
+A token is a subword unit produced by the tokenizer. BPE tokenizers start from bytes and merge the most frequent adjacent pairs into new tokens, so common words become one token while rare words, numbers and code split into several. English averages about 0.75 words (4 characters) per token with OpenAI's tokenizers; other tokenizers differ, and Claude 4.7 and later models produce about 30% more tokens for the same text than earlier Claude models ([pricing page](https://platform.claude.com/docs/en/about-claude/pricing)), so count tokens with the tokenizer of the model you will use. The model's compute and memory grow with the number of tokens, and context limits are counted in tokens, so billing follows tokens. Two consequences: languages other than English often need several times more tokens for the same content, and models are poor at character-level tasks ("how many r's in strawberry") because they see tokens, not letters.
 
 </details>
 
@@ -251,14 +257,14 @@ Encoder-only (BERT) attends in both directions and is trained to fill in masked 
 <details>
 <summary><b>Q8. With temperature 0, do you get the same answer every time?</b></summary>
 
-Not guaranteed. Temperature 0 means greedy decoding, which is deterministic in theory, but in practice: GPU floating-point addition is not associative, so results depend on the order of operations; the provider batches your request with others, which changes the kernels used; close logits can flip; MoE routing can change; and providers update models. For reproducibility, pin the model version, log the full prompt and parameters, and test with eval sets and scores rather than exact string matches. Some current models do not accept sampling parameters at all: Claude Sonnet 5.5 returns a 400 error for `temperature`, `top_p` and `top_k` ([migration guide](https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide)), so run each eval case several times and measure the variation instead.
+Not guaranteed. Temperature 0 means greedy decoding (always take the highest-scoring token), which is deterministic in theory. In practice the main cause of variation is that the provider batches your request with other users' requests, and the batch size depends on server load. GPU kernels choose a different order of floating-point additions for different batch sizes, floating-point addition is not associative, so the logits change slightly, and when two tokens are close the chosen token flips; every later token then differs. Thinking Machines ([Horace He, Sep 2025](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)) sampled 1,000 completions at temperature 0 from Qwen3-235B and got 80 different outputs; with batch-invariant kernels all 1,000 were identical, at a cost in speed (26 s vs 42 s on their benchmark). MoE routing and model updates add more variation. For reproducibility, pin the model version, log the full prompt and parameters, and test with eval sets and scores rather than exact string matches. On the Claude API the question has changed: Claude 4.7 and later models accept only the default sampling values, and API version `2026-10-21` (Python SDK 2.0 and later) returns a 400 error for `temperature`, `top_p` or `top_k` on every model, even at the default value ([migration guide](https://platform.claude.com/docs/en/api/migration-2026-10-21)). So run each eval case several times and measure the variation instead.
 
 </details>
 
 <details>
 <summary><b>Q9. Top-k vs top-p: how do they differ, and which would you use?</b></summary>
 
-Top-k always keeps k tokens. When the model is confident, k = 50 still lets unlikely tokens in; when it is unsure, 50 may be too few. Top-p (nucleus sampling) keeps the smallest set of tokens whose probabilities add up to p, so the set shrinks when the model is confident and grows when it is not. Common settings: temperature 0 for extraction and classification; temperature around 0.7 with top-p 0.9 to 0.95 for open-ended writing. Tune temperature or top-p, usually not both, and check with evals. Code: [1.6.3](#163-temperature-top-k-and-top-p-sampling).
+Top-k always keeps k tokens. When the model is confident, k = 50 still lets unlikely tokens in; when it is unsure, 50 may be too few. Top-p (nucleus sampling) keeps the smallest set of tokens whose probabilities add up to p, so the set shrinks when the model is confident and grows when it is not. Common settings: temperature 0 for extraction and classification; temperature around 0.7 with top-p 0.9 to 0.95 for open-ended writing. Tune temperature or top-p, usually not both, and check with evals. These settings apply to self-hosted models and to providers that still accept them; the Claude API no longer does (Q8). Code: [1.6.3](#163-temperature-top-k-and-top-p-sampling).
 
 </details>
 
@@ -272,7 +278,7 @@ At each decode step the new token's query must attend to the keys and values of 
 <details>
 <summary><b>Q11. Why is prefill fast and decode slow? Why do output tokens cost more than input tokens?</b></summary>
 
-Prefill processes all prompt tokens at once as large matrix multiplications, so the GPU's compute units stay busy (compute-bound). Decode generates one token per step, and every step must read all model weights and the KV cache from GPU memory to do a small amount of arithmetic (memory-bandwidth-bound). An output token therefore uses much more GPU time than an input token, and providers price output tokens about 4 to 5 times higher. The matching metrics: time to first token (queueing plus prefill) and time per output token.
+Prefill processes all prompt tokens at once as large matrix multiplications, so the GPU's compute units stay busy (compute-bound). Decode generates one token per step, and every step must read all model weights and the KV cache from GPU memory to do a small amount of arithmetic (memory-bandwidth-bound). An output token therefore uses much more GPU time than an input token, and providers price output tokens about 5 times higher (5 to 6 times at Anthropic, OpenAI and Google in Dec 2026). The matching metrics: time to first token (queueing plus prefill) and time per output token.
 
 </details>
 
@@ -325,7 +331,7 @@ Pretraining: next-token prediction on trillions of tokens. The model learns lang
 <details>
 <summary><b>Q18. Why do LLMs hallucinate, and how do you reduce it?</b></summary>
 
-Causes: the model is trained to produce plausible continuations, not checked facts; its knowledge is compressed and lossy; training rewards answering over saying "I don't know"; it has a knowledge cutoff; and prompts can be ambiguous. Reductions: ground answers in retrieved documents and require citations; allow and instruct "I don't know"; use temperature 0 for factual tasks; ask the model to quote the source before answering; add a verification step (an LLM judge scoring faithfulness against the sources); and measure the hallucination rate with evals (topic 4).
+Causes: the model is trained to produce plausible continuations, not checked facts; its knowledge is compressed and lossy; training rewards answering over saying "I don't know"; it has a knowledge cutoff; and prompts can be ambiguous. Reductions: ground answers in retrieved documents and require citations; allow and instruct "I don't know"; use a low temperature for factual tasks where the API allows it; ask the model to quote the source before answering; add a verification step (an LLM judge scoring faithfulness against the sources); and measure the hallucination rate with evals (topic 4).
 
 </details>
 
@@ -346,9 +352,25 @@ Cost per day = requests × (input tokens × input price + output tokens × outpu
 <details>
 <summary><b>Q21. What is prompt caching, and how does it differ from semantic caching?</b></summary>
 
-Prompt caching (also called prefix caching) keeps the KV cache computed for a prompt prefix, such as the system prompt, tool definitions or a long document, so a later request that starts with the identical prefix skips that part of prefill. It cuts time to first token and cost: on Claude, writing to the 5-minute cache costs 1.25 times the base input price and a cache read costs 0.1 times on most models, so it pays off after one read ([pricing](https://platform.claude.com/docs/en/about-claude/pricing), [prompt caching docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)). It needs an exact prefix match, so put static content first and the user's question last.
+Prompt caching (also called prefix caching) keeps the KV cache computed for a prompt prefix, such as the system prompt, tool definitions or a long document, so a later request that starts with the identical prefix skips that part of prefill. It cuts time to first token and cost: on Claude, writing to the 5-minute cache costs 1.25 times the base input price and a cache read costs 0.025 to 0.1 times, depending on the model (0.05 on Claude Sonnet 5.5 and Opus 5.5), so the 5-minute cache pays off after one read and the 1-hour cache (2 times to write) after two ([pricing](https://platform.claude.com/docs/en/about-claude/pricing), [prompt caching docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)). It needs an exact prefix match, so put static content first and the user's question last.
 
 Semantic caching is an application-level cache: embed the incoming question, find a stored question whose cosine similarity is above a threshold, and return its stored answer without calling the model. It saves the whole call but can return a wrong answer for questions that look alike and mean different things ("cancel my order" vs "cancel my subscription"), so the threshold needs tuning and evals. Topic 6 builds one.
+
+</details>
+
+### Evaluation and scaling
+
+<details>
+<summary><b>Q22. What is perplexity, and when is it the wrong metric?</b></summary>
+
+Perplexity is the exponential of the average negative log-likelihood per token on held-out text: exp(𝓛 / n), where 𝓛 is the pretraining loss from [1.3](#13-core-formulas) summed over n tokens. It is the cross-entropy (log loss) you know from classification, applied to every next-token prediction and then exponentiated. If the model gives the correct next token a probability of 0.25 on average (geometric mean), perplexity is 4: the model is as unsure as if it were choosing among 4 equally likely tokens. Lower is better. It is the right metric for comparing checkpoints of one model, or models with the same tokenizer, on the same text. It is the wrong metric in three cases. Across tokenizers: a tokenizer with longer tokens has fewer, harder predictions, so the numbers aren't comparable; use bits per byte instead. For assistants: instruction tuning and RLHF often raise perplexity on web text while making the model far more useful. For product quality: it says nothing about whether an answer is correct, grounded or safe, which needs task evals (topic 4).
+
+</details>
+
+<details>
+<summary><b>Q23. What do scaling laws say, and why are small models now trained on far more data than Chinchilla recommends?</b></summary>
+
+Kaplan et al. (2020) found that pretraining loss falls as a power law in parameters, training tokens and compute, so the loss of a large run can be predicted from small runs. Chinchilla (Hoffmann et al., 2022) asked how to split a fixed compute budget between model size and data, and found the two should grow together: "for every doubling of model size the number of training tokens should also be doubled". Their fitted models work out to about 20 training tokens per parameter. Chinchilla itself, 70B parameters trained on 1.4T tokens, used the same compute as Gopher (280B parameters, 300B tokens) and outperformed it. Current small models go far past that ratio: Llama 3 8B was pretrained on over 15T tokens, about 1,900 tokens per parameter. The reason is that Chinchilla minimizes training compute only. A model is trained once but served millions of times, and serving cost depends on model size, so a smaller model trained for longer costs more to train and less in total. Interview follow-up: scaling laws predict loss, not specific abilities, and the available supply of high-quality text is now a constraint.
 
 </details>
 
@@ -558,14 +580,14 @@ resp = client.messages.parse(
     messages=[{"role": "user", "content": f"Triage this email:\n\n{email}"}],
     output_format=Ticket,
 )
-if resp.stop_reason in ("max_tokens", "refusal"):   # the two cases where the schema can break
+if resp.stop_reason != "end_turn":   # max_tokens or refusal can end output that breaks the schema
     raise RuntimeError(f"Incomplete output: {resp.stop_reason}")
 ticket: Ticket = resp.parsed_output
 print(ticket.model_dump())
 print("usage:", resp.usage.input_tokens, "in /", resp.usage.output_tokens, "out")
 ```
 
-Points to mention when you present this: `parse()` turns the Pydantic model into a JSON schema and sends it in `output_config.format`; the API caches the compiled grammar for 24 hours, so the first request with a new schema is slower; enum values can come back with different capitalization, so compare them case-insensitively ([Structured outputs docs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)).
+Points to mention when you present this: `parse()` turns the Pydantic model into a JSON schema and sends it in `output_config.format`; the docs say to parse only when `stop_reason` is `end_turn`, which is why the check rejects everything else; the API caches the compiled grammar for up to 24 hours after its last use, so the first request with a new schema is slower; the request sets no `temperature`, so it works with API version `2026-10-21` (Q8); enum values can come back with different capitalization, so compare them case-insensitively ([Structured outputs docs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)).
 
 ## 1.7 Build project
 
@@ -578,6 +600,84 @@ Points to mention when you present this: `parse()` turns the Pydantic model into
 5. Put the system prompt first and mark it for prompt caching; check that cache-read tokens appear in the usage from the second turn on.
 
 Done when: you can explain every number it prints, and a 30-turn conversation never exceeds the budget.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists who know Python, SQL and statistics but are new to LLM internals.
+
+### Before you start
+
+- **Needed:** matrix multiplication and the dot product, softmax and log loss from multinomial logistic regression, and basic probability (sampling from a distribution). The 3Blue1Brown videos in [1.4](#videos) cover the linear algebra visually.
+- **Useful bridge:** the last layer of an LLM is a multinomial logistic regression over the vocabulary. The hidden state is the feature vector, each vocabulary token is a class, the logits are the linear scores, and pretraining minimises the same log loss. Everything before that layer learns the features.
+- **Not needed yet:** backpropagation details, GPU programming, or RL. Topics 8 and 9 build on this one for serving and training.
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| A token is a word | Tokens are subwords produced by BPE; the ratio of words to tokens depends on the language and the tokenizer, and changes between model families | [1.6.1](#161-train-a-bpe-tokenizer-from-scratch), Q1 |
+| Temperature 0 gives the same answer every time | Batching with other traffic changes the order of floating-point additions, which can flip close tokens; and the Claude API no longer accepts sampling parameters at all | Q8 |
+| The model remembers the conversation | The API is stateless. Every turn resends the whole history, and you pay for those input tokens again each turn (prompt caching lowers the cost, not the count) | Q12, Q21, [1.7](#17-build-project) |
+| A longer context window means the model uses all of it equally well | Information in the middle of a long context is used less reliably, and every token adds cost and latency | Q12 |
+| Structured output guarantees correct answers | It guarantees the JSON shape only. Values can still be wrong, a `max_tokens` cut-off or a refusal can break the shape, and enum values can come back with different capitalisation | Q14, [1.6.5](#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk) |
+| The model runs the tools it calls | The model only outputs a tool name and arguments. Your code runs the tool, so your code owns validation and permissions | Q15 |
+
+### The hardest idea, explained
+
+**Why decode is limited by memory bandwidth, and what follows from it.** Juniors usually assume a GPU is slow at generating text because the arithmetic is heavy. For one request at a time it isn't; the time goes to reading weights from memory.
+
+To produce one token, the model multiplies the current token's vector by every weight matrix in the network, so every weight has to be read from GPU memory once per token. Llama 3 8B in fp16 has about 8.03 billion parameters at 2 bytes each, which is 16.06 GB. An H100 SXM reads memory at 3.35 TB/s ([NVIDIA spec](https://www.nvidia.com/en-us/data-center/h100/)). So one decode step needs at least 16.06 GB ÷ 3.35 TB/s = 4.8 ms, a ceiling of about 209 tokens per second for a single request, however many arithmetic units the GPU has. The arithmetic per weight read is tiny: one multiply and one add.
+
+A teaching analogy: a librarian must walk the whole library (read all the weights) to answer each question. Answering one question per walk wastes the walk. Carrying 32 questions on the same walk costs almost the same time and answers 32. That is batching: with 32 requests in a batch, each weight read serves 32 tokens, and throughput rises close to 32 times until compute or memory runs out.
+
+What runs out is memory for the KV cache. The 8B model's weights take 16 GB of the H100's 80 GB, leaving about 64 GB. At 128 KiB per token ([1.3](#13-core-formulas)), one 8,192-token sequence needs 1 GiB, so only about 59 such sequences fit at once. Long contexts therefore cut the batch size, which cuts throughput, which raises cost per token.
+
+Prefill is different: the prompt's tokens are processed together, so one read of the weights serves every prompt token, and the GPU's arithmetic units become the limit (compute-bound). This explains four facts in this topic: output tokens cost about 5 times input tokens (Q11); TTFT and tokens per second are separate metrics; GQA, which shrinks the KV cache, raises throughput (Q4); and serving systems in topic 8 spend most of their effort on KV-cache memory.
+
+### Exercises
+
+**1. By hand: KV cache for a larger model.** Llama 3 70B has 80 layers, 8 KV heads and a head size of 128 (model dimension 8,192 ÷ 64 query heads), per Table 3 of the [Llama 3 paper](https://arxiv.org/abs/2407.21783). In fp16, how much KV cache does one 32,768-token sequence need? How much memory do the weights alone need, and what does that mean for serving it on 80 GB GPUs?
+
+<details>
+<summary>Answer</summary>
+
+Per token: 2 × 80 × 8 × 128 × 2 bytes = 327,680 bytes = 320 KiB. For 32,768 tokens: 327,680 × 32,768 = 10 GiB per sequence. The weights are about 70.6 billion × 2 bytes ≈ 141 GB, so they don't fit on one 80 GB GPU: the model needs at least 2 GPUs for the weights (tensor parallelism, topic 8), plus 10 GiB for every long sequence in the batch. Without GQA (64 KV heads instead of 8) the cache would be 8 times larger, 80 GiB per sequence.
+
+</details>
+
+**2. Change a script: temperature and the nucleus.** In [`sampling.py`](code/01_llm_basics/sampling.py), the last line samples 1,000 tokens with `temperature=1.0, top_p=0.8` and picks tokens 0, 1 and 2. Before running anything, predict which tokens are picked with (a) `temperature=2.0, top_p=0.8` and (b) `temperature=1.0, top_p=0.5`. Use the T = 2.0 row of the printed output. Then change the call and run it.
+
+<details>
+<summary>Answer</summary>
+
+(a) At T = 2.0 the probabilities are 0.372, 0.226, 0.176, 0.144, 0.083. The running total is 0.372, 0.597, 0.773, 0.917: it first reaches 0.8 at the fourth token, so tokens 0 to 3 are kept. (b) At T = 1.0 the top token alone has 0.559, which is already at least 0.5, so only token 0 is kept and sampling becomes greedy. Run on 20 Dec 2026 with `rng = np.random.default_rng(42)` reset before each run:
+
+```text
+T=1.0, top_p=0.8: picks [0, 1, 2] counts [627, 240, 133]
+T=2.0, top_p=0.8: picks [0, 1, 2, 3] counts [406, 244, 191, 159]
+T=1.0, top_p=0.5: picks [0] counts [1000]
+```
+
+The lesson: temperature is applied before top-p, so raising the temperature flattens the distribution and widens the nucleus. The two settings interact, which is why Q9 says to tune one of them.
+
+</details>
+
+**3. Design: an audit wants identical answers.** A compliance team asks that the ticket classifier from [1.6.5](#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk) give the same answer every time for the same email, "so we can reproduce any decision". The classifier runs on the Claude API. What do you tell them, and what do you build?
+
+<details>
+<summary>Answer</summary>
+
+Explain that bit-identical outputs can't be promised: the Claude API doesn't accept `temperature`, and even at temperature 0 elsewhere, batching makes outputs vary (Q8). Reproducibility comes from recording, not from re-running. Build: (1) log every decision with the exact model ID, the full prompt, the schema and the raw response, so any decision can be shown as it was made; (2) pin the model ID and change it only through a tested migration (topic 8, model pinning); (3) measure consistency with an eval set: run each case several times and report the agreement rate per category, with a target such as 98%; (4) for cases where runs disagree, route to a human or to a rule, and keep that rate visible. If they need a decision function that is fully deterministic, the alternative is a classifier they train and host themselves (topic 9), with its own accuracy trade-off.
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"Our bill doubled after we lengthened the system prompt. Why, and what would you change?"** Input tokens are billed on every request, including the resent history; the system prompt is part of every one. Changes: prompt caching with the static part first (Q21), a shorter prompt, and a cost estimate using the Q20 formula before the next change.
+2. **"Why is generating 500 tokens slower than reading a 5,000-token prompt?"** Prefill processes the prompt in parallel and is compute-bound; decode is one token per step and limited by reading weights and the KV cache from memory. They should mention TTFT vs tokens per second.
+3. **"Walk me through what happens to the word 'unbelievable' from the moment the request arrives to the moment the next token is chosen."** Tokenization into subwords, embedding lookup, RoPE inside attention, N blocks of attention and feed-forward, logits for the last position only, temperature and top-p, sampling, and the KV cache for the next step. Missing steps show where to send them back to [1.1](#11-how-one-request-flows-through-the-model).
 
 ---
 

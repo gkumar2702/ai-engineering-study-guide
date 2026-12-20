@@ -25,7 +25,7 @@ resp = client.messages.parse(
     messages=[{"role": "user", "content": f"Triage this email:\n\n{email}"}],
     output_format=Ticket,
 )
-if resp.stop_reason in ("max_tokens", "refusal"):
+if resp.stop_reason != "end_turn":   # max_tokens or refusal can end output that breaks the schema
     raise RuntimeError(f"Incomplete output: {resp.stop_reason}")
 ticket: Ticket = resp.parsed_output
 print(ticket.model_dump())
