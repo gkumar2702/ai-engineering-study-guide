@@ -4,7 +4,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
 
-In total: 12 topics, 303 key concepts, 321 interview questions with answers, 86 code samples with 137 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
+In total: 12 topics, 303 key concepts, 323 interview questions with answers, 86 code samples with 137 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
 
 The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
@@ -13,7 +13,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | # | Topic | Start with | Contents | Videos |
 | --- | --- | --- | --- | --- |
 | 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 26 concepts, 23 Q&A, 5 code samples | 12 (16.5 h) |
-| 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 22 Q&A, 8 code samples | 8 (10.4 h) |
+| 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 24 Q&A, 8 code samples | 8 (10.4 h) |
 | 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct, AI crawlers and llms.txt | 23 concepts, 28 Q&A, 8 code samples | 8 (5.6 h) |
 | 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 27 concepts, 25 Q&A, 4 code samples | 8 (5.1 h) |
 | 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 24 concepts, 24 Q&A, 5 code samples | 7 (2.3 h) |
@@ -29,7 +29,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 [1.1 Request flow](01-llm-basics.md#11-how-one-request-flows-through-the-model) · [1.2 Key concepts](01-llm-basics.md#12-key-concepts) · [1.3 Formulas](01-llm-basics.md#13-core-formulas) · [1.4 Read and watch](01-llm-basics.md#14-read-and-watch) · [1.5 Interview Q&A](01-llm-basics.md#15-interview-qa) · [1.6 Code](01-llm-basics.md#16-code) · [1.7 Build project](01-llm-basics.md#17-build-project) · [Teaching notes](01-llm-basics.md#teaching-notes)
 
 ### Topic 2: RAG and retrieval metrics
-[2.1 Pipeline](02-rag-and-retrieval-metrics.md#21-the-rag-pipeline) · [2.2 Key concepts](02-rag-and-retrieval-metrics.md#22-key-concepts) · [2.3 Formulas](02-rag-and-retrieval-metrics.md#23-core-formulas) · [2.4 Metrics worked by hand](02-rag-and-retrieval-metrics.md#24-retrieval-metrics-worked-by-hand) · [2.5 Read and watch](02-rag-and-retrieval-metrics.md#25-read-and-watch) · [2.6 Interview Q&A](02-rag-and-retrieval-metrics.md#26-interview-qa) · [2.7 Code](02-rag-and-retrieval-metrics.md#27-code) · [2.8 Build project](02-rag-and-retrieval-metrics.md#28-build-project)
+[2.1 Pipeline](02-rag-and-retrieval-metrics.md#21-the-rag-pipeline) · [2.2 Key concepts](02-rag-and-retrieval-metrics.md#22-key-concepts) · [2.3 Formulas](02-rag-and-retrieval-metrics.md#23-core-formulas) · [2.4 Metrics worked by hand](02-rag-and-retrieval-metrics.md#24-retrieval-metrics-worked-by-hand) · [2.5 Read and watch](02-rag-and-retrieval-metrics.md#25-read-and-watch) · [2.6 Interview Q&A](02-rag-and-retrieval-metrics.md#26-interview-qa) · [2.7 Code](02-rag-and-retrieval-metrics.md#27-code) · [2.8 Build project](02-rag-and-retrieval-metrics.md#28-build-project) · [Teaching notes](02-rag-and-retrieval-metrics.md#teaching-notes)
 
 ### Topic 3: AI agents, memory and MCP
 [3.1 Workflows vs agents](03-ai-agents-memory-and-mcp.md#31-workflows-vs-agents) · [3.2 Agent loop](03-ai-agents-memory-and-mcp.md#32-the-agent-loop) · [3.3 Key concepts](03-ai-agents-memory-and-mcp.md#33-key-concepts) · [3.4 MCP on one page](03-ai-agents-memory-and-mcp.md#34-mcp-on-one-page) · [3.5 Memory and state](03-ai-agents-memory-and-mcp.md#35-memory-and-state) · [3.6 Agents and crawlers on the web](03-ai-agents-memory-and-mcp.md#36-agents-and-crawlers-on-the-web) · [3.7 Read and watch](03-ai-agents-memory-and-mcp.md#37-read-and-watch) · [3.8 Interview Q&A](03-ai-agents-memory-and-mcp.md#38-interview-qa) · [3.9 Code](03-ai-agents-memory-and-mcp.md#39-code) · [3.10 Build project](03-ai-agents-memory-and-mcp.md#310-build-project)

@@ -20,8 +20,10 @@ Retrieval-augmented generation (RAG) fetches relevant text at request time and p
   - [Retrieval](#retrieval) (Q6–Q12)
   - [Evaluation and debugging](#evaluation-and-debugging) (Q13–Q17)
   - [Advanced and production](#advanced-and-production) (Q18–Q22)
+  - [Building the eval set and tuning models](#building-the-eval-set-and-tuning-models) (Q23–Q24)
 - [2.7 Code](#27-code)
 - [2.8 Build project](#28-build-project)
+- [Teaching notes](#teaching-notes)
 
 ---
 
@@ -71,7 +73,7 @@ flowchart LR
 | Chunking | Splitting documents into retrievable passages: fixed-size, sentence- or paragraph-based, recursive (by headings, then paragraphs, then sentences), or semantic (split where meaning changes) | Trade-off: small chunks match precisely but lose context; large chunks carry context but dilute the embedding |
 | Chunk overlap | Repeating the end of one chunk at the start of the next (typically 10–20%) | A fact split across a boundary stays retrievable; costs index size |
 | Embedding model | A model that maps text to a dense vector (all-MiniLM-L6-v2: 384 dimensions) | How to choose one: MTEB retrieval scores, domain, language, dimensions, cost, max input length |
-| Cosine similarity | The cosine of the angle between two vectors, from −1 to 1 | Equal to dot product on normalized vectors; ranking by Euclidean distance is then the same too |
+| Cosine similarity | The cosine of the angle between two vectors, from −1 to 1 | Equal to dot product on normalized vectors; ranking by Euclidean distance is then the same too. The raw score is not a calibrated relevance probability: compare ranks, not scores, across queries |
 | Vector database | Stores vectors plus metadata and runs approximate nearest-neighbour search (FAISS, Chroma, Qdrant, Pinecone, Weaviate, pgvector) | When pgvector in your existing Postgres is enough vs a dedicated service |
 | ANN, HNSW | Approximate nearest-neighbour search. HNSW builds a layered graph and searches it greedily from the top layer down. | Parameters M, efConstruction, efSearch; recall vs latency vs memory |
 | IVF, PQ | IVF clusters vectors with k-means and searches only the nearest clusters (nprobe). PQ compresses each vector into short codes. | When memory matters more than recall: billions of vectors |
@@ -83,7 +85,7 @@ flowchart LR
 | HyDE | Generate a hypothetical answer and search with its embedding | Answers look more like documents than questions do; risk when the guess is wrong |
 | Metadata filters | Restrict search by fields such as tenant, date, product or permission group | Pre-filter vs post-filter; filtered HNSW can return too few results |
 | Citations | The answer points to the chunk ids it used | Lets users and evaluators check claims; enables faithfulness metrics |
-| Contextual retrieval | Before indexing, prepend to each chunk a short LLM-written note placing it in its document | Anthropic reported 49% fewer failed retrievals with contextual embeddings plus contextual BM25, 67% with reranking added |
+| Contextual retrieval | Before indexing, prepend to each chunk a short LLM-written note placing it in its document | Anthropic (Sep 2024) reported 49% fewer failed top-20 retrievals with contextual embeddings plus contextual BM25, 67% with reranking added |
 | Parent document retrieval | Search small chunks, then return their larger parent section to the LLM ("small to big") | Precise matching plus enough context to answer |
 | Agentic RAG | An agent decides whether to search, which tool or index to use, and whether to search again | More accurate on multi-hop questions; slower and harder to evaluate |
 | GraphRAG | Extract entities and relations into a graph, summarize communities, answer from the summaries | Questions about the whole corpus ("main themes") that chunk search can't answer; costly indexing |
@@ -156,7 +158,7 @@ A practice question from the topic list: match each metric to its definition, th
 | Source | What you get from it |
 | --- | --- |
 | [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401) (Lewis et al., 2020) | The paper that named RAG |
-| [Anthropic: Introducing Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) | Contextual embeddings, contextual BM25 and reranking, with measured gains |
+| [Anthropic: Introducing Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) (Sep 2024) | Contextual embeddings, contextual BM25 and reranking, with measured gains |
 | [Pinecone: Chunking strategies](https://www.pinecone.io/learn/chunking-strategies/) | Fixed, recursive, document-structure and semantic chunking compared |
 | [HNSW paper](https://arxiv.org/abs/1603.09320) (Malkov and Yashunin) | The graph index behind most vector databases |
 | [Pinecone: HNSW explained](https://www.pinecone.io/learn/series/faiss/hnsw/) | A readable walk-through of HNSW layers and parameters, with FAISS code |
@@ -171,13 +173,13 @@ A practice question from the topic list: match each metric to its definition, th
 | [RAPTOR](https://arxiv.org/abs/2401.18059) | A tree of recursive summaries for retrieval at several levels of detail |
 | [Self-RAG](https://arxiv.org/abs/2310.11511) | A model that decides when to retrieve and critiques its own output |
 | [LangChain: ParentDocumentRetriever](https://reference.langchain.com/python/langchain-classic/retrievers/parent_document_retriever/ParentDocumentRetriever) | Small-to-big retrieval: search small chunks, return their parent documents. In LangChain 1.x it lives in the `langchain-classic` package. |
-| [pgvector README](https://github.com/pgvector/pgvector#hnsw) | HNSW and IVFFlat in Postgres, filtering and iterative scans |
+| [pgvector README](https://github.com/pgvector/pgvector#hnsw) and [hybrid search example](https://github.com/pgvector/pgvector-python/blob/master/examples/hybrid_search/rrf.py) | HNSW and IVFFlat in Postgres, filtering and iterative scans (on by default for HNSW since 1.0.0, released 8 Dec 2026); the RRF query that [2.7.7](#277-the-same-pipeline-in-postgres-with-pgvector) follows |
 | [Docling](https://github.com/docling-project/docling) | Open-source parsing of PDFs, tables and layouts |
-| [RAGAS paper](https://arxiv.org/abs/2309.15217) and [RAGAS metrics](https://docs.ragas.io/en/stable/concepts/metrics/) | Faithfulness, answer relevance, context precision and recall |
+| [RAGAS paper](https://arxiv.org/abs/2309.15217) and [RAGAS metrics](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/) | Faithfulness, answer relevance (now called response relevancy in RAGAS), context precision and recall |
 | [Claude docs: Citations](https://platform.claude.com/docs/en/build-with-claude/citations) | Built-in citations that point to exact passages in supplied documents |
 | [Discounted cumulative gain (Wikipedia)](https://en.wikipedia.org/wiki/Discounted_cumulative_gain) | DCG and nDCG with worked examples |
 
-Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 20 Dec 2026.
 
 ### Videos
 
@@ -188,17 +190,17 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Fireship: Vector databases are so hot right now. WTF are they?](https://www.youtube.com/watch?v=klTvEwg3oJ4) (2023) | 3 min | The same idea in three minutes |
 | [IBM Technology: RAG vs Fine-Tuning vs Prompt Engineering](https://www.youtube.com/watch?v=zYGDpG-pTho) (2025) | 13 min | When to use each, which topic 9 covers in depth |
 | [LangChain: RAG From Scratch](https://www.youtube.com/playlist?list=PLfaIDFEXuae2LXbO1_PKyVJiQ23ZztA0x) (playlist) and the [2 h 33 min single video](https://www.youtube.com/watch?v=sVcwVQRHIc8) (freeCodeCamp, 2024) | 2 h 33 min | Indexing, multi-query, RAG-Fusion, decomposition, HyDE, routing, multi-representation indexing, RAPTOR, ColBERT, CRAG and Self-RAG, each in a short notebook ([2.2](#22-key-concepts)) |
-| [Stanford CS25: Retrieval Augmented Language Models](https://www.youtube.com/watch?v=mE7IDf2SmJg) (Douwe Kiela, Dec 2023) | 1 h 19 min | A co-author of the original RAG paper introduces retrieval augmentation, surveys the research and lists open questions |
+| [Stanford CS25: Retrieval Augmented Language Models](https://www.youtube.com/watch?v=mE7IDf2SmJg) (Douwe Kiela, 2024) | 1 h 19 min | A co-author of the original RAG paper introduces retrieval augmentation, surveys the research and lists open questions |
 | [Jerry Liu: Building Production-Ready RAG Applications](https://www.youtube.com/watch?v=TRjq7t2Ms5I) (2023) | 19 min | Common failure modes of a basic RAG pipeline and techniques to fix them, from the creator of LlamaIndex |
 | [Daniel Bourke: Local RAG from scratch](https://www.youtube.com/watch?v=qN_2fnOPY-M) (2024) | 5 h 41 min | A complete RAG pipeline over a PDF textbook without frameworks: chunking, embedding, search, prompting a local model |
 
 ### MOOCs (full online courses)
 
-Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
-| [DataTalksClub: LLM Zoomcamp](https://github.com/DataTalksClub/llm-zoomcamp) | Free: pre-recorded videos, homework and a project. Self-paced at any time; the certificate needs a [live cohort](https://datatalks.club/courses/llm-zoomcamp/2026) | Seven modules: agentic RAG, vector search, orchestration, evaluation, monitoring, best practices and an end-to-end project. The closest course to this topic's build project |
+| [DataTalksClub: LLM Zoomcamp](https://github.com/DataTalksClub/llm-zoomcamp) | Free: pre-recorded videos, homework and a project. Self-paced at any time; the certificate needs a live cohort (the [2026 cohort](https://datatalks.club/courses/llm-zoomcamp/2026) ran June to September and is closed) | Seven modules: agentic RAG, vector search, orchestration, evaluation, monitoring, best practices and an end-to-end project. The closest course to this topic's build project |
 | [DeepLearning.AI: Retrieval Augmented Generation (RAG)](https://www.coursera.org/learn/retrieval-augmented-generation-rag) | Coursera. Not free by default: enrolling starts a free trial or needs Coursera Plus. Some courses also offer "Full Course, No Certificate" on the enrol page, so check there first. 5 modules, about 3 weeks at 10 hours a week | Labs build a RAG system step by step: semantic search, BM25 and reciprocal rank fusion compared ([2.3](#23-core-formulas)), chunking and indexing in Weaviate, a domain chatbot, then monitoring and logging |
 | [Kaggle and Google: 5-Day Gen AI Intensive](https://www.kaggle.com/learn-guide/5-day-genai) | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings | Use the embeddings and vector stores day: how embeddings are trained, vector search algorithms and vector databases |
 
@@ -222,10 +224,10 @@ Answer each question out loud before reading the answer, then compare it with [2
 | Source | Questions for this topic | Answers |
 | --- | --- | --- |
 | [KalyanKS-NLP: RAG Interview Questions and Answers Hub](https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub) | 100+ questions on chunking, retrieval, query transformation (HyDE, HyPE), reranking, hyperparameters, evaluation | In the repository |
-| [AI Engineer Interview Questions: RAG and retrieval](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/04-rag-and-retrieval) | A crash course followed by 62 questions | In the repository |
+| [AI Engineer Interview Questions: RAG and retrieval](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/04-rag-and-retrieval) | A crash course followed by 63 questions | In the repository |
 | [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: semantic search for RAG, text chunking, hybrid search and reranking, eval metrics | A reference solution and tests in each file |
 | [Awesome Generative AI Guide: 62 common GenAI questions](https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/main/interview_prep/60_gen_ai_questions.md) | The "Embeddings" section (14 questions) | In the file |
-| [AI Engineering Interview Questions (Amit Shekhar): RAG](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#retrieval-augmented-generation-rag) and [vector databases and embeddings](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#vector-databases-and-embeddings) | 43 and 29 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (28 of 43 and 20 of 29) |
+| [AI Engineering Interview Questions (Amit Shekhar): RAG](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#retrieval-augmented-generation-rag) and [vector databases and embeddings](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#vector-databases-and-embeddings) | 43 and 29 questions (counted 20 Dec 2026) | 29 of 43 and 20 of 29 link to an answer on the author's blog or YouTube channel; the rest have no answer |
 | [LLMInterviewQuestions: RAG](https://github.com/llmgenai/LLMInterviewQuestions#retrieval-augmented-generation-rag), [embedding models](https://github.com/llmgenai/LLMInterviewQuestions#embedding-models), [vector databases](https://github.com/llmgenai/LLMInterviewQuestions#internal-working-of-vector-databases), [advanced search](https://github.com/llmgenai/LLMInterviewQuestions#advanced-search-algorithms) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
 ## 2.6 Interview Q&A
@@ -322,7 +324,7 @@ A bi-encoder embeds the query and each document separately, so document vectors 
 <details>
 <summary><b>Q12. What are contextual retrieval and parent document retrieval?</b></summary>
 
-**Contextual retrieval** (Anthropic): before indexing, an LLM writes one or two sentences placing each chunk in its document ("This chunk is from ACME's Q2 2023 10-Q; revenue grew 3% over the previous quarter") and that text is prepended before embedding and BM25 indexing. A chunk that says only "revenue grew 3%" then becomes findable. Anthropic reported 49% fewer failed top-20 retrievals with contextual embeddings plus contextual BM25, and 67% with reranking added. Prompt caching keeps the cost of generating the notes low. **Parent document retrieval** indexes small chunks for precise matching but returns their parent section (or neighbouring chunks) to the LLM, so the answer has enough context.
+**Contextual retrieval** (Anthropic): before indexing, an LLM writes one or two sentences placing each chunk in its document ("This chunk is from ACME's Q2 2023 10-Q; revenue grew 3% over the previous quarter") and that text is prepended before embedding and BM25 indexing. A chunk that says only "revenue grew 3%" then becomes findable. Anthropic reported (Sep 2024) that the top-20 retrieval failure rate fell from 5.7% to 2.9% (49% fewer failures) with contextual embeddings plus contextual BM25, and to 1.9% (67%) with reranking added. Prompt caching keeps the cost of generating the notes low: they estimated $1.02 per million document tokens, once. **Parent document retrieval** indexes small chunks for precise matching but returns their parent section (or neighbouring chunks) to the LLM, so the answer has enough context.
 
 </details>
 
@@ -361,7 +363,7 @@ Then add the query to the eval set so the fix is tested from then on.
 Build a golden set of 100–200 real or realistic questions, each with the relevant chunk ids and a reference answer; include questions that have no answer in the corpus. Score retrieval and generation separately:
 
 - **Retrieval:** Recall@K, MRR and nDCG against the labelled chunks. When you have reference answers but no chunk labels, use LLM-judged context precision (are the retrieved chunks relevant?) and context recall (do they cover the reference answer?), as in RAGAS.
-- **Generation:** faithfulness (every claim supported by the retrieved context), answer relevance (does it answer the question), correctness against the reference, citation accuracy, and the correct "I don't know" rate on unanswerable questions.
+- **Generation:** faithfulness (every claim supported by the retrieved context), answer relevance (does it answer the question; RAGAS calls it response relevancy), correctness against the reference, citation accuracy, and the correct "I don't know" rate on unanswerable questions.
 
 Use an LLM judge for the generation metrics, calibrated against 50–100 human labels. Run the suite in CI on every prompt, chunking or model change, and sample production traffic for online evaluation (topic 4).
 
@@ -370,7 +372,7 @@ Use an LLM judge for the generation metrics, calibrated against 50–100 human l
 <details>
 <summary><b>Q17. How do you make a RAG system cite sources and avoid answering beyond them?</b></summary>
 
-Number the chunks in the prompt and instruct the model to cite a number for every claim, to use only the sources, and to give a fixed reply when they don't contain the answer. Validate citations after generation: each cited number must exist, and a judge or an entailment check can confirm that the cited chunk supports the sentence. Provider features help: Claude's citations feature returns the exact passages used. Test it with unanswerable questions in the eval set, and track the rate of answers with no citation. See [`rag_answer.py`](code/02_rag/rag_answer.py).
+Number the chunks in the prompt and instruct the model to cite a number for every claim, to use only the sources, and to give a fixed reply when they don't contain the answer. Validate citations after generation: each cited number must exist, and a judge or an entailment check can confirm that the cited chunk supports the sentence. Provider features help: Claude's citations feature returns the exact passages used (it can't be combined with structured outputs in the same request). Test it with unanswerable questions in the eval set, and track the rate of answers with no citation. See [`rag_answer.py`](code/02_rag/rag_answer.py).
 
 </details>
 
@@ -379,7 +381,7 @@ Number the chunks in the prompt and instruct the model to cite a number for ever
 <details>
 <summary><b>Q18. Context windows hold a million tokens now. Why still use RAG?</b></summary>
 
-Cost and latency: every request pays for every token in the context, so a 500,000-token prompt per question is expensive and slow, even with prompt caching. Quality: models use the middle of long contexts less reliably. Scale: most corpora are far larger than any context window. Freshness and access control: retrieval applies per-user permissions and picks up document changes immediately. Long context is the better choice for a single long document or a small, fixed corpus queried many times with caching; many systems combine them by retrieving generously (more and larger chunks) into a long context.
+Cost and latency: every request pays for every token in the context. At Claude Sonnet 5.5's $2 per million input tokens (Dec 2026), a 500,000-token prompt costs $1.00 per question; with the corpus in the prompt cache, cache reads at 0.05 times bring it to about $0.05, plus $1.25 each time the cache is written. A RAG prompt with 5 chunks of 500 tokens and some instructions is about 3,000 tokens, or $0.006. Long prompts are also slower to first token. Quality: models use the middle of long contexts less reliably. Scale: most corpora are far larger than any context window. Freshness and access control: retrieval applies per-user permissions and picks up document changes immediately. Long context is the better choice for a single long document or a small, fixed corpus queried many times with caching; many systems combine them by retrieving generously (more and larger chunks) into a long context.
 
 </details>
 
@@ -410,6 +412,24 @@ A worked budget for "answer from 10,000 pages within 2 seconds": embed the query
 <summary><b>Q22. How do you handle PDFs with tables, charts and scanned pages?</b></summary>
 
 Use a layout-aware parser (Docling, Unstructured, or a cloud document AI service) that detects tables and reading order instead of plain text extraction, which scrambles columns. Convert tables to Markdown or HTML so rows and headers stay together, and keep a small table as one chunk with its caption and section heading. Run OCR on scanned pages. For charts and diagrams, store an LLM- or vision-model-written description alongside the image reference, or use multimodal embeddings. Spot-check parsed output on a sample of documents before indexing: errors at this stage cannot be fixed later in the pipeline.
+
+</details>
+
+### Building the eval set and tuning models
+
+<details>
+<summary><b>Q23. You have no labelled queries. How do you build a retrieval eval set, and how many queries do you need?</b></summary>
+
+Use three sources. **Real queries:** take them from search logs, support tickets or a pilot, and label them by pooling. Run several systems (BM25, dense, hybrid), take the union of their top 10, and have a domain expert mark which results are relevant. This is how TREC builds its test collections. **Synthetic queries:** sample chunks and ask an LLM to write a question each chunk answers; the source chunk is the label. They are cheap but biased. The questions tend to reuse the chunk's wording, which flatters BM25. Each one has a single labelled chunk, so a second relevant chunk counts as a miss. And they are easier than real questions. To reduce this, ask for questions in a user's words, drop questions that are answerable without the chunk, review a sample by hand, and keep real queries in the mix. **Unanswerable queries:** add 10–20% that the corpus can't answer, to test refusals.
+
+Size: a Recall@K score over n queries is a proportion, so its standard error is about √(p(1 − p)/n). At p = 0.8 that is 0.057 with 50 queries and 0.04 with 100, so a 3-point difference between two systems on 50 queries is within noise. Compare systems on the same queries (a paired comparison: count the queries each system wins), and look at the queries that changed, not only the average. In [2.7.5](#275-hybrid-search-with-rrf-cross-encoder-reranking-and-an-evaluation), each of the 6 queries moves Recall@1 by 0.167.
+
+</details>
+
+<details>
+<summary><b>Q24. When would you fine-tune an embedding model or a reranker?</b></summary>
+
+Do it when evals show retrieval failures caused by domain vocabulary (internal product names, legal or clinical terms, code) and the cheaper fixes have stopped helping: chunking, hybrid search, reranking, contextual notes. Training data is (query, relevant chunk) pairs from logs (clicks, chunks the answer cited) or synthetic questions (Q23). The most useful negatives are hard negatives: chunks that BM25 or the current model ranks highly but that are not relevant. The usual loss is contrastive with in-batch negatives (`MultipleNegativesRankingLoss` in Sentence-Transformers): each query is pulled towards its own chunk and pushed away from the other chunks in the batch. Fine-tune the reranker first when you can. It runs at query time, so a new version needs no re-indexing, while a new embedding model means re-embedding the corpus and building a new index (Q20). Evaluate on held-out real queries, not only on synthetic ones from the same generator, or the gain may reflect the generator's style rather than better retrieval.
 
 </details>
 
@@ -605,7 +625,7 @@ Results over the 6 labelled queries:
 | Hybrid (RRF) | 0.583 | 0.917 | 0.917 | 0.910 |
 | Hybrid + rerank | 0.750 | 0.917 | 1.000 | 0.971 |
 
-BM25 alone fails the three paraphrased questions. The query that separates the systems is "error E1044 at checkout": dense search ranks E1042 first and leaves E1044 out of its top 3; BM25 ranks E1044 first, so fusion brings it to rank 2 (Recall@3 rises); the cross-encoder then moves it to rank 1 (MRR reaches 1.000). Six queries are enough to show the mechanics, not to choose a production system; for that, use 100 or more labelled queries from real traffic.
+BM25 alone fails the three paraphrased questions. The query that separates the systems is "error E1044 at checkout": dense search ranks E1042 first and leaves E1044 out of its top 3; BM25 ranks E1044 first, so fusion brings it to rank 2 (Recall@3 rises); the cross-encoder then moves it to rank 1 (MRR reaches 1.000). Dense search alone has E1044 at rank 4, so reranking the dense top 5 also reaches MRR 1.000; with a reranking pool of 3, only the hybrid first stage still finds it (exercise 2 in the [teaching notes](#teaching-notes)). The first stage's job is to get the right document into the reranker's pool. Six queries are enough to show the mechanics, not to choose a production system; for that, use 100 or more labelled queries from real traffic.
 
 ### 2.7.6 Answer with citations (Anthropic SDK)
 
@@ -642,7 +662,7 @@ print(answer("Do you ship to Antarctica?"))   # not in the sources: expect "I do
 
 ### 2.7.7 The same pipeline in Postgres with pgvector
 
-File: [`pgvector.sql`](code/02_rag/pgvector.sql). Not run here (no Postgres server); syntax follows the pgvector README.
+File: [`pgvector.sql`](code/02_rag/pgvector.sql). Not run here (no Postgres server); syntax follows the pgvector README. Since pgvector 1.0.0, HNSW iterative scans are on by default, so the tenant filter in the dense search still returns 50 rows when most chunks belong to other tenants (Q11).
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -671,15 +691,14 @@ WITH dense AS (
 )
 SELECT c.id, c.content,
        COALESCE(1.0 / (60 + d.r), 0) + COALESCE(1.0 / (60 + k.r), 0) AS rrf_score
-FROM chunks c
-LEFT JOIN dense d ON d.id = c.id
-LEFT JOIN keyword k ON k.id = c.id
-WHERE d.id IS NOT NULL OR k.id IS NOT NULL
+FROM dense d
+FULL OUTER JOIN keyword k ON k.id = d.id
+JOIN chunks c ON c.id = COALESCE(d.id, k.id)
 ORDER BY rrf_score DESC
 LIMIT 5;
 ```
 
-`<=>` is cosine distance (1 − cosine similarity). The `tenant_id` filter sits inside both retrievers, so a user can never retrieve another tenant's chunks.
+`<=>` is cosine distance (1 − cosine similarity). The `tenant_id` filter sits inside both retrievers, so a user can never retrieve another tenant's chunks. The final step joins only the two lists of at most 50 rows each; an earlier version started from `chunks` and scanned the whole table to find them. The `FULL OUTER JOIN` keeps a chunk found by only one retriever, as in the [pgvector-python example](https://github.com/pgvector/pgvector-python/blob/master/examples/hybrid_search/rrf.py). The join and scoring were checked in SQLite on 20 Dec 2026 with mock rank lists; the full query was not run against Postgres. `$1`, `$2` and `$3` are bind parameters (query vector, tenant, query text), so user input never goes into the SQL string.
 
 ### 2.7.8 Heading-aware chunking vs fixed-size chunking
 
@@ -766,6 +785,104 @@ What the output shows: the fixed-size chunk 1 starts at the end of the billing s
 6. Change one thing at a time (chunk size, reranker on/off, contextual notes) and keep a table of the results.
 
 Done when: you can show the results table and explain why each change helped or hurt.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists who know Python, SQL and statistics but are new to LLM systems.
+
+### Before you start
+
+- **From topic 1:** what an embedding is, the context window, and why tokens cost money ([1.2](01-llm-basics.md#12-key-concepts)).
+- **What they already know:** retrieval is a ranking problem, like a recommender system. Recall@K, MRR and nDCG are the same metrics used for recommendations and search ranking, and BM25 is a refined TF-IDF. Start from that: RAG adds a generation step after a ranking system they can already evaluate.
+- **Needed:** cosine similarity, a proportion's standard error (Q23), and SQL joins and window functions ([2.7.7](#277-the-same-pipeline-in-postgres-with-pgvector)).
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| A wrong RAG answer means the LLM is the problem | Most failures happen earlier: parsing, chunking, the embedding or a filter. Check whether the right chunk was retrieved before changing the prompt | Q15 |
+| Embedding search is better than keyword search | It matches meaning but blurs exact tokens: E1042 and E1043 score 0.512 and 0.511 | [2.7.3](#273-dense-retrieval-with-an-hnsw-index-faiss), Q8 |
+| A cosine score above some threshold means "relevant" | Scores aren't calibrated: their range differs by model and by query. Use ranks for fusion (RRF) and a labelled eval set for thresholds | Q5, Q8 |
+| More chunks in the prompt give better answers | Extra chunks cost tokens, add conflicting text and fall in the middle of the context. Send fewer, better chunks after reranking | Q13, Q18 |
+| The top MTEB model is the best for my data | Leaderboard rank often does not carry over to a domain. Test 2–3 models on your own queries | Q4 |
+| Permissions can be checked on the final answer | By then the model has read the chunk. Filter inside the retrieval query | Q11, Q20 |
+
+### The hardest idea, explained
+
+**Why retrieval has two stages, and what each stage is for.** A bi-encoder embeds every document once, offline. At query time it embeds only the query and compares vectors. A cross-encoder reads the query and a document together, so it has to run once for every candidate at query time.
+
+Measured on this laptop's CPU (Apple arm64, 20 Dec 2026) with the models from [2.7.5](#275-hybrid-search-with-rrf-cross-encoder-reranking-and-an-evaluation) and short help-centre documents:
+
+| Step | Time |
+| --- | --- |
+| Embed the query (bi-encoder) | 4.4 ms |
+| Brute-force dot products against 100,000 vectors | 2.3 ms |
+| Cross-encoder, per query–document pair | 1.0 ms |
+| Cross-encoder on 50 candidates | 50 ms |
+| Cross-encoder on 1,000,000 documents | about 17 minutes |
+
+Real chunks of a few hundred tokens are slower per pair than these short documents. The conclusion holds either way: the cross-encoder can only see a small pool. So the stages have different jobs. **Stage 1 (BM25, dense, fused with RRF) has to get the right document into the pool**: this is a recall problem. **Stage 2 (the reranker) has to put the right document first**: this is a precision problem. In [2.7.5](#275-hybrid-search-with-rrf-cross-encoder-reranking-and-an-evaluation), dense search puts E1044 at rank 4. A reranker with a pool of 5 recovers it, and a reranker with a pool of 3 never sees it (exercise 2). A teaching analogy is hiring: a recruiter screens 1,000 CVs quickly by keywords and a quick read, and the panel interviews 5 in depth. A panel can't fix a shortlist that left out the best candidate, and that is why recall comes first.
+
+### Exercises
+
+**1. By hand: fuse two rankings.** For "error E1044 at checkout", BM25 returns `e1044, e1043, e1042` and dense search returns `e1042, e2210, e1043, e1044`. Compute the RRF scores with k = 60 and give the fused top 3. What are Recall@3 and the reciprocal rank, given that only `e1044` is relevant?
+
+<details>
+<summary>Answer</summary>
+
+- e1042: 1/(60 + 3) + 1/(60 + 1) = 0.015873 + 0.016393 = 0.032266
+- e1044: 1/(60 + 1) + 1/(60 + 4) = 0.016393 + 0.015625 = 0.032018
+- e1043: 1/(60 + 2) + 1/(60 + 3) = 0.016129 + 0.015873 = 0.032002
+- e2210: 1/(60 + 2) = 0.016129
+
+Fused top 3: e1042, e1044, e1043, which is what `rrf()` in [`hybrid_eval.py`](code/02_rag/hybrid_eval.py) returns. Recall@3 = 1 and RR = 0.5. The scores of e1044 and e1043 differ by 0.000016: a document that both lists rank fairly well beats one that only one list ranks first. That is why a reranker comes next.
+
+</details>
+
+**2. Change a script: does the first stage matter if you rerank?** In [`hybrid_eval.py`](code/02_rag/hybrid_eval.py), add four systems to `evaluate()`: dense or hybrid as the first stage, followed by `rerank(q, ..., top_n=3)` or `top_n=5`. For example: `"Dense + rerank 3": lambda q: rerank(q, rank_dense(q), top_n=3)`. Predict the Recall@3 and MRR of each before running. Hint: where does dense search rank E1044?
+
+<details>
+<summary>Answer</summary>
+
+Run on 20 Dec 2026:
+
+```text
+dense  + rerank top 3: Recall@3 0.750  MRR 0.875
+dense  + rerank top 5: Recall@3 0.917  MRR 1.000
+hybrid + rerank top 3: Recall@3 0.917  MRR 1.000
+hybrid + rerank top 5: Recall@3 0.917  MRR 1.000
+```
+
+Dense search ranks E1044 fourth. With a pool of 5 the reranker sees it and moves it to first, so the dense first stage is enough. With a pool of 3 the reranker never sees it, and only the hybrid first stage, where BM25 contributes, gets it into the pool. Pool size and first-stage recall trade off against each other: a bigger pool costs reranker time (1 ms per pair here), and a better first stage costs a second index. Also tried: changing the RRF k to 1 or 1,000 left every score unchanged on these 6 queries. Say that too. Not every parameter matters on every dataset, and the eval set is how you find out.
+
+</details>
+
+**3. Design: an HR policy assistant.** Employees in three countries ask questions about leave, travel and benefits. Each policy has a country, an owner group, and a new version every quarter. Managers can see policies that other employees can't. Last quarter's version must never be cited. Sketch the index schema, the retrieval query and the eval set.
+
+<details>
+<summary>Answer</summary>
+
+- **Schema (one row per chunk):** chunk id, document id, version, `is_current`, effective date, country, access group, heading path, content, embedding, and a content hash.
+- **Updates:** upsert by document id. When a new version arrives, set `is_current = false` on the old version's chunks (or delete them) in the same transaction (Q20).
+- **Retrieval:** filter on `is_current`, the user's country (plus "global") and the user's access groups inside both the dense and the keyword search, as `tenant_id` is in [2.7.7](#277-the-same-pipeline-in-postgres-with-pgvector). Then fuse with RRF and rerank.
+- **Prompt:** cite the document title and effective date for each claim, and give a fixed reply when the sources don't cover the question.
+- **Eval set:**
+  - the same question asked from each country, where the right answer differs;
+  - questions a manager can answer and an employee must not;
+  - questions whose answer changed this quarter, to catch an old version being cited;
+  - unanswerable questions.
+  - Score Recall@5 separately for each slice, because an average can hide a country that fails.
+- **Security:** treat policy text as untrusted input (topic 7).
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"Recall@5 went from 0.80 to 0.84 on 50 queries. Do we ship?"** That is 2 queries. The standard error is about 0.057 per system, so the gain is within noise. Look at which queries changed and why, compare the systems query by query, and add queries before deciding (Q23).
+2. **"Why does keyword search beat embeddings on 'E1044'?"** An embedding compresses the text into one vector, and codes that differ by one character land almost in the same place. BM25 matches the exact token, and a rare token gets a high IDF. Then: what would you build? Hybrid search with RRF.
+3. **"Where do you put the permission filter, and what goes wrong if it's applied after the vector search?"** Inside the retrieval query. Post-filtering can return zero rows for a selective filter, and filtering after generation leaks text the user may not read. pgvector 1.0's iterative scans keep scanning until enough rows pass the filter (Q11).
 
 ---
 

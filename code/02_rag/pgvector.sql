@@ -43,9 +43,8 @@ WITH dense AS (
 )
 SELECT c.id, c.content,
        COALESCE(1.0 / (60 + d.r), 0) + COALESCE(1.0 / (60 + k.r), 0) AS rrf_score
-FROM chunks c
-LEFT JOIN dense d ON d.id = c.id
-LEFT JOIN keyword k ON k.id = c.id
-WHERE d.id IS NOT NULL OR k.id IS NOT NULL
+FROM dense d
+FULL OUTER JOIN keyword k ON k.id = d.id         -- keeps chunks found by only one retriever
+JOIN chunks c ON c.id = COALESCE(d.id, k.id)     -- joins at most 100 rows, no full-table scan
 ORDER BY rrf_score DESC
 LIMIT 5;
