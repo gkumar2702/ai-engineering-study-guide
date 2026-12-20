@@ -368,7 +368,7 @@ Topic 11 pins framework versions in its own `code/11_frameworks/requirements.txt
 | Postgres, Redis or Docker | 2.7.7 (pgvector), the Dockerfile in topic 10, and build projects 2, 6, 10 and 11 |
 | A 500 MB model download | 12.11.4–12.11.7, which use GPT-2 small; `transformers` downloads it on first run |
 
-Each topic's Code section states which samples were run and which need a key or a GPU. On 13 Dec 2026 all 85 tests passed (topics 4, 6, 7, 8, 9, 10 and 11).
+Each topic's Code section states which samples were run and which need a key or a GPU. On 20 Dec 2026, 133 of the 137 tests passed in one Python environment built from `requirements.txt` (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). Topic 11's 4 tests need the framework versions in `code/11_frameworks/requirements.txt`, installed in a separate virtual environment. `code/03_agents/test_mcp_client.py` also needs the `mcp` package.
 
 ## Progress checklist
 

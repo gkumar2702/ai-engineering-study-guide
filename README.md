@@ -92,7 +92,7 @@ cd ../11_frameworks && pytest -q   # LangGraph crash/resume, Agents SDK, chunkin
 cd ../12_interpretability && pytest -q   # Shapley, superposition, SAEs, GPT-2 lens, patching, induction heads
 ```
 
-Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests then in the repository passed; the 4 chunking tests added on 15 Dec the 4 distillation-detection tests, the 4 energy-calculator tests the 7 tests for the AI-builds-AI samples, the 8 web-bot tests and the 7 interpretability tests added on 16 Dec, and the 12 RL-environment tests and 6 model-pinning tests added on 20 Dec also pass. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
+Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 20 Dec 2026, 133 of the 137 tests passed in one Python environment built from `requirements.txt` (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). Topic 11's 4 tests need the framework versions in `code/11_frameworks/requirements.txt`, installed in a separate virtual environment. `code/03_agents/test_mcp_client.py` also needs the `mcp` package. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
 
 ## Repository layout
 
