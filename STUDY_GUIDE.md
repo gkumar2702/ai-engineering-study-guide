@@ -27,7 +27,7 @@ This file is the plan for working through the repository. It says what order to 
 | --- | --- | --- |
 | Topics | 12 | `01-llm-basics.md` to `12-interpretability.md` |
 | Key concepts | 303 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 327 | the "Interview Q&A" section; click a question to show its answer |
+| Interview questions with model answers | 329 | the "Interview Q&A" section; click a question to show its answer |
 | Code samples | 86, with 138 tests | `code/`, explained in each topic's "Code" section |
 | Videos | 110, about 82 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |

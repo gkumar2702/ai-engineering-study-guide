@@ -25,8 +25,10 @@ These seven patterns come up again and again in LLM products: RAG, fine-tuning, 
   - [User feedback](#user-feedback) (Q15–Q17)
   - [Observability](#observability) (Q18–Q22)
   - [Agentic evals and fine-tuning](#agentic-evals-and-fine-tuning) (Q23–Q24)
+  - [Cost analysis and drift](#cost-analysis-and-drift) (Q25–Q26)
 - [5.10 Code](#510-code)
 - [5.11 Build project](#511-build-project)
+- [Teaching notes](#teaching-notes)
 
 ---
 
@@ -62,7 +64,7 @@ flowchart LR
 | Agentic evals | Agents fail across many steps, not in one output | Grade outcomes, trajectories and tool calls over repeated trials | Building realistic environments and graders | [Topic 4](04-evals.md#484-grading-an-agent-over-repeated-trials) |
 | LLM observability | You can't see what happened in a specific request, or spot drift | Distributed traces with spans for retrieval, LLM calls, tools and guardrails; metrics and alerts | Storage cost; logging user data | [5.7](#57-llm-observability) |
 
-Yan's original list has evals, RAG, fine-tuning, caching, guardrails, defensive UX and collecting user feedback, and he places them on two axes: improving performance vs reducing cost and risk, and closer to the data vs closer to the user. The list here merges guardrails with defensive UX, narrows evals to agentic evals, and adds observability. The source list puts it this way: evals tell you what a system will likely do before you ship; observability tells you what it did for a specific request.
+Yan's original list has evals, RAG, fine-tuning, caching, guardrails, defensive UX and collecting user feedback, and he places them on two axes: improving performance vs reducing cost and risk, and closer to the data vs closer to the user. The list here merges guardrails with defensive UX, narrows evals to agentic evals, and adds observability. The two added patterns differ in timing: evals tell you what a system will likely do before you ship; observability tells you what it did for a specific request.
 
 ## 5.2 Which pattern for which problem
 
@@ -118,7 +120,7 @@ Yan's original list has evals, RAG, fine-tuning, caching, guardrails, defensive 
 | Prompt (prefix) caching | Exact prefix of tools, system prompt and messages | The model's processed prefix (KV cache) | Input cost and time to first token; output is still generated | None for correctness; only saves money if the prefix repeats within the TTL |
 | Tool and retrieval cache | Tool name and arguments; query embedding | Tool results, retrieved chunks, embeddings | API calls, retrieval latency | Stale data |
 
-**Prompt caching on the Claude API** (from the [prompt caching docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)): the cache covers the prefix in the order tools, system, messages, up to the block marked with `cache_control`. Writes cost 1.25× the base input price for the default 5-minute TTL and 2× for the 1-hour TTL; reads cost 0.1× on most models and 0.05× on Claude Opus 5.5 and Sonnet 5.5. Each use refreshes the TTL at no cost. The minimum cacheable prefix is 512 tokens on Claude Sonnet 5.5 and other recent models, and up to 4,096 on some older ones; shorter prompts are processed without caching and without an error. A request can have up to 4 breakpoints, and each breakpoint looks back at most 20 blocks for an earlier entry. The usage fields `cache_creation_input_tokens` and `cache_read_input_tokens` show whether the cache was written or read.
+**Prompt caching on the Claude API** (from the [prompt caching docs](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)): the cache covers the prefix in the order tools, system, messages, up to the block marked with `cache_control`. You can place `cache_control` on individual blocks (explicit breakpoints) or once at the top level of the request (automatic caching), which caches everything up to the last cacheable block and moves the cache point forward as a conversation grows. Writes cost 1.25× the base input price for the default 5-minute TTL and 2× for the 1-hour TTL. Reads cost 0.1× on most models, 0.05× on Claude Opus 5.5 and Sonnet 5.5, and 0.025× on Claude Fable 5.1 and 5.2. Each use refreshes the TTL at no cost. The minimum cacheable prefix is 512 tokens on the current models (Fable, Opus 5.5, Sonnet 5.5, Haiku 5.5) and 1,024 to 4,096 on older ones; shorter prompts are processed without caching and without an error. A request can have up to 4 breakpoints, and each breakpoint looks back at most 20 blocks for an earlier entry. The usage fields `cache_creation_input_tokens` and `cache_read_input_tokens` show whether the cache was written or read.
 
 When prompt caching pays off: n requests share a prefix of P tokens within the TTL. With write price w and read price r (as multiples of the base input price):
 
@@ -134,7 +136,7 @@ With w = 1.25 and r = 0.1, two requests already cost 1.35P instead of 2P, and 10
 
 | Layer | Checks | Typical tools | On failure |
 | --- | --- | --- | --- |
-| Input | Length limits, PII detection and redaction, prompt-injection classifiers, topic scope, rate limits | Regex and checksums, [Presidio](https://microsoft.github.io/presidio/), small classifiers, [Llama Guard](https://arxiv.org/abs/2312.06674) | Redact, refuse, or route to a human |
+| Input | Length limits, PII detection and redaction, prompt-injection classifiers, topic scope, rate limits | Regex and checksums, [Presidio](https://presidio.dataprivacystack.org/), small classifiers, [Llama Guard](https://arxiv.org/abs/2312.06674) | Redact, refuse, or route to a human |
 | Retrieval | Access control on documents, marking retrieved text as untrusted data | Per-user filters in the vector store | Drop the document |
 | Output | Schema validation, citations that point to retrieved documents, grounding checks, safety classifiers, PII and secret leaks, canary tokens | Pydantic or JSON Schema, structured outputs, NLI or LLM judges, [Guardrails AI](https://github.com/guardrails-ai/guardrails), [NeMo Guardrails](https://github.com/NVIDIA-NeMo/Guardrails) | Retry with the error, repair, or fall back |
 | Actions (agents) | Tool allowlists, argument limits, approval for risky actions, spending caps | Code in the tool layer ([topic 3](03-ai-agents-memory-and-mcp.md#32-the-agent-loop)) | Block and ask for approval |
@@ -166,21 +168,25 @@ The loop: log every response with its prompt version, model and signals; compare
 
 ## 5.7 LLM observability
 
-One request produces one **trace**; each step is a **span** with a start time, a duration, a status and attributes. OpenTelemetry's [GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) standardize the attribute names, so traces from different SDKs and vendors look the same. Their status is still Development, so names can change; the core ones:
+One request produces one **trace**; each step is a **span** with a start time, a duration, a status and attributes. OpenTelemetry's [GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) standardize the span names and attribute names, so traces from different SDKs and vendors look the same. They now live in their own repository; the pages on opentelemetry.io point there. Their status is still Development, so names can change. Span names: `{operation} {model}` for model calls (`chat claude-sonnet-5-5`), `execute_tool {tool name}` for tools, and plain `retrieval` for retrieval. The core attributes, checked on 20 Dec 2026:
 
 | Attribute | Example | Notes |
 | --- | --- | --- |
-| `gen_ai.operation.name` | `chat`, `embeddings`, `retrieval`, `execute_tool`, `invoke_agent` | Span name should be `{operation} {model}`, for example `chat claude-sonnet-5-5` |
+| `gen_ai.operation.name` | `chat`, `embeddings`, `retrieval`, `execute_tool`, `invoke_agent` | Also forms the span name, as above |
 | `gen_ai.provider.name` | `anthropic` | Replaced the older `gen_ai.system` |
 | `gen_ai.request.model`, `gen_ai.response.model` | `claude-sonnet-5-5` | Requested vs actually used |
 | `gen_ai.usage.input_tokens` | 3221 | Should include cached tokens. Anthropic's `input_tokens` excludes cache reads and writes, so add them when mapping |
 | `gen_ai.usage.cache_read.input_tokens` | 2400 | Tokens served from the provider's cache |
+| `gen_ai.usage.cache_write.input_tokens` | 0 | Tokens written to the provider's cache (Anthropic's `cache_creation_input_tokens`) |
 | `gen_ai.usage.output_tokens` | 266 | Should include reasoning tokens |
+| `gen_ai.usage.reasoning.output_tokens` | 120 | The reasoning (thinking) part of the output tokens |
+| `gen_ai.prompt.name`, `gen_ai.prompt.version` | `refund_answer`, `v7` | Which prompt template produced the call, so quality can be compared by version |
+| `gen_ai.retrieval.top_k` | 5 | On `retrieval` spans |
 | `gen_ai.response.finish_reasons` | `["end_turn"]` | Spot truncation (`max_tokens`) and refusals |
 | `gen_ai.tool.name` | `get_order` | On `execute_tool` spans |
 | `error.type` | `overloaded_error` | Set with an error status |
 
-Prompts and outputs (`gen_ai.input.messages`, `gen_ai.output.messages`) are opt-in in the conventions, because they contain user data. What to monitor from the spans: p50 and p95 latency per step and per request, time to first token, error and refusal rates, tokens and cost per request, cache hit rate, guardrail block rates, judge pass rates on sampled traces, and user feedback rates, each broken down by prompt version and model. Alert on changes, not only on fixed limits.
+Prompts and outputs (`gen_ai.input.messages`, `gen_ai.output.messages`) are opt-in in the conventions, because they contain user data; `_ref` versions of these attributes hold a link to content stored elsewhere, with its own access rules. What to monitor from the spans: p50 and p95 latency per step and per request, time to first token, error and refusal rates, tokens and cost per request, cache hit rate, guardrail block rates, judge pass rates on sampled traces, and user feedback rates, each broken down by prompt version and model. Alert on changes, not only on fixed limits.
 
 ## 5.8 Read and watch
 
@@ -193,7 +199,7 @@ Prompts and outputs (`gen_ai.input.messages`, `gen_ai.output.messages`) are opt-
 | [GPTCache](https://github.com/zilliztech/GPTCache) | An open-source semantic cache: embedding, similarity evaluation, storage |
 | [NeMo Guardrails](https://github.com/NVIDIA-NeMo/Guardrails) and [Guardrails AI](https://github.com/guardrails-ai/guardrails) | Frameworks for input, output and dialogue rails, and output validators |
 | [Llama Guard](https://arxiv.org/abs/2312.06674) | An LLM fine-tuned to classify prompts and responses against a safety taxonomy |
-| [Microsoft Presidio](https://microsoft.github.io/presidio/) | PII detection and anonymization |
+| [Presidio](https://presidio.dataprivacystack.org/) | PII detection and anonymization. Started at Microsoft; the project moved to the [data-privacy-stack](https://github.com/data-privacy-stack/presidio) organization and a new site in 2026 |
 | [Claude docs: Reduce hallucinations](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations) and [Citations](https://platform.claude.com/docs/en/build-with-claude/citations) | Grounding techniques and API-level citations |
 | [Simon Willison: The lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) | Private data, untrusted content and a way to send data out: why guardrails alone don't stop injection |
 | [Google People + AI Guidebook](https://pair.withgoogle.com/guidebook/) and [Apple HIG: Machine learning](https://developer.apple.com/design/human-interface-guidelines/machine-learning) | Defensive UX: expectations, feedback, errors, attribution |
@@ -202,7 +208,7 @@ Prompts and outputs (`gen_ai.input.messages`, `gen_ai.output.messages`) are opt-
 | [Langfuse](https://langfuse.com/docs), [Arize Phoenix](https://arize.com/docs/phoenix) and [OpenLIT](https://github.com/openlit/openlit) | Open-source LLM tracing, evals and dashboards |
 | [Anthropic: Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) | Agentic evals ([topic 4](04-evals.md)) |
 
-Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 20 Dec 2026.
 
 ### Videos
 
@@ -218,12 +224,12 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 
 ### MOOCs (full online courses)
 
-Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
 | [DeepLearning.AI: Agentic AI](https://www.deeplearning.ai/courses/agentic-ai/) (Andrew Ng) | Free to audit: you can watch all 31 videos. The certificate needs a paid membership. 9 h 55 min, 5 modules | The agentic design patterns one module at a time: reflection, tool use, planning and multi-agent workflows, plus a module on evals, error analysis, latency and cost |
-| [The Full Stack: LLM Bootcamp, Spring 2023](https://fullstackdeeplearning.com/llm-bootcamp/spring-2023/) | Free recordings and slides from April 2023. The site notes that tools and models have changed since | Prompt engineering, augmented language models (retrieval, chains, tools), UX for language user interfaces, and LLMOps. The patterns still apply; check the tool names against current ones |
+| [The Full Stack: LLM Bootcamp, Spring 2023](https://fullstackdeeplearning.com/llm-bootcamp/spring-2023/) | Free recordings and slides from the spring 2023 bootcamp | Prompt engineering, augmented language models (retrieval, chains, tools), UX for language user interfaces, and LLMOps. The patterns still apply; check the tool names against current ones |
 | [Berkeley: Large Language Model Agents MOOC, Fall 2024](https://llmagents-learning.org/f24): Burak Gokturk and Omar Khattab lectures | Free recordings | The components of production agents and applications at Google, and compound AI systems (several model calls and tools composed into one system) with DSPy |
 
 ### Courses, repositories and interactive tools
@@ -246,7 +252,7 @@ Answer each question out loud before reading the answer, then compare it with [5
 | [AI Engineer Interview Questions: inference and production](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/08-inference-and-production) | 62 questions, including caching, routing, fallbacks, rate limits and latency | In the repository |
 | [AI Engineer Interview Questions: evaluation and observability](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/07-evaluation-and-observability) | The logging and observability questions (also listed under topic 4) | In the repository |
 | [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: semantic cache | A reference solution and tests in each file |
-| [AI Engineering Interview Questions (Amit Shekhar): LLMOps and production AI](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llmops-and-production-ai) | 53 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (33 of 53) |
+| [AI Engineering Interview Questions (Amit Shekhar): LLMOps and production AI](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llmops-and-production-ai) | 53 questions | 33 of the 53 link to an answer on the author's blog or YouTube channel; the other 20 have no answer |
 | [LLMInterviewQuestions: hallucination control](https://github.com/llmgenai/LLMInterviewQuestions#hallucination-control-techniques) and [deployment of LLMs](https://github.com/llmgenai/LLMInterviewQuestions#deployment-of-llm) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
 ## 5.9 Interview Q&A
@@ -301,7 +307,7 @@ Embed each query, look up the nearest cached query, and return its answer if the
 <details>
 <summary><b>Q6. How does prompt caching work, and how do you structure prompts for it?</b></summary>
 
-The provider stores the model's processed state (the KV cache) for a prompt prefix. A later request with an identical prefix, within the TTL, starts from that state instead of reprocessing it. On the Claude API you mark the end of the cacheable prefix with `cache_control`; the prefix covers tools, then system, then messages. Writes cost 1.25× base input (5-minute TTL) or 2× (1 hour), reads cost 0.1× on most models, so a prefix used twice already saves money. Structure: tools and system prompt first, then long static documents, then the conversation, with the user's new message last. Keep timestamps, request ids and per-user data out of the prefix: one changed token invalidates everything after it. Check `cache_read_input_tokens` in the usage to confirm hits.
+The provider stores the model's processed state (the KV cache) for a prompt prefix. A later request with an identical prefix, within the TTL, starts from that state instead of reprocessing it. On the Claude API you mark the end of the cacheable prefix with `cache_control`; the prefix covers tools, then system, then messages. Writes cost 1.25× base input (5-minute TTL) or 2× (1 hour), and reads cost 0.1× on most models (0.05× on Opus 5.5 and Sonnet 5.5, 0.025× on Fable 5.1 and 5.2), so a prefix used twice already saves money. A single top-level `cache_control` (automatic caching) does this for a growing conversation without placing breakpoints by hand. Structure: tools and system prompt first, then long static documents, then the conversation, with the user's new message last. Keep timestamps, request ids and per-user data out of the prefix: one changed token invalidates everything after it. Check `cache_read_input_tokens` in the usage to confirm hits.
 
 </details>
 
@@ -439,9 +445,38 @@ It is the last step for a narrow, high-volume task once the other patterns are i
 
 </details>
 
+### Cost analysis and drift
+
+<details>
+<summary><b>Q25. How do you decide from logs whether a response cache is worth building?</b></summary>
+
+Treat it as an analysis before it becomes a project.
+
+1. **Upper bound for an exact cache:** normalize 30 days of queries (lowercase, trim, collapse whitespace) and count repeats that fall within the TTL you would use. Queries that depend on the user (their orders, their account) can't share an answer, so remove them first.
+2. **Candidates for a semantic cache:** embed the remaining queries, find each one's nearest earlier neighbour, and label a sample of a few hundred pairs as "same answer" or "different answer". That gives hit rate and wrong-hit rate at each threshold, as in [5.10.1](#5101-a-semantic-cache-with-an-entity-guard).
+3. **Expected value per query:** savings are hit rate × cost of a model call; the cost is wrong-hit rate × the cost of a wrong answer (an escalation, a refund, lost trust), plus the lookup. A model call costs fractions of a cent, and a wrong answer can cost far more, so a small wrong-hit rate can outweigh all the savings. The [teaching notes](#the-hardest-idea-explained) work through numbers.
+4. **Compare with prompt caching:** if most of the cost is a long shared prefix, prompt caching saves much of it with no risk to correctness.
+
+Build the response cache when the repeat rate is high, answers don't depend on the user, and wrong hits are cheap or can be prevented with entity checks. FAQ-style traffic often qualifies; account-specific support rarely does.
+
+</details>
+
+<details>
+<summary><b>Q26. How do you detect that user queries are drifting away from what your eval set covers?</b></summary>
+
+- **Coverage:** embed incoming queries and the eval cases. Track the share of queries whose nearest eval case is below a similarity threshold. A rising share means users are asking things you don't test.
+- **Topic shares:** classify queries into your intent taxonomy, with a small classifier or an LLM, and compare weekly shares with a baseline using a chi-square test or the population stability index (PSI). Analysts already use both for feature drift.
+- **New clusters:** cluster a weekly sample of embeddings and read examples from clusters that didn't exist before. New product launches and outages show up here first.
+- **Simple distributions:** query length, language and the share with attachments or ids. They are cheap to track and often move first.
+- **Quality on the new traffic:** run the validated judges on a sample from the drifting segments. Drift matters only if quality on it is lower.
+
+When a new segment appears, sample it, label it and add it to the eval set ([topic 4](04-evals.md#47-interview-qa), Q4).
+
+</details>
+
 ## 5.10 Code
 
-All scripts are in [`code/05_patterns/`](code/05_patterns/) and were run on 13 Dec 2026; output is shown under each. None needs an API key: 5.10.2 uses a scripted fake model, and 5.10.3 and 5.10.4 use simulated requests and logs. 5.10.5 calls the real API and was not run. 5.10.3 uses `opentelemetry-sdk` 1.27.
+All scripts are in [`code/05_patterns/`](code/05_patterns/) and were run on 13 Dec 2026, then re-run on 20 Dec 2026 with the same output; output is shown under each. None needs an API key: 5.10.2 uses a scripted fake model, and 5.10.3 and 5.10.4 use simulated requests and logs. 5.10.5 calls the real API and was not run. 5.10.3 was run with `opentelemetry-sdk` 1.27 (1.46.2 is current) and uses only its stable tracing API.
 
 ### 5.10.1 A semantic cache with an entity guard
 
@@ -758,6 +793,112 @@ ask("Can I return an e-book?")         # within 5 minutes: reads it at 0.05x the
 5. Feedback: thumbs and copy events joined to traces by response id; a weekly script that exports thumbs-down traces for labelling.
 
 Done when: the semantic cache has no wrong hits on your labelled pairs, the guardrails block a set of 20 test attacks with no more than 1 false block on 50 normal questions, and you can open the full trace for any answer from its response id.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists who know Python, SQL and statistics but are new to LLM systems.
+
+### Before you start
+
+- **From topic 1:** the KV cache and token pricing, which prompt caching builds on. **From topic 2:** embeddings and cosine similarity, which the semantic cache uses. **From topic 4:** evals and validating a judge.
+- **What they already know maps directly:**
+  - a guardrail is a classifier, judged on catch rate and false-positive rate like any other (Q14);
+  - a semantic-cache threshold is a classification threshold with asymmetric error costs;
+  - a trace id is a join key, like a session id in product analytics;
+  - thumbs and edits are product analytics, with the usual selection bias.
+- **Backend terms to explain the first time they appear:**
+  - TTL (time to live), how long a cache entry stays valid;
+  - a span, one timed step inside a request;
+  - p95, the latency that 95% of requests beat.
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| Prompt caching can return a stale or wrong answer | It reuses the processing of an identical prompt prefix. The answer is generated fresh every time | [5.4](#54-caching), Q4 |
+| A high enough similarity threshold makes a semantic cache safe | "Order A100" vs "order A101" scores 0.97, above every paraphrase pair. Similarity measures topic, not whether the same answer applies | [5.10.1](#5101-a-semantic-cache-with-an-entity-guard) |
+| Rules in the system prompt are guardrails | The model can ignore them. Guardrails are code that runs on every request | [5.5](#55-guardrails-and-defensive-ux) |
+| The thumbs-down rate measures quality | Only about a fifth of responses got any thumbs in 5.10.4, and the rate pointed the wrong way | Q17, [5.10.4](#5104-the-feedback-loop) |
+| Average latency is enough to monitor | Raising the slow share from 3% to 6% moves request p95 from 1.19 s to 1.61 s, while the median moves by 4 ms (teaching exercise 2) | [5.10.3](#5103-tracing-a-rag-request-with-opentelemetry) |
+| Log every prompt and output by default | They contain user data. The OpenTelemetry conventions make content opt-in; redact and set retention | Q22 |
+
+### The hardest idea, explained
+
+**A semantic cache trades a small saving for a risk of wrong answers, and the trade is usually worse than it looks.** Embedding similarity measures how alike two questions are in topic and wording. It doesn't measure whether the same answer applies. In [5.10.1](#5101-a-semantic-cache-with-an-entity-guard), "refund status for order A100" vs "order A101" scores 0.97, while two true paraphrases score 0.65.
+
+A teaching analogy: a librarian who hands you last week's answer because your question sounds like someone else's. Most of the time it saves a trip. When your question differs by one order number, you get someone else's refund status.
+
+Put numbers on it with the rates measured in 5.10.1. Take 1,000 queries: 300 are paraphrases of a cached query, and 100 look similar but need a different answer. A model call costs $0.004, and a wrong answer costs $2 in escalations and corrections.
+
+| Setting | Correct hits | Saved | Wrong hits | Cost of wrong hits | Net per 1,000 queries |
+| --- | --- | --- | --- | --- | --- |
+| Threshold 0.80, no entity guard | 187.5 | $0.75 | 50 | $100.00 | −$99.25 |
+| Threshold 0.80, entity guard | 187.5 | $0.75 | 12.5 | $25.00 | −$24.25 |
+| Threshold 0.90, entity guard | 112.5 | $0.45 | 0 | $0.00 | +$0.45 |
+
+The rates come from only 8 labelled pairs of each kind, so they are illustrative. The shape holds in general: when a model call is cheap and a wrong answer is expensive, a wrong-hit rate of a few percent cancels the savings. Measure the wrong-hit rate on labelled pairs from your own traffic and compute the expected value before building one (Q25). Prompt caching saves money with no such risk. Computed with Python on 20 Dec 2026.
+
+### Exercises
+
+**1. By hand: what prompt caching saves, and how a timestamp breaks it.** Each request to Claude Sonnet 5.5 sends a 6,000-token system prompt and policy that never changes, a 400-token user message, and gets 300 output tokens. Prices per million tokens: input $2, output $10, cache write 1.25× input, cache read 0.05× input. For 1,000 requests that arrive often enough to keep the cache warm, compute the cost (a) without caching, (b) with a breakpoint after the policy, and (c) with caching, but with the current time at the top of the system prompt.
+
+<details>
+<summary>Answer</summary>
+
+- **(a) Without caching:** input 1,000 × 6,400 × $2/M = $12.80, output 1,000 × 300 × $10/M = $3.00. Total **$15.80**.
+- **(b) With caching:** one write of 6,000 × $2.50/M = $0.015, 999 reads of 6,000 × $0.10/M = $0.599, the user messages 1,000 × 400 × $2/M = $0.80, and output $3.00. Total **$4.41**, 72% less. Output is now 68% of the bill, so shorter answers are the next saving.
+- **(c) Timestamp at the top:** every request changes the prefix, so every request writes the cache and none reads it. That costs 1,000 × 6,000 × $2.50/M = $15.00, plus $0.80 and $3.00. Total **$18.80**, more than not caching at all. `cache_read_input_tokens` would be 0 on every response.
+
+Checked with Python on 20 Dec 2026.
+
+</details>
+
+**2. Change a script: how the slow tail moves p95.** In [`tracing.py`](code/05_patterns/tracing.py), 6% of LLM calls are slow (`slow = rng.random() < 0.06`). Change it to 0.03, then to 0.10. Before running, predict the request p50 and p95 and whether the 1,500 ms alert fires.
+
+<details>
+<summary>Answer</summary>
+
+Run on 20 Dec 2026 (the 6% lines are from [5.10.3](#5103-tracing-a-rag-request-with-opentelemetry)):
+
+```text
+slow 3%:  chat p50 714.4 p95 1107.2 | POST /chat p50 779.9 p95 1185.8 | alert: ok
+slow 6%:  chat p50 723.0 p95 1571.5 | POST /chat p50 784.3 p95 1609.0 | alert: ALERT
+slow 10%: chat p50 739.5 p95 1890.4 | POST /chat p50 807.0 p95 1925.6 | alert: ALERT
+```
+
+The median moves by under 30 ms across the three runs. p95 jumps once the slow share passes 5%: at 3% the 95th percentile still falls among fast requests, and at 6% it falls among slow ones. Two lessons: a percentile alert can sit just on one side of a threshold, so watch the trend as well; and to find the cause, compare the slow requests' attributes (output tokens, model, time of day) with the fast ones. The error-rate alert fires in all three runs, because the error share didn't change.
+
+</details>
+
+**3. Design: an assistant that answers metric-definition questions.** 500 employees will ask an assistant questions such as "how is weekly active users defined?" and "which table has net revenue?". It answers from your metrics catalogue. Which of the seven patterns do you add, in what order, and which do you leave out?
+
+<details>
+<summary>Answer</summary>
+
+1. **Evals and tracing first:** 50 real questions with the catalogue entries that should answer them. One trace per request, with the retrieved entries recorded.
+2. **RAG** over the catalogue, with each answer citing the entry it used. Check in code that the cited entries were retrieved.
+3. **Prompt caching** for the system prompt and instructions.
+4. **Exact response cache.** Answers don't depend on who asks, so they can be shared. Key it on the catalogue version, so an edit to the catalogue empties it. Add a semantic cache only with an entity guard on metric and table names, and only if logs show many repeats (Q25).
+5. **Guardrails:** refuse questions outside the catalogue, citation checks, and no access to raw data, so no PII can leak.
+6. **Defensive UX:** show the definition's source entry and owner, and a "this definition is wrong" button that goes to the owner.
+7. **Feedback:** thumbs and "wrong definition" reports, grouped by catalogue entry. Many of the fixes go into the catalogue, not the model.
+
+Leave out fine-tuning, because the knowledge changes and RAG handles it. Leave out agentic evals unless the assistant starts running queries.
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"Why can't we set the semantic cache threshold to 0.95 and call it safe?"** Near-duplicates with different answers can score higher than paraphrases: A100 vs A101 is 0.97. The fixes are entity checks, a threshold tuned on labelled pairs, and an expected-value calculation that includes the cost of a wrong answer.
+2. **"We set `cache_control`, but `cache_read_input_tokens` is always 0. What do you check?"**
+   - The prefix is shorter than the minimum: 512 tokens on current models, more on some older ones.
+   - Something before the breakpoint changes between requests: a timestamp, a request id, tool order, or JSON key order.
+   - Requests arrive more than 5 minutes apart.
+   - The breakpoint moved 20 or more blocks past the last cache write.
+   - The requests go to different models.
+3. **"Median latency is flat, but users say the assistant got slower. Where do you look?"** At p95 and p99 and time to first token, not the median. Then the per-span breakdown, to find which step is slow. Then the attributes of slow requests (output length, model, retries, queueing, a customer segment), compared with fast ones.
 
 ---
 
