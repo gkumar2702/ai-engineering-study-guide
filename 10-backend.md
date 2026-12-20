@@ -27,6 +27,7 @@ An AI feature runs inside an ordinary web service. Users log in, call an API, wa
   - [Data](#data)
   - [Async work](#async-work)
   - [Reliability and operations](#reliability-and-operations)
+  - [Data-heavy endpoints and schema changes](#data-heavy-endpoints-and-schema-changes)
 - [10.13 Code](#1013-code)
   - [10.13.1 Notes API](#10131-notes-api)
   - [10.13.2 API tests](#10132-api-tests)
@@ -35,6 +36,7 @@ An AI feature runs inside an ordinary web service. Users log in, call an API, wa
   - [10.13.5 Load-balancing policies](#10135-load-balancing-policies)
   - [10.13.6 Dockerfile and CI workflow](#10136-dockerfile-and-ci-workflow)
 - [10.14 Build project](#1014-build-project)
+- [Teaching notes](#teaching-notes)
 
 ## 10.1 The request path of an AI service
 
@@ -118,11 +120,11 @@ RFC 9110 defines GET, HEAD, OPTIONS, TRACE, PUT and DELETE as idempotent. Idempo
 
 **Sessions or tokens.** A server-side session stores state in a database or Redis and gives the browser an opaque cookie (`HttpOnly`, `Secure`, `SameSite`). It is easy to revoke. A JWT (RFC 7519) is a signed token containing claims such as `sub` (user id) and `exp` (expiry); any instance can verify it without a database lookup, but it can't be revoked before it expires unless you keep a deny list. The common design is a short-lived access token (5–15 minutes) plus a long-lived refresh token stored server-side, which can be revoked.
 
-**JWT rules (RFC 8725).** Pin the algorithm on the server and reject `alg: none` and algorithm confusion (an HS256 token signed with an RSA public key used as the HMAC secret). Check `exp`, and `iss` and `aud` when several services share an issuer. Compare signatures in constant time. Don't put secrets in the payload: it is only base64-encoded, not encrypted. [10.13.1](#10131-notes-api) implements HS256 from scratch, and the tests check it against PyJWT.
+**JWT rules (RFC 8725).** Pin the algorithm on the server and reject `alg: none` and algorithm confusion (an HS256 token signed with an RSA public key used as the HMAC secret). Check `exp`, and `iss` and `aud` when several services share an issuer. Compare signatures in constant time. For HS256, use a random key of at least 32 bytes (RFC 7518): a short or guessable secret can be brute-forced offline from any one token. Don't put secrets in the payload: it is only base64-encoded, not encrypted. [10.13.1](#10131-notes-api) implements HS256 from scratch, refuses secrets shorter than 32 bytes, and the tests check it against PyJWT.
 
-**OAuth 2.0 and OpenID Connect.** OAuth 2.0 (RFC 6749) lets a user grant an application limited access (scopes) to their data on another service without sharing a password. Web and mobile apps use the authorization code flow with PKCE: the app redirects to the provider, the user logs in and consents, the provider redirects back with a one-time code, and the app exchanges the code (plus the PKCE verifier) for tokens. Service-to-service calls use the client credentials flow. The implicit and password flows are removed in the OAuth 2.1 draft. OpenID Connect adds an ID token that says who the user is; "Log in with Google" is OIDC.
+**OAuth 2.0 and OpenID Connect.** OAuth 2.0 (RFC 6749) lets a user grant an application limited access (scopes) to their data on another service without sharing a password. Web and mobile apps use the authorization code flow with PKCE: the app redirects to the provider, the user logs in and consents, the provider redirects back with a one-time code, and the app exchanges the code (plus the PKCE verifier) for tokens. Service-to-service calls use the client credentials flow. The implicit and password flows are removed in the OAuth 2.1 draft (version 18, December 2026, still not an RFC). OpenID Connect adds an ID token that says who the user is; "Log in with Google" is OIDC.
 
-**Passwords.** Store a slow, salted hash. OWASP recommends Argon2id (at least 19 MiB memory, 2 iterations), or scrypt with N=2^17, r=8, p=1, or bcrypt with work factor 10 or more. Store the parameters with the hash so you can raise them later. A login for an unknown email should do the same work as a wrong password, so response time doesn't reveal which emails exist; the notes API checks a dummy hash for that reason.
+**Passwords.** Store a slow, salted hash. OWASP recommends Argon2id (at least 19 MiB memory, 2 iterations), or scrypt with N=2^17, r=8, p=1; bcrypt with work factor 10 or more only for legacy systems, and PBKDF2 where FIPS-140 compliance is required. Store the parameters with the hash so you can raise them later. A login for an unknown email should do the same work as a wrong password, so response time doesn't reveal which emails exist; the notes API checks a dummy hash for that reason.
 
 **Authorization.** Every query must be scoped to the caller: `WHERE id = ? AND user_id = ?`. Forgetting this is broken object-level authorization, first on the OWASP API Security Top 10. For AI features the same rule applies to retrieval: filter documents by the caller's permissions before they reach the prompt ([topic 7](07-ai-security.md)). API keys for machine clients should be random, stored hashed, scoped, and rotatable.
 
@@ -164,11 +166,11 @@ The notes API uses an in-process class with the same `get`, `set(ex=)` and `dele
 
 **Outbox pattern.** If a request writes to the database and also publishes a message, a crash between the two leaves them inconsistent. Write the message to an `outbox` table in the same transaction as the data, and have a separate process publish rows from the outbox.
 
-**Webhooks.** To notify another system, POST a JSON event to its URL. The sender signs `timestamp.body` with HMAC-SHA256 using a shared secret and sends the signature and timestamp in a header. The receiver checks the signature in constant time against the raw body, rejects timestamps older than a tolerance (Stripe's libraries default to 5 minutes) to stop replays, deduplicates by event id because senders retry, returns 2xx quickly, and does the work in a background job. Senders retry with backoff for hours or days and should let receivers fetch missed events.
+**Webhooks.** To notify another system, POST a JSON event to its URL. The sender signs `timestamp.body` with HMAC-SHA256 using a shared secret and sends the signature and timestamp in a header. The receiver checks the signature in constant time against the raw body, rejects timestamps older than a tolerance (Stripe's libraries default to 5 minutes) to stop replays, deduplicates by event id because senders retry, returns 2xx quickly, and does the work in a background job. Senders retry with backoff for hours or days (Stripe: up to three days in live mode) and should let receivers fetch missed events.
 
 ## 10.8 Rate limits, timeouts, retries and load balancing
 
-**Rate limiting.** A token bucket holds up to `burst` tokens and refills at `rate` per second; each request takes one. It allows short bursts and enforces an average rate. A fixed window (100 per minute, reset on the minute) allows double the rate across a window boundary; a sliding window log is exact but stores every timestamp; a sliding window counter approximates it with two counters. Across several instances the bucket state must be shared, usually in Redis with an atomic Lua script. Return 429 with `Retry-After`; an IETF draft standardizes `RateLimit` headers that tell clients their remaining quota. For LLM features, limit tokens per minute and spend per day as well as requests, because one request can cost 1,000 times another.
+**Rate limiting.** A token bucket holds up to `burst` tokens and refills at `rate` per second; each request takes one. It allows short bursts and enforces an average rate. A fixed window (100 per minute, reset on the minute) allows double the rate across a window boundary; a sliding window log is exact but stores every timestamp; a sliding window counter approximates it with two counters. Across several instances the bucket state must be shared, usually in Redis with an atomic Lua script. Return 429 with `Retry-After`; an IETF draft (version 12, November 2026, not yet an RFC) defines `RateLimit` headers that tell clients their remaining quota. For LLM features, limit tokens per minute and spend per day as well as requests, because one request can cost 1,000 times another.
 
 **Timeouts.** Every network call needs a timeout: connect timeout (a few seconds) and read timeout (long for a streamed model call, measured between chunks). A request has an overall deadline, and each downstream call gets the time remaining ([topic 6](06-ai-system-design.md) implements this). Without timeouts, a slow dependency ties up all worker threads and the service stops responding.
 
@@ -176,7 +178,7 @@ The notes API uses an in-process class with the same `get`, `set(ex=)` and `dele
 
 **Load balancing.** A layer 4 balancer routes TCP connections; a layer 7 balancer reads HTTP and can route by path or header, terminate TLS and retry. Policies: round robin (equal turns), least connections (fewest in-flight requests), power of two choices (pick two at random, use the less loaded one), consistent hashing (same key to the same server, used for cache locality and sticky sessions). Health checks remove failed instances. Request durations for model calls vary by orders of magnitude, so policies that look at current load matter. In [10.13.5](#10135-load-balancing-policies) at 85% load, p95 latency was 12.6 s with random, 9.6 s with round robin, 5.3 s with least connections and 5.55 s with power of two choices, against 5.2 s for the request durations alone. Power of two choices gets most of the benefit while needing load information from only two servers per decision, which matters when many balancers share the servers.
 
-**Graceful shutdown.** On a deploy, an instance should stop accepting new requests, finish in-flight ones (including open streams) within a grace period, and then exit. Kubernetes sends SIGTERM and waits `terminationGracePeriodSeconds`; long streams need a longer period or a client that resumes.
+**Graceful shutdown.** On a deploy, an instance should stop accepting new requests, finish in-flight ones (including open streams) within a grace period, and then exit. Kubernetes sends SIGTERM and waits `terminationGracePeriodSeconds` (30 s by default); long streams need a longer period or a client that resumes.
 
 ## 10.9 Streaming: SSE and WebSockets
 
@@ -210,20 +212,20 @@ Users see the first token of a model answer in under a second with streaming, in
 | [RFC 9110 HTTP semantics](https://datatracker.ietf.org/doc/html/rfc9110), [RFC 6585 (428, 429)](https://datatracker.ietf.org/doc/html/rfc6585), [RFC 9457 Problem Details](https://datatracker.ietf.org/doc/html/rfc9457) | Methods, idempotency, status codes, error format |
 | [Idempotency-Key header draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/), [Stripe: idempotent requests](https://docs.stripe.com/api/idempotent_requests), [Stripe blog on idempotency](https://stripe.com/blog/idempotency) | How idempotency keys work in a payments API |
 | [RateLimit headers draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/) | Standard headers for quota and reset time |
-| [RFC 7519 JWT](https://datatracker.ietf.org/doc/html/rfc7519), [RFC 8725 JWT best practices](https://www.rfc-editor.org/rfc/rfc8725), [OWASP JWT cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html) | Token format and the attacks to defend against |
+| [RFC 7519 JWT](https://datatracker.ietf.org/doc/html/rfc7519), [RFC 8725 JWT best practices](https://www.rfc-editor.org/rfc/rfc8725), [OWASP JWT cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html) | Token format and the attacks to defend against |
 | [RFC 6749 OAuth 2.0](https://datatracker.ietf.org/doc/html/rfc6749), [OAuth 2.1 draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) | Flows, scopes, and what OAuth 2.1 removes |
-| [OWASP password storage cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) | Argon2id, scrypt and bcrypt parameters |
+| [OWASP password storage cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) | Argon2id, scrypt and bcrypt parameters, and when bcrypt and PBKDF2 still apply |
 | [Use The Index, Luke](https://use-the-index-luke.com/) and [its page on OFFSET](https://use-the-index-luke.com/no-offset) | How indexes work and why keyset pagination is faster |
 | [Postgres: indexes](https://www.postgresql.org/docs/current/indexes.html), [EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html), [isolation levels](https://www.postgresql.org/docs/current/transaction-iso.html), [SELECT … SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html) | The official reference for 10.5 |
-| [Redis SET (EX, NX)](https://redis.io/docs/latest/commands/set/), [Redis distributed locks](https://redis.io/docs/latest/develop/use/patterns/distributed-locks/) | Expiry, set-if-absent, and the limits of Redis locks |
+| [Redis SET (EX, NX)](https://redis.io/docs/latest/commands/set/), [Redis distributed locks](https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/) | Expiry, set-if-absent, and the limits of Redis locks |
 | [Stripe webhooks](https://docs.stripe.com/webhooks) | Signature checks, replay protection, retries |
-| [AWS Builders' Library: timeouts, retries and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) | Retry storms, jitter, retry budgets |
+| [AWS Builders' Library: timeouts, retries and backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter) | Retry storms, jitter, retry budgets |
 | [Mitzenmacher: The Power of Two Choices in Randomized Load Balancing](https://www.eecs.harvard.edu/~michaelm/postscripts/mythesis.pdf), [nginx: HTTP load balancing](https://nginx.org/en/docs/http/load_balancing.html) | The theory and a practical configuration |
 | [MDN: server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events), [MDN: WebSockets](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API) | Formats, reconnects, browser limits |
 | [Docker build best practices](https://docs.docker.com/build/building/best-practices/), [GitHub Actions](https://docs.github.com/en/actions), [The Twelve-Factor App](https://12factor.net/) | Images, CI pipelines, deployable services |
 | [Prometheus: histograms and summaries](https://prometheus.io/docs/practices/histograms/) | Why latency needs histograms and how to compute percentiles |
 
-Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 20 Dec 2026.
 
 ### Videos
 
@@ -244,7 +246,7 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 
 ### MOOCs (full online courses)
 
-Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
@@ -259,7 +261,7 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 | --- | --- |
 | [SQLBolt](https://sqlbolt.com/) | Interactive SQL lessons in the browser, from simple queries to joins and aggregates; do these before the exercises in the practice table below |
 | [fastapi/full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template) | A complete FastAPI project with SQLModel, Postgres, JWT login, tests, Docker Compose and CI, to compare with [10.13.1](#10131-notes-api) |
-| [Hello Interview: System design in a hurry](https://www.hellointerview.com/learn/system-design/in-a-hurry/introduction) | A free introduction to the general system design round: core concepts, key technologies and common patterns |
+| [Hello Interview: System design in a hurry](https://www.hellointerview.com/learn/system-design/in-a-hurry/introduction) | A free introduction to the general system design round: core concepts, key technologies and common patterns. Some later pages need a paid plan |
 | [Docker: Get started](https://docs.docker.com/get-started/) | The official tutorial |
 | [OWASP API Security Top 10 (2023)](https://api-security.owasp.org/editions/2023/en/0x11-t10/) | The ten most common API vulnerabilities, such as broken object-level authorization, which the notes API's ownership checks prevent |
 | [roadmap.sh: Backend developer roadmap](https://roadmap.sh/backend) | A checklist of backend topics with free links for each |
@@ -271,7 +273,7 @@ Answer each question out loud before reading the answer, then compare it with [1
 | Source | Questions for this topic | Answers |
 | --- | --- | --- |
 | [Back-End Developer Interview Questions](https://github.com/arialdomartini/Back-End-Developer-Interview-Questions) | Open-ended questions; the sections on web development, databases, NoSQL, concurrency, distributed systems and security fit this topic | None by design: the author meant them as conversation starters |
-| [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: rate limiter and retry, streaming parser | A reference solution and tests in each file |
+| [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in Python (the repository uses only NumPy and the standard library), then run the tests: rate limiter and retry, streaming parser | A reference solution and tests in each file |
 | [PostgreSQL Exercises](https://pgexercises.com/) | SQL exercises on joins, subqueries, aggregates, dates, strings and recursive queries, run against a real database | Each exercise has a hidden "Answers and Discussion" section |
 
 ## 10.12 Interview Q&A
@@ -295,7 +297,7 @@ An operation is idempotent if doing it several times leaves the server in the sa
 <details>
 <summary><b>Q3. How do you make a POST that charges money safe to retry?</b></summary>
 
-The client generates an idempotency key (a UUID) per logical operation and sends it on every retry. The server, in one transaction, looks up `(user, key)`: if absent, it performs the operation and stores the key with a hash of the request and the response; if present with the same request hash, it returns the stored response without acting; if present with a different hash, it returns an error. A unique constraint on `(user, key)` handles concurrent retries. Keys expire after a period such as 24 hours. If the operation calls an external service, pass the key (or one derived from it) downstream, because the external call can also be retried. The notes API implements this, and a test sends 8 concurrent requests with one key and gets one note.
+The client generates an idempotency key (a UUID) per logical operation and sends it on every retry. The server, in one transaction, looks up `(user, key)`: if absent, it performs the operation and stores the key with a hash of the request and the response; if present with the same request hash, it returns the stored response without acting; if present with a different hash, it returns an error. A unique constraint on `(user, key)` handles concurrent retries. Keys expire after a period such as 24 hours. The IETF Idempotency-Key draft (version 09, November 2026) specifies 422 for a reused key with a different body, as here, and 409 while the first request is still being processed. If the operation calls an external service, pass the key (or one derived from it) downstream, because the external call can also be retried. The notes API implements this, and a test sends 8 concurrent requests with one key and gets one note.
 </details>
 
 <details>
@@ -321,7 +323,7 @@ Authentication establishes who the caller is (a valid token or session); authori
 <details>
 <summary><b>Q7. How does a JWT work, and what are its risks?</b></summary>
 
-A JWT is three base64url parts: a header (`alg`, `typ`), a payload of claims (`sub`, `exp`, `iat`, `iss`, `aud`), and a signature over the first two, made with HMAC (shared secret) or RSA/ECDSA (private key, verified with the public key). Any service with the key can verify it without a database call. Risks: accepting the algorithm from the token (`alg: none`, or HS256 verified with an RSA public key as the secret), so the server must pin allowed algorithms; not checking `exp`, `iss` and `aud`; putting secrets in the payload, which is readable; and revocation, since a stolen token works until it expires. Mitigations: short expiry, refresh tokens stored server-side and rotated on use, a deny list for emergencies, and storing browser tokens in `HttpOnly` cookies rather than localStorage to limit theft by XSS.
+A JWT is three base64url parts: a header (`alg`, `typ`), a payload of claims (`sub`, `exp`, `iat`, `iss`, `aud`), and a signature over the first two, made with HMAC (shared secret) or RSA/ECDSA (private key, verified with the public key). Any service with the key can verify it without a database call. Risks: accepting the algorithm from the token (`alg: none`, or HS256 verified with an RSA public key as the secret), so the server must pin allowed algorithms; a short HMAC secret, which can be cracked offline from one captured token (use at least 32 random bytes); not checking `exp`, `iss` and `aud`; putting secrets in the payload, which is readable; and revocation, since a stolen token works until it expires. Mitigations: short expiry, refresh tokens stored server-side and rotated on use, a deny list for emergencies, and storing browser tokens in `HttpOnly` cookies rather than localStorage to limit theft by XSS.
 </details>
 
 <details>
@@ -333,7 +335,7 @@ The app creates a random code verifier and sends its SHA-256 hash (the code chal
 <details>
 <summary><b>Q9. How should passwords be stored?</b></summary>
 
-With a slow, salted, memory-hard hash: Argon2id, or scrypt (OWASP minimum N=2^17, r=8, p=1), or bcrypt with work factor 10 or more. Fast hashes like SHA-256 let attackers test billions of guesses per second on GPUs. A unique random salt per password stops precomputed tables and makes identical passwords hash differently. Store the algorithm and parameters with the hash so you can raise the cost and rehash at next login. Compare in constant time; give the same error and timing for unknown users and wrong passwords; rate-limit login attempts; support MFA. In the notes API, one scrypt hash at N=2^17 takes about 0.18 s on the M3 laptop.
+With a slow, salted, memory-hard hash: Argon2id, or scrypt (OWASP minimum N=2^17, r=8, p=1). OWASP now lists bcrypt (work factor 10 or more) for legacy systems only, and PBKDF2 where FIPS-140 compliance is required. Fast hashes like SHA-256 let attackers test billions of guesses per second on GPUs. A unique random salt per password stops precomputed tables and makes identical passwords hash differently. Store the algorithm and parameters with the hash so you can raise the cost and rehash at next login. Compare in constant time; give the same error and timing for unknown users and wrong passwords; rate-limit login attempts; support MFA. In the notes API, one scrypt hash at N=2^17 takes about 0.18 s on the M3 laptop.
 </details>
 
 <details>
@@ -438,13 +440,53 @@ On each pull request: lint, type checks, unit tests, a dependency vulnerability 
 Logs: one structured JSON line per request with request id, route template, status, latency, user or tenant id, model, input and output tokens, cost, cache hit, retries and fallback used; prompts and outputs only when sampled and redacted. Metrics: request rate, error rate and latency histograms per route (RED), time to first token, tokens per second, queue depth and oldest-job age, cache hit rate, provider error and retry rates, spend per hour. Traces across retrieval, model and tool calls. Alerts on user-facing symptoms and SLO burn rate (error rate, p95 latency, time to first token), on spend anomalies, and on queue age, rather than on CPU or individual errors. Online eval scores and user feedback rates are tracked as metrics too ([topic 4](04-evals.md)).
 </details>
 
+### Data-heavy endpoints and schema changes
+
+<details>
+<summary><b>Q26. Design an endpoint that exports a query result of 10 million rows as a CSV.</b></summary>
+
+Don't build the file inside the request:
+- It takes minutes, longer than load balancer and client timeouts.
+- It holds a database connection the whole time.
+- Loading the rows into memory can crash the instance.
+
+Treat it as a background job:
+1. `POST /exports` validates the filters, checks that the caller may see that data, creates an export job and returns `202` with a job id. An `Idempotency-Key` stops a double click from starting two exports.
+2. A worker streams rows from the database in batches: a server-side cursor in Postgres, or keyset pagination on an indexed column. It writes them, compressed, straight to object storage (S3 or GCS), so memory use doesn't grow with the row count.
+3. The worker records progress and the final row count. When it finishes, `GET /exports/{id}` returns a short-lived presigned URL, so the file is downloaded from storage, not through the API servers.
+
+Other parts of the design:
+- **Consistency:** read from a replica, in one transaction or snapshot, so the file reflects one point in time. Write the snapshot time into the file name or metadata.
+- **Limits:** cap the number of concurrent exports per user and per tenant, and delete files after a few days.
+- **Personal data:** apply the same row- and column-level permissions as the screens, and log who exported what.
+
+Small results (a few thousand rows) can be streamed directly as the response with `StreamingResponse`, because they finish within the timeout.
+</details>
+
+<details>
+<summary><b>Q27. How do you change a database schema without downtime?</b></summary>
+
+During a rolling deploy, old and new versions of the code run at the same time against one database. So each schema change must work with both. The standard pattern is **expand, migrate, contract**. To rename `name` to `full_name`:
+1. **Expand:** add `full_name` as a nullable column. Deploy code that writes both columns and reads the old one.
+2. **Migrate:** backfill `full_name` in batches of a few thousand rows, so no long transaction locks the table or blocks replication. Then deploy code that reads the new column.
+3. **Contract:** once no running code uses `name`, drop it in a later release.
+
+Postgres details that come up:
+- Adding a nullable column, or since Postgres 11 a column with a constant default, only changes the catalog and is fast.
+- Adding `NOT NULL` to an existing column scans the table. Add a `CHECK (col IS NOT NULL) NOT VALID` constraint, validate it separately, then set `NOT NULL`.
+- `CREATE INDEX` blocks writes for the whole build. `CREATE INDEX CONCURRENTLY` doesn't, but takes longer and can't run inside a transaction.
+- Set `lock_timeout` on migrations, so a migration waiting for a lock fails quickly instead of queueing every other query behind it.
+
+Run migrations as their own step in the pipeline (Alembic, Flyway), never on application start-up, where several instances would race to run them. Test them against a copy of production-sized data.
+</details>
+
 ## 10.13 Code
 
-All scripts are in [`code/10_backend/`](code/10_backend/) and were run on 13 Dec 2026 on an Apple M3 laptop with Python 3.12, FastAPI 0.116 and SQLite 3.45; output is shown under each. The Dockerfile and CI workflow in 10.13.6 were not run because Docker isn't installed on that machine.
+All scripts are in [`code/10_backend/`](code/10_backend/) and were run on 13 Dec 2026 on an Apple M3 laptop with Python 3.12, FastAPI 0.116 and SQLite 3.45; output is shown under each. They were re-run on 20 Dec 2026 with FastAPI 0.116 and, in a fresh environment, with the latest FastAPI (0.168.3): the output matched apart from timings, which vary by about 10% between runs. The code needs Python 3.10 or later. With the latest Starlette, the test client prints a deprecation warning about using `httpx`; the tests still pass. The Dockerfile and CI workflow in 10.13.6 were not run because Docker isn't installed on that machine.
 
 ### 10.13.1 Notes API
 
-File: [`app.py`](code/10_backend/app.py). One FastAPI app with registration and login (scrypt, HS256 JWT written from scratch), notes stored in SQLite with a composite index and keyset pagination, cache-aside reads, a per-user token bucket, idempotency keys, ETag/If-Match updates, an SSE stream, JSON logs with request ids, and Prometheus-format metrics. Login attempts are rate-limited per email. Malformed tokens, cursors and `If-Match` values get 401 or 400, not 500. Run `uvicorn app:app --reload` and open `/docs` for the interactive API.
+File: [`app.py`](code/10_backend/app.py). One FastAPI app with registration and login (scrypt, HS256 JWT written from scratch), notes stored in SQLite with a composite index and keyset pagination, cache-aside reads, a per-user token bucket, idempotency keys, ETag/If-Match updates, an SSE stream, JSON logs with request ids, and Prometheus-format metrics. Login attempts are rate-limited per email. Malformed tokens, cursors and `If-Match` values get 401 or 400, not 500. The app refuses to start with a `JWT_SECRET` shorter than 32 bytes. Run `uvicorn app:app --reload` and open `/docs` for the interactive API.
 
 The JWT and password code:
 
@@ -581,7 +623,7 @@ metrics excerpt:
 
 The second registration gets 409, and a wrong password gets the same 401 message as an unknown email. Retrying the POST with the same key returns the stored note (`Idempotent-Replayed: true`); reusing the key with a different body gets 422. The second read is a cache hit. The first PATCH with `If-Match: "1"` succeeds and moves the note to version 2, so the second one with `"1"` gets 412. The SSE stream sends 5 `data:` events and a `done` event. The rate limiter allows a burst of 12 at 2 per second; earlier calls in the script had used 8 tokens, so 4 of the 8 quick list requests pass and 4 get 429. The metrics count requests by route template and status.
 
-Five fixes came from reviewing the first version. The login skipped the hash for unknown emails, so they were answered faster than wrong passwords; it now checks a dummy hash. The idempotency check and the insert ran in separate transactions, so two concurrent retries could both create a note; they now run in one, and a test sends 8 concurrent requests. The scrypt cost was N=2^14; it is now the OWASP minimum, 2^17, stored with each hash. A bad base64 signature, cursor or `If-Match` value raised an exception and returned 500. Login had no rate limit, so passwords could be guessed at full speed; it now has a per-email bucket.
+Six fixes came from reviewing earlier versions. The login skipped the hash for unknown emails, so they were answered faster than wrong passwords; it now checks a dummy hash. The idempotency check and the insert ran in separate transactions, so two concurrent retries could both create a note; they now run in one, and a test sends 8 concurrent requests. The scrypt cost was N=2^14; it is now the OWASP minimum, 2^17, stored with each hash. A bad base64 signature, cursor or `If-Match` value raised an exception and returned 500. Login had no rate limit, so passwords could be guessed at full speed; it now has a per-email bucket. The fallback secret was 25 bytes, below the 32 bytes HS256 needs, and nothing checked a secret passed in `JWT_SECRET`; PyJWT warned about it in the tests on 20 Dec 2026, and `load_secret` now refuses short secrets.
 
 Production differences: Redis instead of the in-process cache and rate-limit dictionary (both are per instance here, and the bucket dictionary grows without bound); Postgres with a connection pool instead of SQLite with one lock; idempotency keys deleted after 24 hours; refresh tokens; the secret from a secrets manager.
 
@@ -628,10 +670,10 @@ def test_keyset_pagination_returns_every_note_once(client):
 
 ```text
 $ pytest -q test_app.py test_backend.py
-19 passed in 8.26s
+20 passed in 7.25s
 ```
 
-The tests check that the hand-written JWT verifies with PyJWT and that tampered, expired and `alg: none` tokens are rejected; that malformed tokens, cursors and `If-Match` values get 4xx; that login attempts are rate-limited; that login errors don't reveal which part was wrong; that users can't see each other's notes; idempotent replay, rejection of a reused key with a different body, and one note from 8 concurrent retries; cache invalidation after an update; 428 without `If-Match` and 412 with a stale one; that keyset pagination returns every note exactly once; 429 with `Retry-After`; and the SSE format and metrics. `test_backend.py` covers the code in 10.13.4 and 10.13.5.
+The tests check that a JWT secret shorter than 32 bytes is refused; that the hand-written JWT verifies with PyJWT and that tampered, expired and `alg: none` tokens are rejected; that malformed tokens, cursors and `If-Match` values get 4xx; that login attempts are rate-limited; that login errors don't reveal which part was wrong; that users can't see each other's notes; idempotent replay, rejection of a reused key with a different body, and one note from 8 concurrent retries; cache invalidation after an update; 428 without `If-Match` and 412 with a stale one; that keyset pagination returns every note exactly once; 429 with `Retry-After`; and the SSE format and metrics. `test_backend.py` covers the code in 10.13.4 and 10.13.5.
 
 ### 10.13.3 Indexes, pagination and transactions
 
@@ -788,7 +830,7 @@ At 60% load all policies are close to the no-queueing durations, except random, 
 
 ### 10.13.6 Dockerfile and CI workflow
 
-Files: [`Dockerfile`](code/10_backend/Dockerfile), [`ci.yml`](code/10_backend/ci.yml), [`requirements.txt`](code/10_backend/requirements.txt). Not run (no Docker on the test machine); the workflow file was checked to parse as YAML, and the action versions were the latest major versions on 13 Dec 2026.
+Files: [`Dockerfile`](code/10_backend/Dockerfile), [`ci.yml`](code/10_backend/ci.yml), [`requirements.txt`](code/10_backend/requirements.txt). Not run (no Docker on the test machine); the workflow file was checked to parse as YAML, and the action versions were still the latest major versions on 20 Dec 2026.
 
 ```dockerfile
 FROM python:3.12-slim AS base
@@ -868,6 +910,140 @@ The Dockerfile installs dependencies before copying the code so the dependency l
 7. Set up GitHub Actions to run tests and an eval of `/ask`, build the image, and push it.
 
 Done when: two instances serve the API behind a load balancer, a killed worker's job finishes on another worker without duplicate effects, the load test reports p50/p95 latency and error rate at three request rates, and CI is green.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists who write SQL and Python every day but haven't built or run a web service.
+
+### Before you start
+
+- **From topic 6:** retries with backoff, circuit breakers and deadlines. **From topic 8:** canary releases and rollback.
+- **What they already know maps directly:**
+
+| What they know | The backend idea |
+| --- | --- |
+| Re-running a daily load with `MERGE` on a natural key, so a rerun doesn't double the rows | Idempotency keys and idempotent jobs |
+| Incremental loads with a high-water mark (`WHERE updated_at > :last_loaded`) | Keyset (cursor) pagination |
+| A sorted lookup table, `EXPLAIN` on a slow warehouse query | B-tree indexes and query plans |
+| Hitting an API quota and waiting before pulling more data | Rate limits, 429 and `Retry-After` |
+| p50, p95 and p99 of a distribution | Latency percentiles and why averages hide queueing |
+| A scheduled job that failed overnight and was re-run | Queues, retries and dead letters |
+
+- **Terms to explain the first time they appear:**
+  - an HTTP request: method, path, headers, body;
+  - a status code;
+  - an endpoint;
+  - a token, and why it has to be signed;
+  - a worker;
+  - a lease;
+  - a container image.
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| Retrying a failed POST is harmless | If the request succeeded and only the response was lost, the retry creates a second note or a second charge. Idempotency keys prevent it | [10.3](#103-api-design), Q3 |
+| A JWT is encrypted, so it can carry private data | It is only base64-encoded; anyone holding it can read it. The signature stops changes, not reading | [10.4](#104-authentication-and-authorization), Q7 |
+| An index makes every query on the table faster | An index on `(user_id, created_at)` can't seek on `created_at` alone (3.7 ms scan against 0.002 ms with its own index), and every index slows writes | [10.13.3](#10133-indexes-pagination-and-transactions) |
+| A database transaction makes concurrent updates safe | Under Postgres's default Read Committed, read-modify-write in Python loses updates: 4 threads adding 2,000 in total ended at 500 | [10.5](#105-postgres-sql-and-indexes), Q12 |
+| A queue delivers each message exactly once | Delivery is at-least-once. A worker crash after sending an email sent 214 emails for 197 jobs until the effect was keyed by job id | [10.7](#107-queues-background-jobs-and-webhooks), Q17 |
+| Round robin spreads load evenly | It spreads request counts, not work. At 85% load, p95 was 9.6 s with round robin and 5.3 s with least connections | [10.13.5](#10135-load-balancing-policies), Q22 |
+
+### The hardest idea, explained
+
+**Why a retried request or a redelivered job must be safe to run twice.**
+
+Start with the data pipeline version, which analysts know. A nightly job loads yesterday's orders into the warehouse. It fails halfway and is re-run. If the load is a plain `INSERT`, the orders that loaded before the failure are now in the table twice, and revenue is overstated. Teams learn to write the load as a `MERGE` (or delete-then-insert for that day) keyed on the order id. Then running it once, twice or ten times gives the same table. That property is idempotency.
+
+A web service has the same problem in a form that is harder to see. A client sends `POST /notes`, and after 30 seconds the request times out. From the client's side, two different things look identical:
+- the request never reached the server, so nothing was created;
+- the server created the note, but the response was lost on the way back.
+
+The client can't tell which happened, so it retries, and in the second case the retry creates a duplicate. No protocol can remove this ambiguity over an unreliable network, so the server must make the retry harmless:
+- **Requests:** the client sends an `Idempotency-Key`. The server records the key in the same transaction as the note and returns the stored result on a retry. In [10.13.2](#10132-api-tests), 8 concurrent requests with one key created one note.
+- **Jobs:** queues redeliver a job whose worker crashed before acknowledging it. Every side effect is keyed by job id with a unique constraint, which is the `MERGE` key again. In [10.13.4](#10134-job-queue-and-webhooks), 5% of workers crashing after sending gave 214 emails for 197 jobs; keyed by job id, 197.
+- **Calls to other systems:** your unique constraint protects only your database. The email provider or payment API needs the key too, or its side of the effect can still happen twice.
+
+The question to ask of any endpoint or job: "what happens if this runs twice?"
+
+### Exercises
+
+**1. By hand: a token bucket.** A user's bucket holds at most 10 tokens and refills at 2 tokens per second; each request takes one. The bucket is full at t = 0, when the client sends 15 requests at once. It then sends one request every 0.25 s, from t = 0.25 to t = 5.0 (20 more requests). How many requests are accepted in total? What `Retry-After` does the request at t = 0.25 get? With a fixed window of 10 requests per 5 seconds instead, what is the most a client could send in one second?
+
+<details>
+<summary>Answer</summary>
+
+- **At t = 0:** 10 accepted, 5 rejected; the bucket is empty.
+- **From t = 0.25:** each 0.25 s adds 0.5 token, so every second request finds a full token. The requests at 0.5, 1.0, …, 5.0 are accepted: 10 of 20.
+- **Total:** 20 accepted, 15 rejected. Over 5 seconds that is the burst (10) plus the refill (2/s × 5 s).
+- **Retry-After at t = 0.25:** the bucket holds 0.5 token and needs 1, which takes 0.5 / 2 = **0.25 s**.
+- **Fixed window:** a client can send 10 requests at the end of one window and 10 more at the start of the next, so **20 in about one second**, double the intended rate. The token bucket caps any period at the burst plus the refill.
+
+Checked with the `TokenBucket` class in [`app.py`](code/10_backend/app.py) on 20 Dec 2026: 20 accepted, 15 rejected, and waits of 0.25 s and 0 s alternating from t = 0.25.
+
+</details>
+
+**2. Change a script: more worker crashes.** In [`jobs.py`](code/10_backend/jobs.py), workers crash after sending the email in 5% of successful attempts (`if rng.random() < 0.05:` inside `run`). Change it to 0.20. Predict how many emails go out without idempotent effects, and with them.
+
+<details>
+<summary>Answer</summary>
+
+Run on 20 Dec 2026 (the script's header line still says 5%, because it is printed as fixed text):
+
+```text
+  no idempotency on effects  jobs done 196, dead-lettered 4, attempts 333, emails sent 252 (should be 196)
+  effects keyed by job id    jobs done 196, dead-lettered 4, attempts 333, emails sent 196 (should be 196)
+```
+
+- **Without idempotent effects,** 56 extra emails go out for 196 jobs, against 17 at a 5% crash rate.
+- **With effects keyed by job id,** it is exactly one email per completed job, whatever the crash rate.
+- **Attempts rise from 290 to 333,** because every crash leaves the job leased until the lease expires and another worker runs it.
+- **One more job is dead-lettered:** the random sequence changes, and in this run another job used up its 5 attempts.
+
+The crash rate changes the cost of a missing constraint, but not the fix. That is why the constraint belongs in the design from the start, not after duplicates show up in production.
+
+</details>
+
+**3. Design: put the churn model behind an API.** Your team's churn model runs in a notebook every Monday. The product team wants the CRM to show each customer's churn risk on their page (about 50 page views a second at peak), with a sentence from an LLM explaining the main reasons. Sketch the design.
+
+<details>
+<summary>Answer</summary>
+
+- **Compute scores in batch, not per request:**
+  - Move the notebook to a scheduled job that writes `(customer_id, score_date, model_version, score, top_features)` to a Postgres table, with a unique key on `(customer_id, score_date, model_version)`.
+  - The load is an upsert, so a re-run is idempotent.
+  - At 50 reads a second, a lookup by primary key is cheap; no model runs in the request path.
+- **The API:**
+  - `GET /v1/customers/{id}/churn-risk` returns the score, the score date and the model version, so the CRM can show how fresh it is.
+  - It needs a service token scoped to read scores. Check that the caller's tenant owns the customer, and return 404 otherwise.
+  - Rate-limit per client, and cache in Redis with a TTL until the next scoring run.
+- **The explanation:**
+  - Generate it in the batch job from `top_features`, or on first request and then cache it by `(customer_id, score_date, model_version)`.
+  - Don't make the page wait on a model call: if the text isn't ready, show the score without it.
+  - Pass only the feature names and values the CRM user may see.
+  - Check the explanations with an eval: does the sentence match the top features ([topic 4](04-evals.md))?
+- **Operations:**
+  - Alert if the scoring job didn't run, or if the score distribution shifts sharply.
+  - Track the endpoint's error rate and p95 latency.
+  - Log the model version with every response, so a complaint can be traced to the model that produced the score.
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"A customer was charged twice. The logs show two identical POSTs 30 seconds apart. What happened, and how do you prevent it?"**
+   - The first request timed out on the client after the server had charged, so the client retried.
+   - Fix it with an idempotency key stored in the same transaction as the charge, and passed to the payment provider too.
+2. **"Our feed endpoint gets slower the further users scroll. Why, and what do you change?"**
+   - OFFSET reads and discards every skipped row.
+   - Use keyset pagination on `(created_at, id)` with a matching index, and confirm the change with `EXPLAIN ANALYZE`.
+3. **"Why does a long report export go to a queue instead of running in the request?"**
+   - Timeouts at the load balancer and client.
+   - A database connection and memory held for minutes.
+   - No way to resume after a failure.
+   - With a job: 202 and a job id, streaming to object storage, and progress the client can poll.
 
 ---
 

@@ -4,7 +4,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
 
-In total: 12 topics, 303 key concepts, 337 interview questions with answers, 86 code samples with 138 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
+In total: 12 topics, 303 key concepts, 339 interview questions with answers, 86 code samples with 139 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
 
 The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
@@ -15,14 +15,14 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 26 concepts, 23 Q&A, 5 code samples | 12 (16.5 h) |
 | 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 24 Q&A, 8 code samples | 8 (10.4 h) |
 | 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct, AI crawlers and llms.txt | 23 concepts, 30 Q&A, 8 code samples | 8 (5.6 h) |
-| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 27 concepts, 27 Q&A, 4 code samples | 8 (5.1 h) |
-| 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 24 concepts, 26 Q&A, 5 code samples | 7 (2.3 h) |
+| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 28 concepts, 27 Q&A, 4 code samples | 8 (5.1 h) |
+| 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 25 concepts, 26 Q&A, 5 code samples | 7 (2.3 h) |
 | 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 27 Q&A, 6 code samples | 10 (6.3 h) |
-| 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 25 concepts, 27 Q&A, 4 code samples | 7 (3.9 h) |
+| 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 24 concepts, 27 Q&A, 4 code samples | 7 (3.9 h) |
 | 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching, model pinning | 27 concepts, 33 Q&A, 10 code samples | 6 (1.8 h) |
-| 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback, RL environments | 27 concepts, 42 Q&A, 15 code samples | 13 (6.4 h) |
+| 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback, RL environments | 26 concepts, 42 Q&A, 15 code samples | 13 (6.4 h) |
 | 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 27 Q&A, 6 code samples | 12 (4.3 h) |
-| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 27 Q&A, 6 code samples | 8 (11.4 h) |
+| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 25 Q&A, 6 code samples | 8 (11.4 h) |
 | 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 28 Q&A, 9 code samples | 11 (8.2 h) |
 
 ### Topic 1: LLM basics
@@ -53,7 +53,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 [9.1 Prompting, RAG or fine-tuning](09-fine-tuning.md#91-prompting-rag-or-fine-tuning) · [9.2 Methods](09-fine-tuning.md#92-the-fine-tuning-methods) · [9.3 Key concepts](09-fine-tuning.md#93-key-concepts) · [9.4 LoRA and QLoRA](09-fine-tuning.md#94-lora-and-qlora) · [9.5 Data](09-fine-tuning.md#95-data-including-synthetic-data) · [9.6 Preference tuning](09-fine-tuning.md#96-preference-tuning-rlhf-dpo-and-related-methods) · [9.7 Evaluating and serving](09-fine-tuning.md#97-evaluating-and-serving-a-fine-tuned-model) · [9.8 AI that helps build AI](09-fine-tuning.md#98-ai-that-helps-build-ai) · [9.9 RL environments](09-fine-tuning.md#99-rl-environments) · [9.10 Read and watch](09-fine-tuning.md#910-read-and-watch) · [9.11 Interview Q&A](09-fine-tuning.md#911-interview-qa) · [9.12 Code](09-fine-tuning.md#912-code) · [9.13 Build project](09-fine-tuning.md#913-build-project) · [Teaching notes](09-fine-tuning.md#teaching-notes)
 
 ### Topic 10: Backend
-[10.1 Request path](10-backend.md#101-the-request-path-of-an-ai-service) · [10.2 Key concepts](10-backend.md#102-key-concepts) · [10.3 API design](10-backend.md#103-api-design) · [10.4 Auth](10-backend.md#104-authentication-and-authorization) · [10.5 Postgres and indexes](10-backend.md#105-postgres-sql-and-indexes) · [10.6 Redis](10-backend.md#106-caching-with-redis) · [10.7 Queues and webhooks](10-backend.md#107-queues-background-jobs-and-webhooks) · [10.8 Rate limits and retries](10-backend.md#108-rate-limits-timeouts-retries-and-load-balancing) · [10.9 SSE and WebSockets](10-backend.md#109-streaming-sse-and-websockets) · [10.10 Docker and CI/CD](10-backend.md#1010-docker-cicd-logs-and-metrics) · [10.11 Read and watch](10-backend.md#1011-read-and-watch) · [10.12 Interview Q&A](10-backend.md#1012-interview-qa) · [10.13 Code](10-backend.md#1013-code) · [10.14 Build project](10-backend.md#1014-build-project)
+[10.1 Request path](10-backend.md#101-the-request-path-of-an-ai-service) · [10.2 Key concepts](10-backend.md#102-key-concepts) · [10.3 API design](10-backend.md#103-api-design) · [10.4 Auth](10-backend.md#104-authentication-and-authorization) · [10.5 Postgres and indexes](10-backend.md#105-postgres-sql-and-indexes) · [10.6 Redis](10-backend.md#106-caching-with-redis) · [10.7 Queues and webhooks](10-backend.md#107-queues-background-jobs-and-webhooks) · [10.8 Rate limits and retries](10-backend.md#108-rate-limits-timeouts-retries-and-load-balancing) · [10.9 SSE and WebSockets](10-backend.md#109-streaming-sse-and-websockets) · [10.10 Docker and CI/CD](10-backend.md#1010-docker-cicd-logs-and-metrics) · [10.11 Read and watch](10-backend.md#1011-read-and-watch) · [10.12 Interview Q&A](10-backend.md#1012-interview-qa) · [10.13 Code](10-backend.md#1013-code) · [10.14 Build project](10-backend.md#1014-build-project) · [Teaching notes](10-backend.md#teaching-notes)
 
 ### Topic 11: Frameworks
 [11.1 Do you need one?](11-frameworks.md#111-do-you-need-a-framework) · [11.2 Landscape](11-frameworks.md#112-the-landscape-by-layer) · [11.3 Key concepts](11-frameworks.md#113-key-concepts) · [11.4 LangChain and LangGraph](11-frameworks.md#114-langchain-and-langgraph) · [11.5 LlamaIndex and Haystack](11-frameworks.md#115-llamaindex-and-haystack) · [11.6 Agent SDKs](11-frameworks.md#116-agent-sdks-and-multi-agent-frameworks) · [11.7 DSPy](11-frameworks.md#117-dspy-and-prompt-optimization) · [11.8 Models and vector stores](11-frameworks.md#118-models-serving-and-vector-stores) · [11.9 Observability and protocols](11-frameworks.md#119-observability-and-protocols) · [11.10 Choosing](11-frameworks.md#1110-choosing-a-framework) · [11.11 Read and watch](11-frameworks.md#1111-read-and-watch) · [11.12 Interview Q&A](11-frameworks.md#1112-interview-qa) · [11.13 Code](11-frameworks.md#1113-code) · [11.14 Build project](11-frameworks.md#1114-build-project)
@@ -92,7 +92,7 @@ cd ../11_frameworks && pytest -q   # LangGraph crash/resume, Agents SDK, chunkin
 cd ../12_interpretability && pytest -q   # Shapley, superposition, SAEs, GPT-2 lens, patching, induction heads
 ```
 
-Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 20 Dec 2026, 133 of the 138 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 4 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
+Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 20 Dec 2026, 134 of the 139 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 4 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
 
 ## Repository layout
 

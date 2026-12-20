@@ -22,6 +22,12 @@ def login(c, email="a@example.com", password="correct-horse") -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
+def test_short_jwt_secret_is_refused():
+    with pytest.raises(ValueError, match="at least 32"):
+        notes.load_secret("too-short-secret")
+    assert len(notes.load_secret(None)) >= 32
+
+
 def test_our_jwt_is_valid_for_pyjwt_and_rejects_tampering_and_expiry():
     token = make_jwt("42")
     assert pyjwt.decode(token, notes.SECRET, algorithms=["HS256"])["sub"] == "42"

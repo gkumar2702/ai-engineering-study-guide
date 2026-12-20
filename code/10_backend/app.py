@@ -26,7 +26,15 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-SECRET = os.environ.get("JWT_SECRET", "dev-only-secret-change-me").encode()   # from a secrets manager in production
+def load_secret(value: str | None) -> bytes:
+    """HS256 needs a key of at least 32 bytes (RFC 7518 section 3.2). Make one with secrets.token_urlsafe(32)."""
+    key = (value or "dev-only-secret-change-me-32-bytes-or-more").encode()   # from a secrets manager in production
+    if len(key) < 32:
+        raise ValueError(f"JWT_SECRET is {len(key)} bytes; HS256 needs at least 32")
+    return key
+
+
+SECRET = load_secret(os.environ.get("JWT_SECRET"))
 TOKEN_TTL_S = 900
 
 
