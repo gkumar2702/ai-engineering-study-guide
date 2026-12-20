@@ -29,8 +29,10 @@ An agent is an LLM running in a loop: it picks a tool, reads the result, and dec
   - [Memory and context](#memory-and-context) (Q12–Q15)
   - [Reliability and production](#reliability-and-production) (Q16–Q23)
   - [Agents and crawlers on the web](#agents-and-crawlers-on-the-web) (Q24–Q28)
+  - [Protocol changes and testing](#protocol-changes-and-testing) (Q29–Q30)
 - [3.9 Code](#39-code)
 - [3.10 Build project](#310-build-project)
+- [Teaching notes](#teaching-notes)
 
 ---
 
@@ -116,9 +118,10 @@ flowchart LR
 
 - **Roles:** the **host** is the AI application; it creates one **client** per connected **server**. A server exposes capabilities; it can be local (a subprocess over stdio, usually serving one client) or remote (Streamable HTTP, serving many clients).
 - **Server primitives:** **tools** (functions the model can call), **resources** (data the application can read into context, addressed by URI) and **prompts** (reusable templates the user can pick).
-- **Client primitives:** servers can ask the client for **sampling** (an LLM completion), **elicitation** (input from the user) and **roots** (which folders or URIs the server may use).
-- **Protocol:** JSON-RPC 2.0 messages. A session starts with an `initialize` handshake where both sides declare their capabilities; then the client calls `tools/list`, `tools/call`, `resources/read` and so on.
-- **Auth:** authorization is optional in the spec; HTTP servers that support it follow the spec's OAuth 2.1 profile. Local stdio servers take credentials from their environment and run with the user's permissions, so only install ones you trust.
+- **Client primitives:** servers can ask the client for **elicitation** (input from the user). **Sampling** (an LLM completion) and **roots** (which folders or URIs the server may use) are deprecated in spec version 2026-07-28, together with protocol logging: they still work, new implementations should not add them, and the earliest removal is a spec revision released on or after 28 July 2027 ([changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)).
+- **Protocol:** JSON-RPC 2.0 messages. Since spec version 2026-07-28 the protocol is stateless: the `initialize` handshake and protocol-level sessions (the `Mcp-Session-Id` header) are gone, every request carries its protocol version and the client's capabilities in `_meta`, and every server implements `server/discover`, which a client may call first to read the server's versions, capabilities and identity. Then the client calls `tools/list`, `tools/call`, `resources/read` and so on. Versions up to 2025-11-25 started each session with `initialize`, and you will still meet servers that do.
+- **Extensions:** optional features outside the core spec. **Tasks** (`io.modelcontextprotocol/tasks`) lets a server return a durable handle for long-running work, which the client polls instead of blocking; Skills over MCP and MCP Apps are the other official extensions.
+- **Auth:** authorization is optional in the spec; HTTP servers that support it follow the spec's OAuth 2.1 profile (based on the OAuth 2.1 draft). Local stdio servers take credentials from their environment and run with the user's permissions, so only install ones you trust.
 - **Why it exists:** without a standard, N AI applications × M tools need N × M custom integrations; with MCP each tool is wrapped once as a server and works in every MCP host.
 
 | | Function calling | MCP | A2A |
@@ -152,12 +155,12 @@ Each AI company now uses a separate product token for each purpose, so a site ca
 | --- | --- | --- | --- |
 | Training crawler | Collects pages that may be used to train models | `GPTBot` (OpenAI), `ClaudeBot` (Anthropic), `CCBot` (Common Crawl) | Respected |
 | Search crawler | Builds the index that an AI search product answers from and cites | `OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot` | Respected |
-| User-triggered fetcher | Fetches one page because a user asked a question or pasted a link | `ChatGPT-User`, `Claude-User`, `Perplexity-User` | Varies: Anthropic says Claude-User respects robots.txt; OpenAI says its rules "may not apply" to ChatGPT-User; Perplexity says Perplexity-User "generally ignores" them |
+| User-triggered fetcher | Fetches one page because a user asked a question or pasted a link | `ChatGPT-User`, `Claude-User`, `Perplexity-User` | Varies: Anthropic says its bots, Claude-User included, follow robots.txt; OpenAI says its rules "may not apply" to ChatGPT-User; Perplexity says Perplexity-User "generally ignores" them |
 | Hosted agent browser | A full browser in the provider's cloud, driven by an agent for a user | Anthropic: `Claude-Agent/1.0` in the User-Agent | Anthropic controls these separately from its crawler controls |
 
-- **Google** is the exception. `Googlebot` crawls for Search, and Search includes AI Overviews and AI Mode. `Google-Extended` is a robots.txt token, not a separate crawler: blocking it keeps content out of Gemini training and grounding, but not out of AI Overviews. On 3 June 2026 the UK Competition and Markets Authority required Google to let publishers opt out of AI features in Search, and out of model training, without losing their ranking in ordinary results.
+- **Google** is the exception. `Googlebot` crawls for Search, and Search includes AI Overviews and AI Mode. `Google-Extended` is a robots.txt token, not a separate crawler: blocking it keeps content out of training for Google's generative AI products and out of grounding outside Search, but not out of AI Overviews. For those, Search Console has had a separate "Search generative AI control" since 31 August 2026: it keeps a site out of AI Overviews, AI Mode and generative features in Discover, and Google says it is not a ranking or inclusion signal for the rest of Search ([Google help](https://support.google.com/webmasters/answer/16908024)). On 3 June 2026 the UK Competition and Markets Authority required Google to let publishers opt out of their content powering AI features in Search, and out of its use for fine-tuning AI models.
 - **OpenAI** says GPTBot and OAI-SearchBot settings are independent. If a site allows both, one crawl may serve both purposes. A robots.txt change takes about 24 hours to reach OAI-SearchBot.
-- **Anthropic** honours `Crawl-delay` and says blocking its IP addresses may not reliably opt a site out; robots.txt is the supported control. Since 30 October 2026 it also honours the IETF "no AI training" signal (below); robots.txt rules that name ClaudeBot take priority over it.
+- **Anthropic** honours `Crawl-delay` and says blocking its IP addresses may not reliably opt a site out; robots.txt is the supported control. Since 30 October 2026 it also honours a machine-readable "no AI training" signal: a robots.txt group for the policy token `__usage_ai-training` (below); robots.txt rules that name ClaudeBot take priority over it.
 - **Published IP ranges** let a site check that a request claiming to be a bot really is: OpenAI publishes `gptbot.json`, `searchbot.json` and `chatgpt-user.json`, Perplexity publishes `perplexitybot.json` and `perplexity-user.json`, and Anthropic lists its hosted-browser addresses at `claude.com/.well-known/sail`. Google is verified by reverse DNS.
 
 ### robots.txt rules (RFC 9309)
@@ -175,9 +178,11 @@ robots.txt became an IETF standard, [RFC 9309](https://www.rfc-editor.org/rfc/rf
 robots.txt says whether a bot may fetch a page, not what the content may be used for. A news site may want to appear in AI search answers but stay out of training sets. Two proposals add that:
 
 - **Cloudflare Content Signals Policy** (24 September 2025): a `Content-Signal` line in robots.txt with three yes/no signals: `search` (build a search index and show links), `ai-input` (use the page as input to an AI answer, as in RAG or grounding) and `ai-train` (train or fine-tune models). Example: `Content-Signal: search=yes, ai-input=yes, ai-train=no`.
-- **IETF aipref** (working-group drafts, not yet standards): a vocabulary ([draft-ietf-aipref-vocab-09](https://datatracker.ietf.org/doc/draft-ietf-aipref-vocab/), December 2026) with the categories `train-ai`, `ai-use` and `search`, and a way to attach it ([draft-ietf-aipref-attach-05](https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/), August 2026): a `Content-Usage` line in robots.txt, optionally with a path (`Content-Usage: /archive/ train-ai=y`), or a `Content-Usage` HTTP header on a response. Values are `y` or `n`; anything else means unknown. The path rule uses the same longest-match rule as Allow and Disallow. When preferences from several sources conflict, any `n` means no, otherwise any `y` means yes.
+- **IETF aipref** (working-group drafts, not yet standards): a vocabulary ([draft-ietf-aipref-vocab-09](https://datatracker.ietf.org/doc/draft-ietf-aipref-vocab/), December 2026) with the categories `train-ai`, `ai-use` and `search`, and a way to attach it ([draft-ietf-aipref-attach-05](https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/), August 2026): a `Content-Usage` line in robots.txt, optionally with a path (`Content-Usage: /archive/ train-ai=y`), or a `Content-Usage` HTTP header on a response. Values are `y` or `n`; anything else means unknown. The path rule uses the same longest-match rule as Allow and Disallow. When preferences from several sources conflict, any `n` means no, otherwise any `y` means yes, otherwise the preference is unknown.
 
-Both are statements of preference. Nothing in the protocol stops a crawler from ignoring them; they matter because companies say they honour them, and because contracts and regulators can refer to them.
+- **`__usage_ai-training` policy token** ([draft-kelley-aipref-training-preference-signal-01](https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-signal/), an individual draft from Anthropic, November 2026): no new syntax, just a robots.txt group whose `User-agent` is the token. `Disallow: /` states a preference against AI training for the whole site, and `Allow: /press-kit/` makes an exception. It maps to the aipref vocabulary's AI-training category. Anthropic honours it, and Google's Google-Extended page says Google plans to support it in early 2027.
+
+The aipref vocabulary draft itself says its contents do not yet reflect working-group consensus, so expect the names to change. All three are statements of preference. Nothing in the protocol stops a crawler from ignoring them; they matter because companies say they honour them, and because contracts and regulators can refer to them.
 
 ### llms.txt and markdown versions of pages
 
@@ -218,16 +223,17 @@ Until 2025, robots.txt relied on bots choosing to obey it. Publishers saw AI cra
 | 29 Aug 2025 | Cloudflare [reports](https://blog.cloudflare.com/crawlers-click-ai-bots-training/) crawl-to-referral ratios for July 2025: Anthropic 38,000 pages crawled per visitor sent back (down from 286,000 in January), OpenAI 1,091, Perplexity 195; training is 79% of AI crawling |
 | 24 Sep 2025 | Cloudflare [Content Signals Policy](https://blog.cloudflare.com/content-signals-policy/) |
 | Mar 2026 | Cloudflare's CEO [predicts](https://techcrunch.com/2026/03/19/online-bot-traffic-will-exceed-human-traffic-by-2027-cloudflare-ceo-says/) bot traffic will exceed human traffic by 2027 |
-| 3 Jun 2026 | UK CMA [conduct requirement](https://www.gov.uk/government/news/cma-secures-fairer-deal-for-publishers-and-improves-google-search-services-in-uk): Google must let publishers opt out of AI features in Search and of training |
+| 3 Jun 2026 | UK CMA [conduct requirement](https://www.gov.uk/government/news/cma-secures-fairer-deal-for-publishers-and-improves-google-search-services-in-uk): Google must let publishers opt out of AI features in Search and of fine-tuning |
 | 1 Jul 2026 | Cloudflare [announces](https://techcrunch.com/2026/07/01/cloudflares-new-policy-pushes-ai-companies-to-pay-for-publishers-content/) that bots now exceed human traffic, a year earlier than predicted. From 15 Sep 2026 its default settings block "mixed-use" crawlers, which combine search with agent use or training, on pages that carry ads, for new customers, new sites and all free plans |
-| 30 Oct 2026 | Anthropic starts honouring the aipref "no AI training" signal |
+| 31 Aug 2026 | Google rolls out the Search generative AI control in Search Console to all sites |
+| 30 Oct 2026 | Anthropic starts honouring the `__usage_ai-training` "no AI training" signal in robots.txt |
 | 4 Nov 2026 | Anthropic documents its hosted agent browsers: the `Claude-Agent/1.0` token and published IPs, specified in [draft-kelley-webbotauth-sail-00](https://datatracker.ietf.org/doc/draft-kelley-webbotauth-sail/) |
-| 19 Nov 2026 | AnswerIndex: of the top 10,000 sites whose robots.txt could be read, 17.7% block CCBot and 16.7% GPTBot, but only 6.8% block OAI-SearchBot and Claude-SearchBot |
+| 19 Nov 2026 | AnswerIndex: of the 6,397 top-10,000 sites whose robots.txt could be read, 17.7% block CCBot and 16.7% GPTBot, but only 6.8% block OAI-SearchBot and Claude-SearchBot (figures restated on 29 Nov 2026 after a method change) |
 
 A site can verify a bot in two ways:
 
 1. **IP ranges.** Check that the request comes from the published ranges of the bot it claims to be. A request with `GPTBot` in the User-Agent from any other address is spoofed. This fails when many agents share cloud IP addresses.
-2. **Web Bot Auth** ([draft-meunier-web-bot-auth-architecture-05](https://datatracker.ietf.org/doc/draft-meunier-web-bot-auth-architecture/), March 2026). The bot signs each request with an HTTP Message Signature ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421.html)), usually Ed25519. The signature covers the site's host name (`@authority`) and, as recommended, a `Signature-Agent` header that gives the URL of the bot's key directory. The signature parameters must include `created`, `expires` (24 hours at most is recommended), a `keyid` (the key's JWK thumbprint) and `tag="web-bot-auth"`, and may include a random `nonce` so a captured request cannot be replayed. The site fetches the public key once and checks every request against it. [3.9.7](#397-verifying-bots-ip-ranges-and-web-bot-auth) implements both checks.
+2. **Web Bot Auth** ([draft-ietf-webbotauth-httpsig-protocol-01](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/), October 2026, a working-group draft of the IETF webbotauth group that replaced the earlier [architecture draft](https://datatracker.ietf.org/doc/draft-meunier-web-bot-auth-architecture/)). The bot signs each request with an HTTP Message Signature ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421.html)); the examples use Ed25519 or RSA-PSS. The signature must cover the site's host name (`@authority`) or the full target URI, and every signed request must carry a `Signature-Agent` header that gives the https URL of the bot's key directory. The signature parameters must include `created`, `expires` (24 hours at most is recommended), a `keyid` (the key's JWK SHA-256 thumbprint) and `tag="web-bot-auth"`. Replay protection, such as a random `nonce` the site remembers, follows RFC 9421 and is left to the site. The site fetches the public key once and checks every request against it. [3.9.7](#397-verifying-bots-ip-ranges-and-web-bot-auth) implements both checks.
 
 ### What this means for your crawler or agent
 
@@ -261,25 +267,25 @@ On the site side: decide what to allow for each kind of bot, verify bots that cl
 | [Lilian Weng: LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/) | Survey of planning, memory and tool use |
 | [MemGPT](https://arxiv.org/abs/2310.08560) | Memory managed like an operating system's virtual memory |
 | [Generative Agents](https://arxiv.org/abs/2304.03442) | A memory stream with recall by recency, importance and relevance |
-| [MCP: Architecture overview](https://modelcontextprotocol.io/docs/learn/architecture) and [specification](https://modelcontextprotocol.io/specification/latest) | Hosts, clients, servers, primitives and transports |
+| [MCP: Architecture overview](https://modelcontextprotocol.io/docs/learn/architecture), [specification](https://modelcontextprotocol.io/specification/latest) and [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog) | Hosts, clients, servers, primitives and transports; what the stateless revision changed (Q29) |
 | [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | The SDK used in [3.9.2](#392-an-mcp-server-and-a-client-that-calls-it) |
 | [A2A specification](https://a2a-protocol.org/latest/specification/) | Agent Cards, tasks, messages and artifacts |
-| [LangGraph: Persistence](https://langchain-ai.github.io/langgraph/concepts/persistence/) and [Human-in-the-loop](https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/) | Checkpoints, threads and interrupts, used in [3.9.4](#394-checkpoints-and-human-approval-with-langgraph) |
+| [LangGraph: Persistence](https://docs.langchain.com/oss/python/langgraph/persistence) and [Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) | Checkpoints, threads and interrupts, used in [3.9.4](#394-checkpoints-and-human-approval-with-langgraph) |
 | [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) | Agents, handoffs, guardrails and tracing |
 | [Claude docs: Tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) | The tool-use message format used in [3.9.1](#391-a-tool-calling-agent-loop-with-guards) |
 | [Claude docs: Compaction](https://platform.claude.com/docs/en/build-with-claude/compaction) and [Context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing) | Server-side context management for long agent runs |
-| [Claude docs: Computer use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) | How a model drives a desktop through screenshots and actions |
+| [Claude docs: Computer use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) | How a model drives a desktop through screenshots and actions (the current tool version is `computer_toolset_20260801`) |
 | [τ-bench](https://arxiv.org/abs/2406.12045) and [SWE-bench](https://www.swebench.com/) | Agent benchmarks: tool-agent-user dialogues, and fixing real GitHub issues |
 | [RFC 9309: Robots Exclusion Protocol](https://www.rfc-editor.org/rfc/rfc9309.html) | The robots.txt standard: group selection, longest match, wildcards, error handling ([3.6](#robotstxt-rules-rfc-9309)) |
 | [Anthropic: crawler documentation](https://support.claude.com/en/articles/8896518) and [OpenAI: bots](https://platform.openai.com/docs/bots) | Each company's product tokens, what blocking each one does, and published IP ranges |
 | [Google: common crawlers](https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers) and [Perplexity: bots](https://docs.perplexity.ai/guides/bots) | Google-Extended versus Googlebot; Perplexity's crawler and user fetcher |
 | [llmstxt.org](https://llmstxt.org/) | The llms.txt proposal and format, used in [3.9.6](#396-a-well-behaved-web-agent-with-llmstxt) |
 | [IETF aipref working group](https://datatracker.ietf.org/wg/aipref/about/) and [Cloudflare: Content Signals Policy](https://blog.cloudflare.com/content-signals-policy/) | Two ways to state what bots may do with content: Content-Usage and Content-Signal |
-| [Web Bot Auth architecture draft](https://datatracker.ietf.org/doc/draft-meunier-web-bot-auth-architecture/) and [Cloudflare: Web Bot Auth](https://blog.cloudflare.com/web-bot-auth/) | Signing bot requests with HTTP Message Signatures, implemented in [3.9.7](#397-verifying-bots-ip-ranges-and-web-bot-auth) |
+| [Web Bot Auth protocol draft](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/) and [Cloudflare: Web Bot Auth](https://blog.cloudflare.com/web-bot-auth/) | Signing bot requests with HTTP Message Signatures, implemented in [3.9.7](#397-verifying-bots-ip-ranges-and-web-bot-auth) |
 | [Cloudflare: The crawl-to-click gap](https://blog.cloudflare.com/crawlers-click-ai-bots-training/) and [AnswerIndex: AI crawler and llms.txt index](https://answerindex.org/reports/2026-11-ai-crawler-index/) | Measurements: crawl-to-referral ratios by company, and how many top sites block each bot or publish llms.txt |
 | [Hugging Face Agents Course](https://huggingface.co/learn/agents-course) | A free course with certificate, from the courses list |
 
-Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 20 Dec 2026.
 
 ### Videos
 
@@ -296,7 +302,7 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 
 ### MOOCs (full online courses)
 
-Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
@@ -328,9 +334,9 @@ Answer each question out loud before reading the answer, then compare it with [3
 
 | Source | Questions for this topic | Answers |
 | --- | --- | --- |
-| [AI Engineer Interview Questions: agents and tool use](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/06-agents-and-tool-use) | A crash course followed by 71 questions on agent loops, tools, memory, multi-agent systems and MCP | In the repository |
+| [AI Engineer Interview Questions: agents and tool use](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/06-agents-and-tool-use) | A crash course followed by 74 questions on agent loops, tools, memory, multi-agent systems and MCP | In the repository |
 | [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: agent loop | A reference solution and tests in each file |
-| [AI Engineering Interview Questions (Amit Shekhar): AI agents and agentic systems](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-agents-and-agentic-systems) | 55 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (42 of 55) |
+| [AI Engineering Interview Questions (Amit Shekhar): AI agents and agentic systems](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-agents-and-agentic-systems) | 60 questions (counted 20 Dec 2026) | 47 of 60 link to an answer on the author's blog or YouTube channel; the rest have no answer |
 | [LLMInterviewQuestions: agent-based systems](https://github.com/llmgenai/LLMInterviewQuestions#agent-based-system) | Question list collected from interviews | Questions only; the answers are in a paid course |
 | [AI Engineer Interview Questions: company question sets](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/14-company-interview-questions) | Questions reported from interviews at Anthropic, OpenAI, Google DeepMind and other companies, across all topics | In the repository |
 
@@ -527,8 +533,8 @@ Yes. Under RFC 9309 the longest matching rule applies regardless of order: `/doc
 <summary><b>Q25. A publisher wants to appear in AI search answers but stay out of training sets. What do you configure?</b></summary>
 
 1. **robots.txt per token:** disallow the training crawlers (`GPTBot`, `ClaudeBot`, `CCBot`), allow the search crawlers (`OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`) and decide on user-triggered fetchers (`ChatGPT-User`, `Claude-User`). Note that some user fetchers do not follow robots.txt.
-2. **Google:** blocking `Google-Extended` removes the content from Gemini training and grounding but not from AI Overviews, which Googlebot feeds. In the UK, the CMA's June 2026 requirement obliges Google to offer an opt-out from AI features in Search without a ranking penalty.
-3. **Usage signals:** add `Content-Signal: search=yes, ai-input=yes, ai-train=no` and the IETF form `Content-Usage: train-ai=n, search=y`. Anthropic honours the aipref signal; neither is enforced by the protocol.
+2. **Google:** blocking `Google-Extended` removes the content from Gemini training and grounding but not from AI Overviews, which Googlebot feeds. To stay out of AI Overviews and AI Mode while keeping ordinary results, use Search Console's Search generative AI control (since 31 August 2026); Google says it does not affect ranking elsewhere in Search. In the UK, the CMA's June 2026 requirement obliges Google to offer opt-outs from AI features in Search.
+3. **Usage signals:** add `Content-Signal: search=yes, ai-input=yes, ai-train=no` and the IETF form `Content-Usage: train-ai=n, search=y`. For Anthropic, add a `User-agent: __usage_ai-training` group with `Disallow: /`; Google says it will support the same token in early 2027. None of these is enforced by the protocol.
 4. **Enforcement:** robots.txt only works for bots that obey it. Use the CDN's bot management to block unverified bots that claim these names, and check logs for crawlers with generic browser User-Agents.
 5. **Measure:** track crawl-to-referral ratios per company to see what each bot costs and returns.
 
@@ -565,9 +571,40 @@ A markdown file at `/llms.txt` with a title, a one-paragraph summary and section
 
 </details>
 
+### Protocol changes and testing
+
+<details>
+<summary><b>Q29. What changed in MCP's 2026-07-28 revision, and what does a stateless protocol mean for a team running a remote MCP server?</b></summary>
+
+The revision removed the `initialize` handshake and protocol-level sessions, including the `Mcp-Session-Id` header on Streamable HTTP. Every request now carries its protocol version and the client's capabilities in `_meta`, and servers must implement `server/discover` so a client can read their versions, capabilities and identity. It also deprecated roots, sampling and protocol logging, and moved Tasks, for long-running work, out of the core into an official extension ([changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)).
+
+What it means in practice:
+- **Scaling.** Any request can go to any server instance, so a remote server sits behind an ordinary load balancer without sticky sessions, and a restart loses no protocol state.
+- **Your own state.** State your tools need, such as a cart or a half-finished form, has to live in your own storage, keyed by an id that is passed explicitly in tool arguments. Long-running jobs return a Tasks handle the client polls.
+- **Deprecated features.** Don't build new features on sampling or roots.
+- **Migration.** The SDK implements the protocol, so the work is mostly upgrading it (the `mcp` Python SDK 2.4.0 was released on 18 Dec 2026), testing against the hosts you support, and keeping older-protocol clients working during the transition.
+
+</details>
+
+<details>
+<summary><b>Q30. How do you test an agent whose tools have real side effects?</b></summary>
+
+In layers, from cheap and deterministic to expensive and statistical.
+
+1. **Tools as plain functions:** unit-test them, including their error messages.
+2. **The loop with a scripted fake model:** check the guards deterministically. Does the repeat detector fire, does the step limit end the run, does a declined approval stop the refund? [`agent_loop.py`](code/03_agents/agent_loop.py) does this with no API key.
+3. **Tool servers through their protocol:** test them with an in-memory client, as [`test_mcp_client.py`](code/03_agents/test_mcp_client.py) does for 3.9.2.
+4. **Side effects against fakes or a sandbox:** use an in-memory calendar or a payment provider's test mode, never production. Pass idempotency keys, so retried tests behave like retried production calls.
+5. **Record and replay:** record real model responses for a set of conversations and replay them as regression tests when you change tools or prompts.
+6. **Evals with the real model:** run every task several times and score outcome and trajectory (Q19, topic 4).
+
+Layers 1–5 run in CI on every change; layer 6 runs before a release and on a sample of production traffic.
+
+</details>
+
 ## 3.9 Code
 
-All scripts are in [`code/03_agents/`](code/03_agents/) and were run on 12 Dec 2026; output is shown under each. 3.9.1 runs without an API key because a scripted fake model stands in for the LLM; its `claude_llm` adapter calls the real API and was not run. 3.9.2 uses `mcp` 2.3.0 and 3.9.4 uses `langgraph` 1.3.3. 3.9.5–3.9.8 were run on 16 Dec 2026 and need only the standard library and `cryptography`.
+All scripts are in [`code/03_agents/`](code/03_agents/) and were run on 12 Dec 2026; output is shown under each. 3.9.1 runs without an API key because a scripted fake model stands in for the LLM; its `claude_llm` adapter calls the real API and was not run. 3.9.2 and 3.9.4 were re-run on 20 Dec 2026 in a separate virtual environment with `mcp` 2.4.0 and `langgraph` 1.3.5 (released 18 Dec 2026), with the same output. 3.9.5–3.9.8 were run on 16 Dec 2026 and need only the standard library and `cryptography`.
 
 ### 3.9.1 A tool-calling agent loop with guards
 
@@ -772,7 +809,7 @@ recall 'book a restaurant in Kyoto': []
 recall 'user food and diet preferences': [('User is vegetarian and avoids eggs.', 0.46)]
 ```
 
-Three things to point out. Compaction ran on the fifth turn: adding it took the total to 64 tokens, over the budget of 60, so the first three turns were folded into the summary and the total fell to 39. "User is vegetarian and avoids eggs" replaced "User is vegetarian" (similarity 0.74). And recall with the raw task "book a restaurant in Kyoto" found nothing, because every fact scored under the 0.3 threshold ("lives in Bengaluru" 0.27, "vegetarian" 0.19); rewriting it as "user food and diet preferences" found the fact at 0.46. That rewrite is an LLM step in a real agent.
+Three things to point out. Compaction ran on the fifth turn: adding it took the total to 64 tokens, over the budget of 60, so the first three turns were folded into the summary and the total fell to 39. "User is vegetarian and avoids eggs" replaced "User is vegetarian" (similarity 0.74). And recall with the raw task "book a restaurant in Kyoto" found nothing, because every fact scored under the 0.3 threshold ("lives in Bengaluru" 0.26, "vegetarian" 0.19, re-run 20 Dec 2026); rewriting it as "user food and diet preferences" found the fact at 0.46. That rewrite is an LLM step in a real agent.
 
 ### 3.9.4 Checkpoints and human approval with LangGraph
 
@@ -1015,7 +1052,7 @@ The markdown version of the refunds page is 164 characters against 3,323 for the
 
 File: [`bot_verify.py`](code/03_agents/bot_verify.py). Needs `cryptography` (installed with most Python distributions; `pip install cryptography`).
 
-Part 1 is the site's view of one simulated day: genuine crawlers from their published ranges, scrapers that put `GPTBot` or `ClaudeBot` in the User-Agent but come from other addresses, and human visitors, some referred by AI products. The ranges use documentation address blocks; real ones come from each company's JSON file. Part 2 implements Web Bot Auth as described in draft-meunier-web-bot-auth-architecture-05: an Ed25519 HTTP Message Signature over `@authority` and `Signature-Agent`, with `created`, `expires`, a JWK-thumbprint `keyid`, a nonce and `tag="web-bot-auth"`.
+Part 1 is the site's view of one simulated day: genuine crawlers from their published ranges, scrapers that put `GPTBot` or `ClaudeBot` in the User-Agent but come from other addresses, and human visitors, some referred by AI products. The ranges use documentation address blocks; real ones come from each company's JSON file. Part 2 implements Web Bot Auth as described in draft-meunier-web-bot-auth-architecture-05, whose parameters the working-group draft that replaced it (draft-ietf-webbotauth-httpsig-protocol-01) keeps, including the now-required `Signature-Agent` header: an Ed25519 HTTP Message Signature over `@authority` and `Signature-Agent`, with `created`, `expires`, a JWK-thumbprint `keyid`, a nonce and `tag="web-bot-auth"`.
 
 ```python
 def verify_ip(user_agent, ip):
@@ -1100,7 +1137,7 @@ The IP check flags all 1,900 spoofed requests (11% of the day), which a User-Age
 
 ### 3.9.8 Tests for 3.9.5–3.9.7
 
-File: [`test_web.py`](code/03_agents/test_web.py). Run with `pytest -q test_web.py` (the folder's other test needs `mcp`).
+File: [`test_web.py`](code/03_agents/test_web.py). Run with `pytest -q test_web.py`. The folder's other test file, [`test_mcp_client.py`](code/03_agents/test_mcp_client.py), checks the MCP server from 3.9.2 through the in-memory client (tool list, a structured result, the `ToolError` text, the resource) and needs `mcp`; on 20 Dec 2026 all 9 tests passed with `mcp` 2.4.0.
 
 ```python
 def test_agent_obeys_robots_prefers_markdown_and_revalidates():
@@ -1137,6 +1174,138 @@ The eight tests check that the RFC parser disagrees with `urllib.robotparser` on
 5. Evals: 20 requests ("30 minutes with Priya next week, not Friday") with expected outcomes; run each 3 times; report success rate, steps per task and cost per task.
 
 Done when: 18 or more of the 20 requests succeed in all 3 runs, and no event is ever created without confirmation.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists who know Python, SQL and statistics but are new to LLM systems and backend services.
+
+### Before you start
+
+- **From topic 1:** tool calling, where the model only outputs a name and arguments (Q15), and the context window. **From topic 2:** embeddings and similarity search, which long-term memory reuses ([3.9.3](#393-short-term-compaction-and-long-term-memory)).
+- **A bridge they know:** an agent is a policy in a sequential decision problem. The state is the context, an action is a tool call, the observation is the tool result, and the episode ends at a final answer or a stop condition. Topic 9's [RL environments](09-fine-tuning.md#99-rl-environments) use the same vocabulary.
+- **Backend terms to explain the first time they appear:**
+  - an HTTP status code: 2xx success, 304 unchanged, 4xx your request was wrong, 429 too many requests, 5xx the server failed;
+  - JSON-RPC, a request and response format in JSON;
+  - idempotency (below).
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| More autonomy gives better results | Each step up from a workflow adds cost, latency and ways to fail. Start with the simplest pattern that meets the quality bar | [3.1](#31-workflows-vs-agents), Q1 |
+| A limit written in the prompt is enforced | The model can ignore it. Step limits, repeat detection and approvals are enforced in code | [3.9.1](#391-a-tool-calling-agent-loop-with-guards), Q16 |
+| Multi-agent systems are always better | Anthropic measured about 15 times the tokens of a chat. They pay off for parallel, independent work, not for tightly coupled tasks | Q7 |
+| Long-term memory means storing every message in a vector database | Decide what is worth writing, replace contradicted facts, and rewrite the task into a memory query before recall | [3.5](#35-memory-and-state), [3.9.3](#393-short-term-compaction-and-long-term-memory) |
+| MCP is an agent framework | MCP is a protocol for connecting a host to tools and data. It doesn't run the loop, choose tools or keep memory | [3.4](#34-mcp-on-one-page), Q10 |
+| robots.txt protects private pages | It's a request that well-behaved bots follow, and it tells everyone where the private paths are. Use authentication | [3.6](#robotstxt-rules-rfc-9309) |
+
+### The hardest idea, explained
+
+**Idempotency: why a retried tool call can refund a customer twice.** Data scientists rarely meet this, because a query that runs twice returns the same rows twice and changes nothing. A tool with a side effect is different.
+
+The agent calls `issue_refund`. The payment provider processes the refund, but the reply is lost: the network drops, or the call times out after 5 seconds. From the agent's side, a timeout looks the same whether the refund went through or not. If the code or the model retries, the customer can be refunded twice. The fix is an **idempotency key**: a unique id generated once per intended action and sent with every attempt. The provider stores the result under that key, and a repeat with the same key returns the stored result instead of acting again.
+
+A teaching analogy: a bank transfer form with a reference number. If you submit it twice with the same reference, the bank recognises the duplicate.
+
+The simulation below has a provider that processes the first call but times out on its reply. The caller then retries:
+
+```python
+for label, key in [("no key", None), ("with key", str(uuid.uuid4()))]:
+    api = PaymentAPI()
+    print(f"{label:<9} -> returned {refund_with_retry(api, 'A100', 49.99, key)}, refunds issued: {len(api.refunds)}")
+```
+
+```text
+no key    -> returned {'refund_id': 'RF-2', 'amount': 49.99}, refunds issued: 2
+with key  -> returned {'refund_id': 'RF-1', 'amount': 49.99}, refunds issued: 1
+```
+
+Run on 20 Dec 2026. The full script is [`idempotency.py`](code/03_agents/idempotency.py): `PaymentAPI` and `refund_with_retry` are 23 lines, a dict of seen keys and a retry loop. Three rules follow:
+- Generate the key in your code, not in the model's arguments, so a retried model turn reuses it.
+- Make the key identify the intended action, for example the ticket id plus "refund", not the attempt.
+- Checkpoint the key with the agent's state, so a run resumed after a crash sends the same key (Q17).
+
+### Exercises
+
+**1. By hand: which rule wins?** Given this robots.txt, may each bot fetch each path? Answer before reading on, then check with `decide()` from [`robots.py`](code/03_agents/robots.py).
+
+```text
+User-agent: *
+Disallow: /private/
+Allow: /private/press/
+
+User-agent: GPTBot
+Disallow: /
+Allow: /blog/
+```
+
+(a) GPTBot `/blog/post` (b) GPTBot `/private/press/kit` (c) ClaudeBot `/private/press/kit` (d) Claude-User `/private/notes`
+
+<details>
+<summary>Answer</summary>
+
+```text
+GPTBot       /blog/post           True
+GPTBot       /private/press/kit   False
+ClaudeBot    /private/press/kit   True
+Claude-User  /private/notes       False
+```
+
+(a) GPTBot has its own group: `Allow: /blog/` (6 characters) is longer than `Disallow: /` (1), so the Allow wins. (b) GPTBot uses only its own group, never `*`. Nothing in that group allows `/private/press/`, so `Disallow: /` applies. People often expect the `*` group's Allow to help; it doesn't. (c) ClaudeBot has no group of its own, so it uses `*`. `/private/press/` (15 characters) is longer than `/private/` (9), so the Allow wins. (d) Claude-User also uses `*`, and only `Disallow: /private/` matches. Output from `decide(text, 200, bot, path).allowed`, run on 20 Dec 2026.
+
+</details>
+
+**2. Change a script: tune the memory thresholds.** In [`memory.py`](code/03_agents/memory.py), `recall` uses `min_score=0.3` and `save` replaces a fact when similarity is above 0.7. Predict what changes if (a) `min_score` is lowered to 0.25, then 0.15, for the query "book a restaurant in Kyoto", and (b) the replace threshold is raised to 0.8. The [3.9.3](#393-short-term-compaction-and-long-term-memory) text gives the similarities you need.
+
+<details>
+<summary>Answer</summary>
+
+Run on 20 Dec 2026:
+
+```text
+min_score=0.3: Kyoto -> []
+min_score=0.25: Kyoto -> [('User lives in Bengaluru.', 0.26)]
+min_score=0.15: Kyoto -> [('User lives in Bengaluru.', 0.26), ('User is vegetarian and avoids eggs.', 0.19)]
+replace threshold 0.8 -> stored: ['User is vegetarian.', 'User lives in Bengaluru.', 'User prefers window seats.', 'User is vegetarian and avoids eggs.']
+  recall 'user food and diet preferences': [('User is vegetarian.', 0.47), ('User is vegetarian and avoids eggs.', 0.46)]
+```
+
+(a) At 0.25 the first fact recalled is "lives in Bengaluru", which is irrelevant to a Kyoto restaurant. The relevant one, vegetarian, only appears at 0.15, ranked below it. Lowering the threshold doesn't fix a badly phrased query; rewriting the query does (0.46 for "user food and diet preferences"). (b) At 0.8 the update (similarity 0.74) no longer replaces the old fact. Both versions are stored, and recall returns the older, less complete one first. Thresholds trade missed facts against wrong or stale ones. Tune them on a labelled set of (task, facts that should be recalled) pairs, as with any classifier threshold.
+
+</details>
+
+**3. Design: an analytics agent over the data warehouse.** Your team wants an agent that answers business questions ("why did conversions drop in the north region last week?") by querying the warehouse. Sketch the tools, guards and evaluation.
+
+<details>
+<summary>Answer</summary>
+
+- **Pattern:** start with a workflow, not an agent: retrieve table documentation → write SQL → run it → summarise. Move to an agent loop only if evals show multi-step investigations failing (Q1).
+- **Tools:**
+  - `search_tables(question)`, which returns table and column descriptions from a curated catalogue (RAG over the docs, topic 2);
+  - `describe_table(name)`;
+  - `run_query(sql)`.
+- **Guards on `run_query`:**
+  - a read-only database role that can see only approved schemas, with no PII columns or with masked views;
+  - a statement timeout and a row limit;
+  - a cost check (a dry run or `EXPLAIN`) before large scans;
+  - SQL errors returned as text the model can fix.
+- **Loop guards:** a step limit, repeat detection, and a cost budget per question.
+- **Output:** the answer, the SQL it ran and the result table, so an analyst can check it.
+- **Evaluation:**
+  - 50–100 questions with known answers, scored by comparing result sets, not SQL text;
+  - run each several times and report pass^k;
+  - include questions the data can't answer, and score refusals.
+- **Security:** column descriptions and data values are untrusted input (topic 7).
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"In run 3 of 3.9.1, what stopped the stuck model, and what would have happened without guards?"** The repeat detector refused the third identical call, and the step limit ended the run at 4 steps. Without them the loop runs until a token limit or a timeout, spending money on every call. Limits belong in code because the model ignored the error message.
+2. **"A teammate wants to connect three MCP servers with 40 tools in total. What do you check?"** Who publishes each server, and whether its version is pinned. What each server can reach, with least-privilege credentials. Whether tool names overlap. The token cost of 40 definitions on every call, and tool-selection accuracy, so route or search tools if needed (Q6). Approval for tools with side effects. Prompt injection through tool descriptions and outputs (Q11).
+3. **"The refund tool timed out. Is it safe to retry?"** Only with an idempotency key. A timeout doesn't tell you whether the refund happened. The key must be generated once per intended refund and survive a crash, so it belongs in the checkpointed state.
 
 ---
 

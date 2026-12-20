@@ -1,5 +1,5 @@
 """Connect a client to the server in memory: list tools, call them, read a resource.
-Run: python test_mcp_client.py"""
+Run: python test_mcp_client.py (prints), or pytest test_mcp_client.py (checks)."""
 import asyncio
 
 from mcp import Client
@@ -20,4 +20,19 @@ async def main() -> None:
         print("resource        ->", policy.contents[0].text)
 
 
-asyncio.run(main())
+def test_orders_server() -> None:
+    async def check() -> None:
+        async with Client(server) as client:
+            names = [t.name for t in (await client.list_tools()).tools]
+            assert names == ["get_order", "request_refund"]
+            ok = await client.call_tool("get_order", {"order_id": "a100"})
+            assert not ok.is_error and ok.structured_content["order_id"] == "A100"
+            bad = await client.call_tool("get_order", {"order_id": "Z9"})
+            assert bad.is_error and "Order ids look like A100" in bad.content[0].text   # ToolError text reaches the client
+            policy = await client.read_resource("policy://refunds")
+            assert "30 days" in policy.contents[0].text
+    asyncio.run(check())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
