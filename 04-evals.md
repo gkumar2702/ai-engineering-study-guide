@@ -22,8 +22,10 @@ An eval is a repeatable test of an LLM system: fixed inputs, a way to grade the 
   - [RAG, agent and conversation evals](#rag-agent-and-conversation-evals) (Q13–Q17)
   - [Test data and statistics](#test-data-and-statistics) (Q18–Q20)
   - [Evals in production](#evals-in-production) (Q21–Q25)
+  - [Sample size and structured outputs](#sample-size-and-structured-outputs) (Q26–Q27)
 - [4.8 Code](#48-code)
 - [4.9 Build project](#49-build-project)
+- [Teaching notes](#teaching-notes)
 
 ---
 
@@ -164,7 +166,7 @@ RAG answer metrics as defined in [Ragas](https://docs.ragas.io/en/stable/concept
 
 | Source | What you get from it |
 | --- | --- |
-| [Anthropic: Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) | Terms, grader types, capability vs regression evals, pass@k vs pass^k, an 8-step roadmap |
+| [Anthropic: Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) | Published 9 Jan 2026. Terms, grader types, capability vs regression evals, pass@k vs pass^k, and a roadmap in nine steps (Step 0 to Step 8) |
 | [Hamel Husain: Your AI product needs evals](https://hamel.dev/blog/posts/evals/) | Why evals drive product progress; unit tests, human and model evals, a worked example |
 | [Hamel Husain: Creating an LLM-as-a-judge that drives business results](https://hamel.dev/blog/posts/llm-judge/) | Domain expert, binary verdicts with critiques, iterating a judge until it agrees with the expert |
 | [Hamel Husain and Shreya Shankar: LLM evals FAQ](https://hamel.dev/blog/posts/evals-faq/) | Error analysis, open and axial coding, judge validation with TPR and TNR, synthetic data, CI |
@@ -173,7 +175,7 @@ RAG answer metrics as defined in [Ragas](https://docs.ragas.io/en/stable/concept
 | [Eugene Yan: Evaluating the effectiveness of LLM-evaluators](https://eugeneyan.com/writing/llm-evaluators/) | Survey of LLM-judge research: pointwise vs pairwise, biases, what works |
 | [What we learned from a year of building with LLMs](https://applied-llms.org/) | Practitioner lessons, including assertion-based tests and LLM judges |
 | [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685) | GPT-4 judges reach over 80% agreement with humans, the level humans reach with each other; position, verbosity and self-enhancement bias |
-| [Large Language Models are not Fair Evaluators](https://arxiv.org/abs/2305.17926) | Position bias: changing answer order let Vicuna-13B beat ChatGPT on 66 of 80 queries; balanced-position fixes |
+| [Large Language Models are not Fair Evaluators](https://arxiv.org/abs/2305.17926) | Position bias: changing answer order let Vicuna-13B beat ChatGPT on 66 of 80 queries; three fixes: multiple evidence calibration, balanced position calibration and human-in-the-loop calibration |
 | [G-Eval](https://arxiv.org/abs/2303.16634) | LLM judging with chain-of-thought and a form; Spearman 0.514 with humans on summarization |
 | [Who Validates the Validators?](https://arxiv.org/abs/2404.12272) (Shankar et al.) | Aligning LLM graders with human grades; "criteria drift": grading outputs changes the criteria |
 | [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640) and [Anthropic's summary](https://www.anthropic.com/research/statistical-approach-to-model-evals) | Standard errors, clustered errors, paired comparisons and power analysis for evals |
@@ -181,11 +183,11 @@ RAG answer metrics as defined in [Ragas](https://docs.ragas.io/en/stable/concept
 | [Ragas paper](https://arxiv.org/abs/2309.15217) and [Ragas metrics](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/) | Faithfulness, answer relevance, context precision and recall |
 | [Chatbot Arena paper](https://arxiv.org/abs/2403.04132) | Pairwise human votes turned into model rankings with a Bradley-Terry model |
 | [Red Teaming Language Models with Language Models](https://arxiv.org/abs/2202.03286) | Using one LLM to generate test cases that make another fail |
-| [Claude docs: Define success criteria](https://platform.claude.com/docs/en/test-and-evaluate/define-success) and [Create strong empirical evaluations](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests) | Measurable criteria; code, human and LLM grading with examples |
+| [Claude docs: Define success criteria and build evaluations](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests) | Measurable criteria; code, human and LLM grading with examples |
 | Tools: [promptfoo](https://www.promptfoo.dev/docs/intro/), [Inspect](https://inspect.aisi.org.uk/), [DeepEval](https://deepeval.com/docs/getting-started), [LangSmith evaluation](https://docs.langchain.com/langsmith/evaluation-concepts), [OpenAI Evals](https://github.com/openai/evals) | Eval frameworks: config-driven tests, agent evals, pytest-style LLM tests, tracing with datasets |
 | [pytest: parametrizing tests](https://docs.pytest.org/en/stable/how-to/parametrize.html) | One test per eval case, used in [4.8.3](#483-a-regression-gate-in-pytest) |
 
-Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 20 Dec 2026.
 
 ### Videos
 
@@ -202,14 +204,14 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 
 ### MOOCs (full online courses)
 
-Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
 | [Kaggle and Google: 5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) | Free; runs live 25–29 January 2027 and registration is open ([announcement](https://blog.google/innovation-and-ai/technology/developers-tools/kaggle-ai-evaluation-intensive-course-january-2027/)). Earlier Kaggle intensives stayed online as self-paced guides afterwards | Testing whether an AI agent works after you ship it. The newest course on this list |
 | [DataTalksClub: LLM Zoomcamp](https://github.com/DataTalksClub/llm-zoomcamp): [evaluation](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/04-evaluation) and [monitoring](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/05-monitoring) modules | Free: pre-recorded videos, homework and a project. Self-paced at any time; the certificate needs a [live cohort](https://datatalks.club/courses/llm-zoomcamp/2026) | Evaluating retrieval and answers for a RAG application, then monitoring it with user feedback and dashboards |
 | [Evidently AI: LLM evaluation for AI builders, applied course](https://www.evidentlyai.com/llm-evaluation-course-practice) | Free with sign-up; video lessons and 10 code tutorials | Custom LLM judges, RAG evaluation and adversarial testing in code ([4.2](#42-graders-and-types-of-evals)) |
-| [Berkeley: Agentic AI MOOC, Fall 2025](https://agenticai-learning.org/f25) ([YouTube playlist](https://www.youtube.com/playlist?list=PLS01nW3RtgoqGkm4UeqNeZLccW-OGc1fJ)): the evaluation lectures | Free recordings | "Agent Evaluation", Sida Wang (Meta) on noise in LLM evals and adding error bars, and Clay Bavor (Sierra) on deploying real-world agents, with τ²-bench as the reading on evaluating conversational agents |
+| [Berkeley: Agentic AI MOOC, Fall 2025](https://agenticai-learning.org/f25) ([YouTube playlist](https://www.youtube.com/playlist?list=PLS01nW3RtgoqGkm4UeqNeZLccW-OGc1fJ)): the evaluation lectures | Free recordings | "Agent Evaluation & Project Overview" (6 Oct 2025); Sida Wang (Meta), "Predictable Noise in LLM" (27 Oct), on noise in LLM evals, with *Adding Error Bars to Evals* as the reading; and Clay Bavor (Sierra) on deploying real-world agents (10 Nov), with τ²-bench as the reading on evaluating conversational agents |
 | [Kaggle and Google: 5-Day AI Agents Intensive](https://www.kaggle.com/learn-guide/5-day-agents): day 4 | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings | The agent quality day: evaluating and observing agents |
 
 ### Courses, repositories and interactive tools
@@ -217,7 +219,7 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 | Resource | What you get from it |
 | --- | --- |
 | [DeepLearning.AI: Evaluating AI Agents](https://www.deeplearning.ai/short-courses/evaluating-ai-agents/) and [Automated Testing for LLMOps](https://www.deeplearning.ai/short-courses/automated-testing-llmops/) | Short courses, free to enrol (the certificate needs a paid plan): structured evaluation of an agent, and a CI pipeline that runs evals on every change ([4.8.3](#483-a-regression-gate-in-pytest)) |
-| [LangChain Academy: Improving Agents with Evals](https://academy.langchain.com/courses/building-reliable-agents) | Free course from LangChain, introduced by Divya Santhanam and Harrison Chase: take an agent from first run to production with a loop of continuous improvement in LangSmith; offline vs online evals and monitoring agents in production ([4.1](#41-the-eval-loop)) |
+| [LangChain Academy: Improving Agents with Evals](https://academy.langchain.com/courses/building-reliable-agents) | Free course from LangChain, 23 lessons (the course page is headed "Agent Evals"): take an agent from first run to production with a loop of continuous improvement in LangSmith; offline vs online evals and monitoring agents in production ([4.1](#41-the-eval-loop)) |
 | [Hugging Face: LLM evaluation guidebook](https://github.com/huggingface/evaluation-guidebook) | Practical and theoretical notes on LLM evaluation from the Hugging Face team: automatic benchmarks, human evaluation, model judges, troubleshooting |
 | [Claude Cookbooks: Building evals](https://github.com/anthropics/claude-cookbooks/blob/main/misc/building_evals.ipynb) | A notebook with the parts of an eval and code-based, human and model-based grading |
 | [Eugene Yan: An LLM-as-judge won't save the product; fixing your process will](https://eugeneyan.com/writing/eval-process/) | Product evals as the scientific method: look at the data, form a hypothesis, run an experiment, then monitor. The process matters more than the judge model. |
@@ -229,8 +231,8 @@ Answer each question out loud before reading the answer, then compare it with [4
 
 | Source | Questions for this topic | Answers |
 | --- | --- | --- |
-| [AI Engineer Interview Questions: evaluation and observability](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/07-evaluation-and-observability) | A crash course followed by 61 questions: grader types, LLM-as-judge, pass@k, logging, reference-free metrics | In the repository |
-| [AI Engineering Interview Questions (Amit Shekhar): evaluation and testing](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#evaluation-and-testing) | 36 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (15 of 36) |
+| [AI Engineer Interview Questions: evaluation and observability](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/07-evaluation-and-observability) | A crash course followed by 63 questions: grader types, LLM-as-judge, pass@k, logging, reference-free metrics | In the repository |
+| [AI Engineering Interview Questions (Amit Shekhar): evaluation and testing](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#evaluation-and-testing) | 36 questions | 15 of the 36 link to an answer on the author's blog or YouTube channel; the other 21 have no answer |
 | [Awesome Generative AI Guide: 62 common GenAI questions](https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/main/interview_prep/60_gen_ai_questions.md) | The "Training, inference and evaluation" section (7 questions) | In the file |
 | [LLMInterviewQuestions: evaluation of LLM systems](https://github.com/llmgenai/LLMInterviewQuestions#evaluation-of-llm-system) and [hallucination control](https://github.com/llmgenai/LLMInterviewQuestions#hallucination-control-techniques) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
@@ -382,7 +384,7 @@ Faithfulness is the share of claims in the answer that the retrieved context sup
 - **Efficiency:** steps, tokens and cost per successful task.
 - **Isolation:** each trial starts from a clean environment. Anthropic found Claude reading git history left over from earlier trials, which inflated scores.
 
-Read transcripts regularly: graders have bugs too. Anthropic reports that Opus 4.5 first scored 42% on CORE-Bench, and about 95% after rigid grading (such as rejecting "96.12" against "96.124991…") and scaffold problems were fixed.
+Read transcripts regularly: graders have bugs too. Anthropic reports that Opus 4.5 first scored 42% on CORE-Bench, and 95% after grading bugs were fixed (one grader rejected "96.12" when it expected "96.124991…") and a less constrained scaffold was used.
 
 </details>
 
@@ -441,7 +443,7 @@ Use tiers. On every pull request: code checks and a small smoke set (20 to 50 ca
 <details>
 <summary><b>Q22. How do you version prompts and track eval results?</b></summary>
 
-Store prompts as files in the repository (or a prompt registry that records versions), alongside the model id, parameters, tool definitions and retrieval settings, since any of them changes the output. Each eval run records all of these, the dataset version and the per-case results, so any result can be reproduced and any version rolled back. Pin dated model ids where the provider offers them, and re-run the suite before moving to a new model, because model upgrades change behaviour. Tools such as LangSmith, Braintrust and promptfoo link prompt versions to eval runs; a Git repository plus a results table works too.
+Store prompts as files in the repository (or a prompt registry that records versions), alongside the model id, parameters, tool definitions and retrieval settings, since any of them changes the output. Each eval run records all of these, the dataset version and the per-case results, so any result can be reproduced and any version rolled back. Pin model snapshot ids, not aliases that the provider can move (for Claude, every id from the 4.6 generation on is a fixed snapshot even though it carries no date; [topic 8](08-deployment.md#pinning-model-versions)), and re-run the suite before moving to a new model, because model upgrades change behaviour. Tools such as LangSmith, Braintrust and promptfoo link prompt versions to eval runs; a Git repository plus a results table works too.
 
 </details>
 
@@ -472,9 +474,47 @@ Red-team evals test behaviour under attack or misuse: jailbreaks, direct and ind
 
 </details>
 
+### Sample size and structured outputs
+
+<details>
+<summary><b>Q26. How many eval cases do you need to detect a 5-point improvement?</b></summary>
+
+Answer it with a power analysis, as for an A/B test. You need the baseline pass rate, the smallest difference worth detecting, the significance level (usually 5%) and the power (usually 80%, the chance of detecting a real difference of that size).
+
+- **Two separate sets of cases:** comparing 80% with 85% needs about 903 cases per version.
+- **The same cases for both versions (paired):** what matters is the share of discordant cases, where one version passes and the other fails. If 10% of cases are discordant, a McNemar test needs about 312 cases; at 15%, about 469. The formula, with p_d the discordant share and d the difference:
+
+```math
+n = \frac{\left(z_{\alpha/2}\sqrt{p_d} + z_{\beta}\sqrt{p_d - d^2}\right)^2}{d^2}
+```
+
+Estimate p_d from a pilot run of both versions on 50 to 100 cases. (Numbers computed with Python's `statistics.NormalDist` on 20 Dec 2026.)
+
+What follows in practice:
+- Always run both versions on the same cases. It needs about a third of the cases here.
+- Choose the difference and the sample size before looking at results, not after.
+- If the set can't grow, running each case several times reduces the noise from non-deterministic outputs. It doesn't add new kinds of task, so compute standard errors clustered by task ([Miller, 2024](https://arxiv.org/abs/2411.00640)).
+- A small set misses real gains. In the [teaching-notes exercise](#exercises) below, a true 5-point gain reached p < 0.05 in 45 of 200 simulated runs at 100 cases and 153 of 200 at 300 cases.
+
+</details>
+
+<details>
+<summary><b>Q27. How do you evaluate an LLM that extracts structured fields, for example from invoices?</b></summary>
+
+- **Normalize, then compare per field:** dates to ISO format, amounts to decimals, case and whitespace trimmed. Use exact match for ids and amounts, a normalized or fuzzy match (edit distance) for names and addresses, and an LLM judge only for free-text fields such as a summary.
+- **Precision and recall per field:** precision is correct values over values extracted; recall is correct values over values present in the gold label. Report each field separately, since a wrong invoice total costs more than a missing purchase-order number.
+- **Empty fields:** a value invented for a field the document doesn't contain is usually the costliest error. Count "should be empty and is empty" separately so it doesn't inflate accuracy.
+- **Document level:** the share of documents with every critical field correct, which is the share that can skip human review.
+- **Code checks for business rules:** line items sum to the total, the due date is after the invoice date, the currency is valid.
+- **Schema is not accuracy:** structured outputs guarantee valid JSON with the right types, not the right values. Parse only when the stop reason is `end_turn`.
+- **Slices:** document type, supplier, layout, language and scan quality. Averages hide a supplier whose invoices always fail.
+- **Routing:** send documents that fail a business rule to a person. Report the precision on the documents that are accepted automatically and the share sent for review.
+
+</details>
+
 ## 4.8 Code
 
-All scripts are in [`code/04_evals/`](code/04_evals/) and were run on 12 Dec 2026; output is shown under each. None needs an API key: 4.8.2 uses a code-based stand-in for the LLM judge and 4.8.4 uses a seeded fake model. The `claude_judge` function in 4.8.2 calls the real API and was not run. 4.8.3 needs `pytest` and the topic 2 models.
+All scripts are in [`code/04_evals/`](code/04_evals/) and were run on 12 Dec 2026, then re-run on 20 Dec 2026 with the same output; output is shown under each. None needs an API key: 4.8.2 uses a code-based stand-in for the LLM judge and 4.8.4 uses a seeded fake model. The `claude_judge` function in 4.8.2 calls the real API and was not run. 4.8.3 needs `pytest` and the topic 2 models.
 
 ### 4.8.1 Statistics for eval results
 
@@ -575,11 +615,13 @@ def claude_judge(question: str, context: str, answer: str, model: str = "claude-
     """Real judge with structured output. Needs: pip install anthropic, ANTHROPIC_API_KEY set."""
     from anthropic import Anthropic
     resp = Anthropic().messages.parse(
-        model=model, max_tokens=2048,      # covers thinking + output; no temperature: Sonnet 5.5 rejects it
+        model=model, max_tokens=2048,      # covers thinking + output; no temperature: API version 2026-10-21 rejects it
         messages=[{"role": "user", "content": JUDGE_PROMPT.format(
             context=context, question=question, answer=answer)}],
         output_format=Verdict,
     )
+    if resp.stop_reason != "end_turn":     # a refusal or max_tokens can end a reply that doesn't match the schema
+        raise RuntimeError(f"judge stopped with {resp.stop_reason}")
     return resp.parsed_output
 
 
@@ -717,8 +759,8 @@ jobs:
   regression-gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12"}
       - run: pip install -r requirements.txt pytest
       - run: cd code/04_evals && pytest -q
@@ -797,6 +839,130 @@ pass^3 for the refund task is 0.18: a customer who asks three times would see at
 6. Report: pass rates with 95% intervals, and a paired comparison of two chunk sizes.
 
 Done when: the judge reaches TPR and TNR of at least 0.8 on the held-out labels, the gate fails on a deliberately broken retriever, and the chunk-size comparison states whether the difference is statistically significant.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists who know Python, SQL and statistics but are new to LLM systems.
+
+### Before you start
+
+- **From topic 2:** Recall@K and MRR, which the regression gate in [4.8.3](#483-a-regression-gate-in-pytest) reuses. **From topic 3:** the agent loop and its guards, which [4.8.4](#484-grading-an-agent-over-repeated-trials) grades.
+- **What they already know maps directly:**
+  - an eval set is a test set;
+  - validating an LLM judge is evaluating a classifier, with human labels as the ground truth: TPR is sensitivity and TNR is specificity;
+  - comparing two prompts on the same cases is a paired experiment;
+  - a pass rate's confidence interval is a binomial proportion interval.
+- **What is new:**
+  - The outputs are text, so grading is itself a measurement with errors.
+  - The system is non-deterministic, so one case can pass on one run and fail on the next.
+  - Error analysis comes before choosing any metric.
+- **Terms to define on first use:** trace (the full record of one request: inputs, outputs, tool calls), rubric, LLM judge.
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| A high public benchmark score means the model will do well on our task | Benchmarks measure general skills and can be contaminated or saturated. Use them to shortlist models, then decide on your own eval set | Q20 |
+| A judge that agrees with people 95% of the time is good | If 5% of outputs fail, a judge that always says PASS agrees 95% of the time and catches nothing. Report TPR and TNR separately | Q9 |
+| Overlapping confidence intervals mean there is no real difference | When both versions ran on the same cases, compare per case. In 4.8.1 the separate intervals overlap but the paired interval excludes zero | Q18, [4.8.1](#481-statistics-for-eval-results) |
+| A 1–5 score carries more information than pass/fail | Raters disagree on what separates a 3 from a 4. Several binary checks are easier to act on and to validate | Q10 |
+| Reading the agent's final message tells you whether it succeeded | In 4.8.4 the agent twice claimed a refund it never made. Check the end state | Q15, [4.8.4](#484-grading-an-agent-over-repeated-trials) |
+| Start with a framework's built-in metrics, such as "helpfulness" | Read traces first and build graders for the failures you find | Q3 |
+
+### The hardest idea, explained
+
+**The judge is a measuring instrument, and its errors change your numbers.** Analysts are used to labels as ground truth. With an LLM judge the label is itself a model's output.
+
+A teaching analogy that most data scientists know: a diagnostic test with a known sensitivity and specificity, used to estimate how common a disease is. The share of positive tests is not the prevalence. Epidemiologists correct it with the same formula as [4.4](#44-core-formulas), which they call the Rogan–Gladen estimator.
+
+1. **Agreement hides the rare class.** Suppose 5% of answers truly fail, and a judge always says PASS. Agreement is 0.95. TNR is 0, since it catches no failures. Cohen's kappa is 0: chance agreement p_e = 0.95 × 1 + 0.05 × 0 = 0.95, so κ = (0.95 − 0.95) / (1 − 0.95) = 0.
+2. **Correct the observed rate.** A judge with TPR 0.98 and TNR 0.60 reports 90% PASS on production traffic. The corrected pass rate is (0.90 + 0.60 − 1) / (0.98 + 0.60 − 1) = 0.862.
+3. **The correction is only as good as TPR and TNR.** Say TNR came from 20 human-labelled failures. Its 95% interval is 0.60 ± 1.96 × √(0.60 × 0.40 / 20), about 0.385 to 0.815. Put those ends into the formula and the true pass rate lies between 0.781 and 0.899. The judge's 90% could be overstating quality by 12 points.
+
+What follows: failures are rare, so they set the precision. When choosing outputs for people to label, include enough failures (50 or more per failure type) to measure TNR. Report the corrected pass rate with its range, not the judge's raw number. Computed with Python on 20 Dec 2026.
+
+### Exercises
+
+**1. By hand: is this judge fit to use?** On 50 human-labelled answers (40 PASS, 10 FAIL), a judge gives TP = 38, FN = 2, TN = 4, FP = 6, with PASS as the positive class. Compute agreement, TPR, TNR and Cohen's kappa. On production traffic the judge reports 85% PASS; what is the corrected rate? Would you use the judge?
+
+<details>
+<summary>Answer</summary>
+
+- Agreement = (38 + 4) / 50 = 0.84.
+- TPR = 38 / 40 = 0.95.
+- TNR = 4 / 10 = 0.40.
+- Chance agreement p_e = (40/50 × 44/50) + (10/50 × 6/50) = 0.704 + 0.024 = 0.728, so κ = (0.84 − 0.728) / (1 − 0.728) = 0.412.
+- Corrected rate = (0.85 + 0.40 − 1) / (0.95 + 0.40 − 1) = 0.25 / 0.35 = 0.714.
+
+Not fit to use. It catches 4 of 10 failures, so the true pass rate is about 71%, not 85%. And with only 10 labelled failures, TNR is very uncertain. Add failure examples to the judge prompt, narrow the criterion, and label more failures before measuring again. Checked with Python on 20 Dec 2026.
+
+</details>
+
+**2. Change a script: how many cases does it take?** In [`stats.py`](code/04_evals/stats.py), demo part 2 simulates a true 5-point improvement (thresholds 0.75 and 0.80) on 300 shared tasks. Change `n = 300` to `n = 100`. Before running, predict: do the separate intervals overlap, does the paired interval still exclude zero, and how often would a 100-case eval detect this improvement?
+
+<details>
+<summary>Answer</summary>
+
+Output on 20 Dec 2026, for the original and the changed size:
+
+```text
+n=300: v1 0.747 [0.697, 0.796]  v2 0.790 [0.744, 0.836]  paired +0.043 [+0.008, +0.078]  McNemar fixed 21 broken 8 p = 0.0241
+n=100: v1 0.780 [0.698, 0.862]  v2 0.830 [0.756, 0.904]  paired +0.050 [-0.008, +0.108]  McNemar fixed 7 broken 2 p = 0.1797
+```
+
+At 100 cases the paired interval includes zero, and McNemar gives p = 0.18, although the improvement is real by construction. Only 9 cases are discordant. Repeating the simulation with seeds 0 to 199 and counting runs with p < 0.05 measures power:
+
+```python
+sig = 0
+for s in range(200):
+    rng = np.random.default_rng(s); difficulty = rng.uniform(size=n)
+    v1 = (difficulty + rng.normal(0, 0.08, n) < 0.75).astype(int)
+    v2 = (difficulty + rng.normal(0, 0.08, n) < 0.80).astype(int)
+    sig += mcnemar_exact(v1, v2)[2] < 0.05
+```
+
+```text
+n=100: McNemar p<0.05 in 45/200 seeds
+n=300: McNemar p<0.05 in 153/200 seeds
+```
+
+A 100-case eval detects this gain in about 22% of runs, and a 300-case eval in about 77%. "No significant difference" from a small eval means the eval couldn't tell, not that the versions are equal (Q26).
+
+</details>
+
+**3. Design: replace manual ticket tagging with an LLM.** Your support team tags 2,000 tickets a week into 12 categories by hand. Design the evaluation that decides whether an LLM classifier can take over.
+
+<details>
+<summary>Answer</summary>
+
+- **Ground truth first:**
+  - Two people tag the same 300–500 recent tickets, stratified so rare categories have enough examples.
+  - Measure their agreement with Cohen's kappa. Where they disagree, fix the category definitions before testing any model; no model can beat an unclear definition.
+- **Metrics:**
+  - per-category precision and recall, and the confusion matrix;
+  - macro-F1, so small categories count as much as large ones;
+  - a cost for each kind of error, since misrouting a fraud ticket is worse than mixing two billing categories.
+- **Baselines:**
+  - current human accuracy, measured against the agreed labels;
+  - a simple model, such as TF-IDF with logistic regression trained on historical tags.
+
+  The LLM has to beat both on cost per correct tag, not only on accuracy.
+- **Output:** structured output with an enum of the 12 categories plus "unsure". Send "unsure" and the high-cost categories to a person. Report the share tagged automatically and the precision on that share.
+- **Comparisons:** paired, on the same tickets, with the sample size from Q26.
+- **In production:**
+  - each week a person checks a random sample of 100 automatic tags;
+  - alert when the category mix shifts;
+  - when a new category appears, label examples and re-run the eval.
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"Our judge agrees with the domain expert 92% of the time. Can we use it?"** It depends on the failure rate. Ask for TPR and TNR on a held-out labelled set that wasn't used to tune the judge prompt, how many labelled failures they came from, and kappa. If failures are 8% of outputs, 92% agreement is what an always-PASS judge gets.
+2. **"v2 beats v1 by 3 points on 150 cases, and the confidence intervals overlap. What do you do?"** Compare per case: fixed vs broken counts and a McNemar test. Read the broken cases. 150 cases have little power for a 3-point difference, so add cases or repeat trials before concluding either way. Check cost and latency too.
+3. **"Why does 4.8.4 check the refunds in the system instead of reading the agent's reply?"** The agent sometimes claimed "RF-A100" without calling the tool, and only the state check catches that. Trajectory rules are still needed, because a correct outcome can follow an unsafe step, such as refunding without looking up the order.
 
 ---
 

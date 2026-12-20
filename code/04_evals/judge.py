@@ -42,11 +42,13 @@ def claude_judge(question: str, context: str, answer: str, model: str = "claude-
     """Real judge with structured output. Needs: pip install anthropic, ANTHROPIC_API_KEY set."""
     from anthropic import Anthropic
     resp = Anthropic().messages.parse(
-        model=model, max_tokens=2048,      # covers thinking + output; no temperature: Sonnet 5.5 rejects it
+        model=model, max_tokens=2048,      # covers thinking + output; no temperature: API version 2026-10-21 rejects it
         messages=[{"role": "user", "content": JUDGE_PROMPT.format(
             context=context, question=question, answer=answer)}],
         output_format=Verdict,
     )
+    if resp.stop_reason != "end_turn":     # a refusal or max_tokens can end a reply that doesn't match the schema
+        raise RuntimeError(f"judge stopped with {resp.stop_reason}")
     return resp.parsed_output
 
 

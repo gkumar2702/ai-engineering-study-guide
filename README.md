@@ -4,7 +4,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
 
-In total: 12 topics, 303 key concepts, 325 interview questions with answers, 86 code samples with 138 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
+In total: 12 topics, 303 key concepts, 327 interview questions with answers, 86 code samples with 138 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
 
 The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
@@ -15,7 +15,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 26 concepts, 23 Q&A, 5 code samples | 12 (16.5 h) |
 | 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 24 Q&A, 8 code samples | 8 (10.4 h) |
 | 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct, AI crawlers and llms.txt | 23 concepts, 30 Q&A, 8 code samples | 8 (5.6 h) |
-| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 27 concepts, 25 Q&A, 4 code samples | 8 (5.1 h) |
+| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 27 concepts, 27 Q&A, 4 code samples | 8 (5.1 h) |
 | 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 24 concepts, 24 Q&A, 5 code samples | 7 (2.3 h) |
 | 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 25 Q&A, 6 code samples | 10 (6.3 h) |
 | 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 25 concepts, 25 Q&A, 4 code samples | 7 (3.9 h) |
@@ -35,7 +35,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 [3.1 Workflows vs agents](03-ai-agents-memory-and-mcp.md#31-workflows-vs-agents) · [3.2 Agent loop](03-ai-agents-memory-and-mcp.md#32-the-agent-loop) · [3.3 Key concepts](03-ai-agents-memory-and-mcp.md#33-key-concepts) · [3.4 MCP on one page](03-ai-agents-memory-and-mcp.md#34-mcp-on-one-page) · [3.5 Memory and state](03-ai-agents-memory-and-mcp.md#35-memory-and-state) · [3.6 Agents and crawlers on the web](03-ai-agents-memory-and-mcp.md#36-agents-and-crawlers-on-the-web) · [3.7 Read and watch](03-ai-agents-memory-and-mcp.md#37-read-and-watch) · [3.8 Interview Q&A](03-ai-agents-memory-and-mcp.md#38-interview-qa) · [3.9 Code](03-ai-agents-memory-and-mcp.md#39-code) · [3.10 Build project](03-ai-agents-memory-and-mcp.md#310-build-project) · [Teaching notes](03-ai-agents-memory-and-mcp.md#teaching-notes)
 
 ### Topic 4: Evals
-[4.1 Eval loop](04-evals.md#41-the-eval-loop) · [4.2 Graders and types](04-evals.md#42-graders-and-types-of-evals) · [4.3 Key concepts](04-evals.md#43-key-concepts) · [4.4 Formulas](04-evals.md#44-core-formulas) · [4.5 RAG and agent metrics](04-evals.md#45-rag-and-agent-metrics) · [4.6 Read and watch](04-evals.md#46-read-and-watch) · [4.7 Interview Q&A](04-evals.md#47-interview-qa) · [4.8 Code](04-evals.md#48-code) · [4.9 Build project](04-evals.md#49-build-project)
+[4.1 Eval loop](04-evals.md#41-the-eval-loop) · [4.2 Graders and types](04-evals.md#42-graders-and-types-of-evals) · [4.3 Key concepts](04-evals.md#43-key-concepts) · [4.4 Formulas](04-evals.md#44-core-formulas) · [4.5 RAG and agent metrics](04-evals.md#45-rag-and-agent-metrics) · [4.6 Read and watch](04-evals.md#46-read-and-watch) · [4.7 Interview Q&A](04-evals.md#47-interview-qa) · [4.8 Code](04-evals.md#48-code) · [4.9 Build project](04-evals.md#49-build-project) · [Teaching notes](04-evals.md#teaching-notes)
 
 ### Topic 5: Seven AI engineering design patterns
 [5.1 At a glance](05-design-patterns.md#51-the-seven-patterns-at-a-glance) · [5.2 Which pattern](05-design-patterns.md#52-which-pattern-for-which-problem) · [5.3 Key concepts](05-design-patterns.md#53-key-concepts) · [5.4 Caching](05-design-patterns.md#54-caching) · [5.5 Guardrails and defensive UX](05-design-patterns.md#55-guardrails-and-defensive-ux) · [5.6 User feedback](05-design-patterns.md#56-user-feedback) · [5.7 Observability](05-design-patterns.md#57-llm-observability) · [5.8 Read and watch](05-design-patterns.md#58-read-and-watch) · [5.9 Interview Q&A](05-design-patterns.md#59-interview-qa) · [5.10 Code](05-design-patterns.md#510-code) · [5.11 Build project](05-design-patterns.md#511-build-project)
