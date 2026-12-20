@@ -26,10 +26,10 @@ This file is the plan for working through the repository. It says what order to 
 | | Total | Where |
 | --- | --- | --- |
 | Topics | 12 | `01-llm-basics.md` to `12-interpretability.md` |
-| Key concepts | 298 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 309 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 82, with 119 tests | `code/`, explained in each topic's "Code" section |
-| Videos | 107, about 80 hours | "Read and watch" → "Videos" in each topic |
+| Key concepts | 300 | the "Key concepts" table in each topic |
+| Interview questions with model answers | 316 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 85, with 131 tests | `code/`, explained in each topic's "Code" section |
+| Videos | 110, about 82 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 12 | the last section of each topic |
 | Online practice sets | 3–6 per topic | "Read and watch" → "Practice questions online" |
@@ -186,7 +186,7 @@ Each topic lists 6–12 videos. Watch the core ones during the topic week; save 
 | 6 | ByteByteGo, How ChatGPT works (8 min); Exponent mock interview (35 min); DataInterview, design a RAG system (11 min); continuous batching (4 min) | Inference at scale workshop (1.5 h); Stanford CS336 inference lecture (1.4 h) |
 | 7 | IBM, prompt injection (11 min); Simon Willison (12 min); IBM, securing agents (10 min) | Johann Rehberger at Black Hat (39 min); Anthropic on jailbreaks (1.2 h); Microsoft AI Red Teaming 101 (1.3 h) |
 | 8 | IBM, vLLM (5 min); IBM, speculative decoding (10 min); GPTQ vs GGUF vs AWQ (16 min) | Umar Jamil, quantization with PyTorch (51 min) |
-| 9 | Edward Hu, LoRA (7 min); LoRA and QLoRA explained (15 min); StatQuest, RLHF (18 min); Luis Serrano, DPO (21 min) | Umar Jamil on LoRA and DPO (1.3 h together); Stanford CS234 DPO lecture (1.3 h) |
+| 9 | Edward Hu, LoRA (7 min); LoRA and QLoRA explained (15 min); StatQuest, RLHF (18 min); Luis Serrano, DPO (21 min); Will Brown, RL environments at scale (19 min) | Umar Jamil on LoRA and DPO (1.3 h together); Stanford CS234 DPO lecture (1.3 h); Will Brown on agentic reasoners and on RL without verifiable rewards (38 min together) |
 | 10 | Hussein Nasser, HTTP request (37 min); ByteByteGo, rate limiter (8 min); SSE vs WebSockets (6 min); Arpit Bhayani, idempotency keys (17 min) | Docker crash course (1.1 h); Redis deep dive (31 min); message queues (27 min) |
 | 11 | The SDK video for the framework you will use (48 min–1.9 h); Connor Shorten, DSPy (54 min) | freeCodeCamp LangGraph course (3.2 h); LangChain v1 crash course (2.5 h) |
 | 12 | Anthropic, What is interpretability (4 min); 3Blue1Brown, How might LLMs store facts (23 min); Welch Labs, The Dark Matter of AI (24 min); A Data Odyssey, SHAP values (7 min); Anthropic, Tracing the thoughts of an LLM (3 min) | Josh Batson at Stanford CS25 (1.2 h); Anthropic's interpretability discussion (1 h); Neel Nanda on 80,000 Hours (3 h) |
@@ -327,9 +327,9 @@ The seven trends below each link to the part of this guide that covers them. The
 | --- | --- | --- | --- |
 | Benchmarks saturate and leak | By Anthropic's account, scores on SWE-bench Verified went from about 40% to over 80% in about a year. METR (November 2026) finds the length of tasks agents can complete doubles about every 3.6 months | Public scores shortlist models; a private eval set built from your own failures decides | [Topic 4](04-evals.md#47-interview-qa), Q20 |
 | Agents and MCP | Anthropic released MCP in November 2024. In December 2025 it gave MCP to the Linux Foundation's new [Agentic AI Foundation](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation), co-founded with Block and OpenAI; the Linux Foundation then counted over 10,000 published MCP servers, with support in ChatGPT, Gemini, Microsoft Copilot, VS Code and Cursor. A2A connects agents from different vendors to each other | Tool design, approval steps for risky actions, and the security of third-party MCP servers | [3.4 MCP on one page](03-ai-agents-memory-and-mcp.md#34-mcp-on-one-page), Q9–Q11 |
-| Distillation dispute | In February 2026 Anthropic reported over 16 million exchanges with Claude through about 24,000 fraudulent accounts run for DeepSeek, Moonshot and MiniMax. A US advisory in September 2026 named six Chinese companies; China rejects the claims | Providers detect distillation from patterns (volume on narrow targets, templated prompts, coordinated accounts); check a provider's terms before training on its outputs | [Distillation in the news](09-fine-tuning.md#distillation-in-the-news-the-2026-dispute), Q26–Q27, code 9.11.7 |
+| Distillation dispute | In February 2026 Anthropic reported over 16 million exchanges with Claude through about 24,000 fraudulent accounts run for DeepSeek, Moonshot and MiniMax. A US advisory in September 2026 named six Chinese companies; China rejects the claims | Providers detect distillation from patterns (volume on narrow targets, templated prompts, coordinated accounts); check a provider's terms before training on its outputs | [Distillation in the news](09-fine-tuning.md#distillation-in-the-news-the-2026-dispute), Q26–Q27, code 9.12.7 |
 | Energy and data-centre power | The IEA estimates data centres used about 485 TWh in 2025 and projects about 950 TWh in 2030. Google's median Gemini text prompt used 0.24 Wh in May 2025, 33× less than a year earlier. Reasoning responses use about 25× the energy of chat responses | Grid connections limit how fast capacity grows; energy per request falls with the same levers as cost (batching, smaller models, shorter outputs, caching, routing) | [Electricity and power](08-deployment.md#electricity-and-power), Q27–Q28, code 8.12.9 |
-| AI that helps build AI | Anthropic reported that over 80% of code merged into its codebase in May 2026 was written by Claude. OpenAI says it has an automated research intern and aims for an automated AI researcher by March 2028. METR finds models show worse judgment than experts where feedback is slow or unclear | Self-improvement loops work where an automatic checker scores the result; judges can be gamed, and the evaluator becomes the weak point | [9.8 AI that helps build AI](09-fine-tuning.md#98-ai-that-helps-build-ai), Q28–Q33, code 9.11.8–9.11.11 |
+| AI that helps build AI | Anthropic reported that over 80% of code merged into its codebase in May 2026 was written by Claude. OpenAI says it has an automated research intern and aims for an automated AI researcher by March 2028. METR finds models show worse judgment than experts where feedback is slow or unclear | Self-improvement loops work where an automatic checker scores the result; judges can be gamed, and the evaluator becomes the weak point | [9.8 AI that helps build AI](09-fine-tuning.md#98-ai-that-helps-build-ai), Q28–Q33, code 9.12.8–9.12.11 |
 | Bots on the web | AI companies use separate crawler names for training, search and user-requested fetches, so sites can allow one and block another. CDNs have enforced these rules since 2025, and Anthropic has honoured the IETF "no AI training" signal since 30 October 2026 | A crawler or agent you build must read robots.txt and usage signals, identify itself and stay within rate limits; sites verify bots by IP range or signature | [3.6 Agents and crawlers on the web](03-ai-agents-memory-and-mcp.md#36-agents-and-crawlers-on-the-web), Q24–Q28, code 3.9.5–3.9.7 |
 | Interpretability | Anthropic's December 2026 update says white-box monitoring runs on its training runs and internal deployments but is "not yet reliable enough to serve as a primary line of defense", and that Claude Mythos 5.2 is better than earlier models at solving problems without writing its reasoning down | Written reasoning is not always a faithful explanation; internal methods need open weights; probes on activations can be cheap monitors | [12.8 Interpretability in practice](12-interpretability.md#128-interpretability-in-practice-20232026), Q25, Q27 |
 
@@ -337,7 +337,7 @@ The seven trends below each link to the part of this guide that covers them. The
 
 > "I've been following how labs use AI to build AI. Anthropic reported that over 80% of the code merged into its codebase in May 2026 was written by Claude, and OpenAI says it now has an automated research intern. What interests me is where these loops work. They work when an automatic checker scores the result, like tests passing or a kernel running faster. They fail when a model judge does the scoring, because training learns the judge's mistakes. I tried this on a small scale. A model trained on its own solutions that a checker accepted went from 4% to 42% correct, but with a lenient judge it reached 21% while the judge approved 71%. So in my own work I put the effort into the evaluator first. The part I'm unsure about is how far this goes: the figures come from the labs themselves, and METR finds models still show worse judgment than experts where feedback is slow."
 
-The small-scale result in the middle is code [9.11.8](09-fine-tuning.md#9118-a-model-that-improves-on-its-own-checked-solutions). Use it only after you have run it yourself, and replace it with your own project's numbers where you have them.
+The small-scale result in the middle is code [9.12.8](09-fine-tuning.md#9128-a-model-that-improves-on-its-own-checked-solutions). Use it only after you have run it yourself, and replace it with your own project's numbers where you have them.
 
 **Mistakes to avoid:**
 
@@ -364,7 +364,7 @@ Topic 11 pins framework versions in its own `code/11_frameworks/requirements.txt
 | --- | --- |
 | Nothing beyond `requirements.txt` | Most code samples in every topic. They use NumPy, small local models or scripted stand-ins for the LLM, so they run on a laptop without an API key. |
 | An API key | 1.6.5, 2.7.6, 5.10.5, 6.10.5, 6.10.6, 7.12.4, and the real-model options in topics 3 and 4. Each makes a few short calls. |
-| A Linux machine with a GPU | 8.12.8 (vLLM) and 9.11.6 (PEFT and TRL), and build projects 8 and 9. Renting one GPU for a few hours is enough. |
+| A Linux machine with a GPU | 8.12.8 (vLLM) and 9.12.6 (PEFT and TRL), and build projects 8 and 9. Renting one GPU for a few hours is enough. |
 | Postgres, Redis or Docker | 2.7.7 (pgvector), the Dockerfile in topic 10, and build projects 2, 6, 10 and 11 |
 | A 500 MB model download | 12.11.4–12.11.7, which use GPT-2 small; `transformers` downloads it on first run |
 
@@ -384,7 +384,7 @@ Copy this list into your notes and tick items as you finish them.
 | 6. System design | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
 | 7. Security | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
 | 8. Deployment | ☐ | ☐ | ☐ | ☐ 28 | ☐ | ☐ |
-| 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 33 | ☐ | ☐ |
+| 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 40 | ☐ | ☐ |
 | 10. Backend | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
 | 11. Frameworks | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
 | 12. Interpretability | ☐ | ☐ | ☐ | ☐ 28 | ☐ | ☐ |
