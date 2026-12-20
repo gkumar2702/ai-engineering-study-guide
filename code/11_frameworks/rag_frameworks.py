@@ -44,7 +44,7 @@ QUESTIONS = [
     ("How is a jailbreak different from prompt injection?", "targets the model's own safety training"),
     ("Why does a new GPU replica take long to start serving?", "CUDA graph capture"),
     ("In what steps should traffic move to a new model version?", "Route 1%, then 5%, 25%, 50%"),
-    ("What happened when weights were rounded to 4 bits with a single scale for the whole tensor?", "perplexity 5,124"),
+    ("What happened when weights were rounded to 4 bits with a single scale for the whole tensor?", "one scale per tensor broke the model"),
     ("Why do 4-bit weights make token generation faster at small batch sizes?", "reduces the bytes read per step"),
     ("How many trainable parameters does a rank-16 adapter add to a 4096 by 4096 matrix?", "from 16.8M to 131k"),
     ("How much smaller is the trainable parameter count with LoRA on GPT-3?", "10,000 times fewer trainable parameters"),
@@ -68,7 +68,7 @@ def load_sections() -> list[tuple[str, str, str]]:
         text = re.sub(r"```.*?```", "", open(path).read(), flags=re.S)
         for sec in re.split(r"(?m)^## ", text)[1:]:
             head, _, body = sec.partition("\n")
-            if re.match(r"[\d.]+ (Interview Q&A|Code|Read and watch|Build project)|Contents", head):
+            if re.match(r"[\d.]+ (Interview Q&A|Code|Read and watch|Build project)|Contents|Teaching notes", head):
                 continue
             out.append((os.path.basename(path), head.strip(), body.strip()))
     return out

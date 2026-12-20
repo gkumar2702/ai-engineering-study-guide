@@ -27,6 +27,7 @@ Frameworks package the patterns from earlier topics: retrieval pipelines, agent 
   - [RAG frameworks](#rag-frameworks)
   - [Agent SDKs and multi-agent systems](#agent-sdks-and-multi-agent-systems)
   - [Production](#production)
+  - [Structured output and choosing for analysis work](#structured-output-and-choosing-for-analysis-work)
 - [11.13 Code](#1113-code)
   - [11.13.1 One retrieval task in three frameworks](#11131-one-retrieval-task-in-three-frameworks)
   - [11.13.2 LangGraph: crash, resume, retry, fork](#11132-langgraph-crash-resume-retry-fork)
@@ -35,6 +36,7 @@ Frameworks package the patterns from earlier topics: retrieval pipelines, agent 
   - [11.13.5 Import time and per-call overhead](#11135-import-time-and-per-call-overhead)
   - [11.13.6 Tests](#11136-tests)
 - [11.14 Build project](#1114-build-project)
+- [Teaching notes](#teaching-notes)
 
 ## 11.1 Do you need a framework?
 
@@ -99,7 +101,7 @@ Classical ML libraries still matter: for tabular prediction (churn, fraud, prici
 
 ## 11.4 LangChain and LangGraph
 
-**LangChain** started as a library of chains and integrations. In the 1.x releases its main entry point is `create_agent`: a model, tools, a system prompt, and middleware: hooks that run before and after model calls or wrap model and tool calls (`before_model`, `after_model`, `wrap_model_call`, `wrap_tool_call`). Built-in middleware in LangChain 1.6 covers summarisation, human approval, model and tool retries, model fallback, call limits and PII handling. The docs state that LangChain agents are built on top of LangGraph, so they inherit its persistence and human-in-the-loop support. The integration packages (`langchain-openai`, `langchain-anthropic`, vector stores, loaders) and the `Runnable` interface in `langchain-core` are the parts most teams still use. LCEL pipes (`prompt | model | parser`) give `invoke`, `batch`, `stream` and async versions for free; in [11.13.5](#11135-import-time-and-per-call-overhead) a 3-step LCEL chain cost about 160 µs per call against 0.2 µs for plain function calls, which is negligible next to a model call.
+**LangChain** started as a library of chains and integrations. In the 1.x releases its main entry point is `create_agent`: a model, tools, a system prompt, and middleware: hooks that run before and after model calls or wrap model and tool calls (`before_model`, `after_model`, `wrap_model_call`, `wrap_tool_call`). LangChain 1.7 ships about 20 built-in middleware, covering summarisation, human approval, model and tool retries, model fallback, call limits, PII detection, context editing and tool selection, among others. The docs state that LangChain agents are built on top of LangGraph, so they inherit its persistence and human-in-the-loop support. The integration packages (`langchain-openai`, `langchain-anthropic`, vector stores, loaders) and the `Runnable` interface in `langchain-core` are the parts most teams still use. LCEL pipes (`prompt | model | parser`) give `invoke`, `batch`, `stream` and async versions for free; in [11.13.5](#11135-import-time-and-per-call-overhead) a 3-step LCEL chain cost about 150 µs per call against 0.2 µs for plain function calls, which is negligible next to a model call.
 
 **LangGraph** is a lower-level library for stateful graphs:
 
@@ -117,7 +119,7 @@ In [11.13.2](#11132-langgraph-crash-resume-retry-fork) a child process is killed
 
 **LlamaIndex** focuses on connecting models to data: loaders (LlamaHub), parsers (LlamaParse for complex PDFs), node parsers (chunkers), indexes (`VectorStoreIndex`, summary, keyword, property graph), retrievers, rerankers, query engines (retrieve then synthesise) and chat engines, plus **Workflows**, an event-driven way to write multi-step applications: each step receives an event and returns another event, which triggers the next step.
 
-Know the defaults, because they decide quality before any tuning: `SentenceSplitter` makes 1,024-token chunks with 200 tokens of overlap, and retrievers return the top 2. LangChain's `RecursiveCharacterTextSplitter` defaults to 4,000 characters with 200 overlap. Common embedding models read 256–512 tokens and silently cut the rest. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), with all-MiniLM-L6-v2 (256 tokens), 83–88% of default-size chunks were longer than the embedder reads. Hit rates at top-3 looked similar (84%), but only because each default chunk is about 480–510 tokens: within a budget of 400 tokens of retrieved context, default chunks found the answer for 56–62% of questions and chunks sized to the embedder for 81–88%.
+Know the defaults, because they decide quality before any tuning: `SentenceSplitter` makes 1,024-token chunks with 200 tokens of overlap, and retrievers return the top 2. LangChain's `RecursiveCharacterTextSplitter` defaults to 4,000 characters with 200 overlap. Common embedding models read 256–512 tokens and silently cut the rest. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), with all-MiniLM-L6-v2 (256 tokens), 85–90% of default-size chunks were longer than the embedder reads. Hit rates at top-3 looked similar (84% for the defaults, 78–88% for sized chunks), but only because each default chunk is about 560–670 tokens: within a budget of 400 tokens of retrieved context, default chunks found the answer for 50–59% of questions and chunks sized to the embedder for 78–88%.
 
 LlamaIndex also embeds each node's metadata with its text by default (`file: …`, `section: …` in the demo), and counts it toward the chunk size; LangChain embeds only `page_content`. Metadata such as titles and section headings can help retrieval, but it also uses part of the embedder's input, and fields such as ids or dates can add noise. Control it per document with `excluded_embed_metadata_keys`.
 
@@ -131,10 +133,10 @@ Pick by ingestion needs: if the hard part is parsing many document types and bui
 | --- | --- | --- |
 | OpenAI Agents SDK | Agent = instructions + tools + handoffs | Handoffs and agents-as-tools, input and output guardrails, sessions, tracing; works with other providers through its model interface; successor to Swarm |
 | Claude Agent SDK | The Claude Code agent loop as a library | Built-in file, shell and web tools, context management, subagents, skills, MCP, permissions, hooks and file checkpointing |
-| Google ADK | Agents composed into multi-agent and graph workflows, with sequential, loop and parallel templates | Evaluation and user simulation tooling, works with Gemini, Claude and OpenAI models, deploys to Google Cloud |
-| Microsoft Agent Framework | Agents plus graph-based workflows | Combines AutoGen's agent abstractions with Semantic Kernel's state, middleware and telemetry; AutoGen is archived and points new users here |
+| Google ADK | Agents composed into multi-agent and graph workflows, with sequential, loop and parallel templates | Evaluation and user simulation tooling, works with Gemini, Claude and OpenAI models, deploys to Google Cloud; Python, TypeScript, Go, Java and Kotlin |
+| Microsoft Agent Framework | Agents plus graph-based workflows | Combines AutoGen's agent abstractions with Semantic Kernel's state, middleware and telemetry; version 1.0 is production-ready. AutoGen was archived on 20 Nov 2026 and points new users here |
 | CrewAI | Crews of role-playing agents with tasks; Flows for event-driven control | Quick multi-agent prototypes; Flows for deterministic structure around crews |
-| Pydantic AI | Type-safe agent with dependency injection | Structured output validated by Pydantic, model-agnostic, durable execution integrations |
+| Pydantic AI | Type-safe agent with dependency injection | Structured output validated by Pydantic, model-agnostic, durable execution integrations (Temporal, DBOS, Prefect and others) |
 | smolagents | Code agents that write Python as their actions | Small codebase; actions as code instead of JSON tool calls, run in a sandbox |
 
 **Handoff vs agent-as-tool.** A handoff transfers the conversation: the receiving agent sees the history and answers the user. An agent used as a tool runs on a sub-task and returns a result to the caller, which keeps control and the user conversation. Use handoffs for routing to specialists; use agents-as-tools when an orchestrator must combine results ([topic 3](03-ai-agents-memory-and-mcp.md) covers orchestrator-worker).
@@ -157,9 +159,9 @@ DSPy replaces hand-written prompts with code. A **signature** declares typed inp
 
 ## 11.9 Observability and protocols
 
-**Tracing tools** record each model call, tool call and step with inputs, outputs, tokens, latency and cost, and link them into a trace per request. LangSmith (LangChain's platform) integrates most closely with LangChain and LangGraph; Langfuse and Arize Phoenix are open source and framework-neutral; the OpenTelemetry GenAI semantic conventions define standard attribute names so traces can go to any backend ([topic 5](05-design-patterns.md)). All of them add datasets and evaluations on top of traces. Most agent SDKs trace by default; the OpenAI Agents SDK sends traces to OpenAI unless tracing is disabled or redirected, which matters for data-handling rules.
+**Tracing tools** record each model call, tool call and step with inputs, outputs, tokens, latency and cost, and link them into a trace per request. LangSmith (LangChain's platform) integrates most closely with LangChain and LangGraph; Langfuse and Arize Phoenix are open source and framework-neutral; the OpenTelemetry GenAI semantic conventions define standard attribute names so traces can go to any backend ([topic 5](05-design-patterns.md)). All of them add datasets and evaluations on top of traces. Most agent SDKs trace by default; the OpenAI Agents SDK sends traces to OpenAI unless tracing is disabled (`OPENAI_AGENTS_DISABLE_TRACING=1`, or `tracing_disabled=True` in a run's config) or redirected, which matters for data-handling rules.
 
-**Protocols** reduce framework lock-in. MCP standardises how an agent discovers and calls tools, reads resources and uses prompt templates, so one MCP server works with Claude, the OpenAI Agents SDK, LangGraph, Google ADK and others ([topic 3](03-ai-agents-memory-and-mcp.md)). A2A, now a Linux Foundation project contributed by Google, standardises how agents built by different teams or vendors discover each other (agent cards) and exchange tasks. Use A2A when agents are owned by separate teams or companies; inside one codebase, a function call or handoff is simpler.
+**Protocols** reduce framework lock-in. MCP standardises how an agent discovers and calls tools, reads resources and uses prompt templates, so one MCP server works with Claude, the OpenAI Agents SDK, LangGraph, Google ADK and others ([topic 3](03-ai-agents-memory-and-mcp.md)). A2A, now a Linux Foundation project contributed by Google (specification version 1.0), standardises how agents built by different teams or vendors discover each other (agent cards) and exchange tasks. Use A2A when agents are owned by separate teams or companies; inside one codebase, a function call or handoff is simpler.
 
 ## 11.10 Choosing a framework
 
@@ -171,7 +173,7 @@ When an interviewer asks "which framework would you use?", answer with the requi
 4. **How will you debug and evaluate it?** Check that you can see the exact prompt sent, the raw response, token counts and every tool call, and that traces go where your data rules allow.
 5. **What does it cost to leave?** Keep prompts, tools (as MCP servers or plain functions), evaluation sets and business logic in your own code; let the framework hold only orchestration. Then replacing it means rewriting the wiring, not the product.
 
-Pin versions: these libraries release often (LangGraph, LangChain, CrewAI, Pydantic AI and LiteLLM all published new versions in the week this topic was written), and minor releases change behaviour. Run the evaluation set on every upgrade.
+Pin versions: these libraries release often (LangGraph, LangChain, CrewAI, Pydantic AI and LiteLLM all published new versions in the week this topic was written, and LangGraph 1.3.5, the OpenAI Agents SDK 0.28.0 and DSPy 3.5.1 came out in the week it was reviewed), and minor releases change behaviour. Run the evaluation set on every upgrade.
 
 ## 11.11 Read and watch
 
@@ -192,7 +194,7 @@ Pin versions: these libraries release often (LangGraph, LangChain, CrewAI, Pydan
 | [MCP specification](https://modelcontextprotocol.io/), [A2A protocol](https://github.com/a2aproject/A2A) | Framework-neutral tool and agent protocols |
 | [sentence-transformers: all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | The embedding model in 11.13.1 and its 256-token input limit |
 
-Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 20 Dec 2026.
 
 ### Videos
 
@@ -209,7 +211,7 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 
 ### MOOCs (full online courses)
 
-Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
@@ -237,7 +239,7 @@ Answer each question out loud before reading the answer, then compare it with [1
 | --- | --- | --- |
 | [Hugging Face Agents Course: quizzes](https://huggingface.co/learn/agents-course/unit2/smolagents/final_quiz) | Short quizzes on [smolagents](https://huggingface.co/learn/agents-course/unit2/smolagents/quiz1), [LlamaIndex](https://huggingface.co/learn/agents-course/unit2/llama-index/quiz1) and [LangGraph](https://huggingface.co/learn/agents-course/unit2/langgraph/quiz1) | Checked when you submit |
 | [AI Engineer Interview Questions: agents and tool use](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/06-agents-and-tool-use) | The questions on agent loops, tools and orchestration apply whichever framework you use | In the repository |
-| [AI Engineering Interview Questions (Amit Shekhar): coding and practical implementation](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#coding-and-practical-implementation) | 32 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (21 of 32) |
+| [AI Engineering Interview Questions (Amit Shekhar): coding and practical implementation](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#coding-and-practical-implementation) | 32 questions | 21 of the 32 link to an answer on the author's blog or YouTube channel; the rest have no answer |
 | [LLMInterviewQuestions: agent-based systems](https://github.com/llmgenai/LLMInterviewQuestions#agent-based-system) | Question list collected from interviews | Questions only; the answers are in a paid course |
 
 ## 11.12 Interview Q&A
@@ -255,7 +257,7 @@ Plain code and the provider SDK for fixed flows (a prompt chain, a RAG query, a 
 <details>
 <summary><b>Q2. What are the costs of using an LLM framework?</b></summary>
 
-Abstraction that hides the actual prompt, which makes failures harder to debug; defaults you didn't choose (chunk sizes, top-k, retry counts, prompt templates); dependency weight and import time (400–800 ms for LangGraph, LlamaIndex, the OpenAI Agents SDK or DSPy in [11.13.5](#11135-import-time-and-per-call-overhead), which matters for serverless cold starts and CLIs); frequent releases with behaviour changes; and lock-in through framework-specific types. Per-call overhead (0.15–0.9 ms in the benchmark) is usually irrelevant next to model latency. Mitigations: pin versions, run evals on upgrades, log raw requests and responses, and wrap the framework behind your own interfaces.
+Abstraction that hides the actual prompt, which makes failures harder to debug; defaults you didn't choose (chunk sizes, top-k, retry counts, prompt templates); dependency weight and import time (about 300–500 ms for LangGraph, LlamaIndex, the OpenAI Agents SDK or DSPy in [11.13.5](#11135-import-time-and-per-call-overhead), which matters for serverless cold starts and CLIs); frequent releases with behaviour changes; and lock-in through framework-specific types. Per-call overhead (0.15–0.9 ms in the benchmark) is usually irrelevant next to model latency. Mitigations: pin versions, run evals on upgrades, log raw requests and responses, and wrap the framework behind your own interfaces.
 </details>
 
 <details>
@@ -319,13 +321,13 @@ Loaders and connectors for many sources, parsers for PDFs and tables (LlamaParse
 <details>
 <summary><b>Q12. Your RAG system built with framework defaults retrieves poorly. Where do you look first?</b></summary>
 
-At chunk size against the embedding model's input limit: many embedders read 256 or 512 tokens and silently truncate, while LlamaIndex defaults to 1,024-token chunks and LangChain's recursive splitter to 4,000 characters. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), over 80% of default chunks exceeded MiniLM's 256 tokens, and within a 400-token context budget the defaults found the answer for 56–62% of questions against 81–88% for chunks sized to the embedder. Then top-k (LlamaIndex returns 2 by default), missing hybrid search for exact terms such as ids, missing reranking, and lost metadata such as section headings. I would measure each change with a retrieval evaluation set rather than by looking at answers.
+At chunk size against the embedding model's input limit: many embedders read 256 or 512 tokens and silently truncate, while LlamaIndex defaults to 1,024-token chunks and LangChain's recursive splitter to 4,000 characters. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), 85–90% of default chunks exceeded MiniLM's 256 tokens, and within a 400-token context budget the defaults found the answer for 50–59% of questions against 78–88% for chunks sized to the embedder. Then top-k (LlamaIndex returns 2 by default), missing hybrid search for exact terms such as ids, missing reranking, and lost metadata such as section headings. I would measure each change with a retrieval evaluation set rather than by looking at answers.
 </details>
 
 <details>
 <summary><b>Q13. Why can a top-k hit rate be misleading when comparing chunking strategies?</b></summary>
 
-Because larger chunks contain more text, so top-3 with 500-token chunks covers about three times as much of the corpus as top-3 with 150-token chunks. In the demo all pipelines scored 75–88% at top-3, but the default-chunk pipelines sent about 1,550–1,630 tokens of context per question against about 380–420 for small chunks. A fair comparison fixes the context budget (tokens passed to the model), since that is what costs money, adds latency and dilutes the model's attention. At a fixed 400-token budget, sized chunks scored 26–28 points higher within each framework.
+Because larger chunks contain more text, so top-3 with 500-token chunks covers about three times as much of the corpus as top-3 with 150-token chunks. In the demo all pipelines scored 69–88% at top-3, but the default-chunk pipelines sent about 1,660–1,750 tokens of context per question against about 385–425 for small chunks. A fair comparison fixes the context budget (tokens passed to the model), since that is what costs money, adds latency and dilutes the model's attention. At a fixed 400-token budget, sized chunks scored 28–29 points higher within each framework.
 </details>
 
 <details>
@@ -383,7 +385,7 @@ Replace the model with a scripted or fake one through the framework's model inte
 <details>
 <summary><b>Q22. How do you deploy a LangGraph agent that waits days for human approval?</b></summary>
 
-Use a persistent checkpointer (Postgres) so state survives restarts. The API starts a run with a thread id, the graph stops at the `interrupt`, and the service stores the pending approval and notifies the reviewer. When the reviewer decides, the API resumes the thread with `Command(resume=...)`; any instance can do this because the state is in the database. Side effects after the approval must be idempotent, keyed by thread and step, since a crash and resume can run them again. Graph code changes while runs are paused need care: keep node names and state fields backward-compatible, or version graphs. LangGraph Platform or a durable-execution engine such as Temporal can run this infrastructure for you.
+Use a persistent checkpointer (Postgres) so state survives restarts. The API starts a run with a thread id, the graph stops at the `interrupt`, and the service stores the pending approval and notifies the reviewer. When the reviewer decides, the API resumes the thread with `Command(resume=...)`; any instance can do this because the state is in the database. Side effects after the approval must be idempotent, keyed by thread and step, since a crash and resume can run them again. Graph code changes while runs are paused need care: keep node names and state fields backward-compatible, or version graphs. LangSmith Agent Server (formerly LangGraph Platform) or a durable-execution engine such as Temporal can run this infrastructure for you.
 </details>
 
 <details>
@@ -404,13 +406,63 @@ Trace every run: one trace per request with spans for each model call (model, pr
 Ingestion with LlamaIndex or plain code (parse, chunk to the embedder's limit, embed, store in pgvector with access-control metadata), run as background jobs ([topic 10](10-backend.md)). The agent in LangGraph with a Postgres checkpointer: retrieve with permission filters, answer with citations, and for actions such as filing a ticket, an `interrupt` for approval followed by an idempotent tool call. Tools exposed as MCP servers so other clients can reuse them. Model calls through a gateway with timeouts, retries and fallbacks ([topic 6](06-ai-system-design.md)). Blocking guardrails for personal data and injection ([topic 7](07-ai-security.md)). Tracing with Langfuse or LangSmith, an evaluation set for retrieval and answers in CI, and pinned framework versions with fake-model tests for the graph.
 </details>
 
+### Structured output and choosing for analysis work
+
+<details>
+<summary><b>Q26. How do you get reliable JSON out of an LLM, and what do frameworks add?</b></summary>
+
+There are two approaches, and they differ in where the guarantee comes from.
+
+**Constrained decoding by the provider.**
+- How it works: you send a JSON schema with the request, and the provider restricts generation to tokens that keep the output valid against it.
+- Claude: `output_config.format` for the response, and `strict: true` on tools for tool inputs.
+- OpenAI: strict JSON schema mode.
+- What it gives: the output parses and has the required fields and types. With Claude's structured outputs:
+  - the first request with a new schema is slower, while the schema is compiled to a grammar;
+  - some JSON Schema features aren't supported;
+  - output is still only valid when the stop reason is `end_turn`, since a refusal or `max_tokens` can cut it short ([Claude docs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)).
+
+**Parse, validate and retry in your code.**
+- How it works: Instructor, Pydantic AI, LangChain's `with_structured_output` and DSPy's adapters validate the response against a Pydantic model. On failure they send the error back and ask again.
+- When to use it: with models or providers that don't constrain decoding, and for rules a schema can't express. Examples: "`end_date` is after `start_date`", or "the order id exists in our database".
+
+**A valid schema is not a correct answer.** A field can be well-formed and wrong. Measure extraction accuracy field by field on a labelled set ([topic 4](04-evals.md)).
+
+**What frameworks add:**
+- one interface across providers;
+- conversion from Pydantic models to each provider's schema format;
+- retries with the validation error;
+- streaming of partial objects.
+
+If you use one provider that supports constrained decoding, its SDK helper (for example `client.messages.parse` with a Pydantic model) is usually enough. Add business-rule validation in your own code either way.
+</details>
+
+<details>
+<summary><b>Q27. A teammate wants to use LangChain to classify 2,000 survey responses in a notebook. What do you recommend?</b></summary>
+
+For a one-off or weekly batch job, a framework adds little. Use the provider SDK directly:
+- a fixed prompt with the category definitions and a few labelled examples;
+- structured output, so each response returns `{category, sentiment, quote}` in a known shape;
+- the provider's batch API: half price, results within 24 hours, no rate-limit handling to write;
+- prompt caching for the shared instructions.
+
+That is a short script the team can read and rerun.
+
+The work that matters is around the model, not the orchestration:
+- **Label a sample first.** Label 100–200 responses by hand and measure agreement with the model per category before trusting the counts. A category the model confuses can shift a percentage by more than the change you are reporting.
+- **Keep the outputs auditable.** Store the prompt version and model with the results, so next quarter's numbers are comparable or the change is visible.
+- **Report uncertainty.** Give the estimated error rate with the category shares. For important decisions, correct the shares using the confusion matrix from the labelled sample.
+
+A framework is worth adding when the job grows into something with state or many steps: an agent that queries the warehouse, or a pipeline with retrieval over past reports. Even then, the labelled sample and the stored prompt version stay in your own code.
+</details>
+
 ## 11.13 Code
 
-All scripts are in [`code/11_frameworks/`](code/11_frameworks/) and were run on 13 Dec 2026 on an Apple M3 laptop with Python 3.12, using the versions in [`requirements.txt`](code/11_frameworks/requirements.txt) (LangGraph 1.3.3, langchain-core 1.9.4, llama-index-core 0.14.26, openai-agents 0.27.0, DSPy 3.5.0). No API key was used: the agent demos use scripted models through each framework's model interface, so the frameworks' own runners, state handling and guardrails are exercised, but no real model reasoning is.
+All scripts are in [`code/11_frameworks/`](code/11_frameworks/) and were run on 13 Dec 2026 on an Apple M3 laptop with Python 3.12, using the versions in [`requirements.txt`](code/11_frameworks/requirements.txt) (LangGraph 1.3.3, langchain-core 1.9.4, llama-index-core 0.14.26, openai-agents 0.27.0, DSPy 3.5.0). They were re-run on 20 Dec 2026 in a fresh virtual environment with those versions, and again with the latest releases (LangGraph 1.3.5, langchain-core 1.9.5, openai-agents 0.28.0, DSPy 3.5.1): the outputs of 11.13.2–11.13.4 were identical, and all 4 tests passed in both. No API key was used: the agent demos use scripted models through each framework's model interface, so the frameworks' own runners, state handling and guardrails are exercised, but no real model reasoning is.
 
 ### 11.13.1 One retrieval task in three frameworks
 
-File: [`rag_frameworks.py`](code/11_frameworks/rag_frameworks.py). The corpus is the explanatory sections of topics 1–10 of this guide (Q&A, code and link tables removed). Each of the 32 questions is paraphrased and has a phrase that the answer contains; a question is a hit if a retrieved chunk contains it. All pipelines use the same embedding model and cosine similarity; only chunking differs.
+File: [`rag_frameworks.py`](code/11_frameworks/rag_frameworks.py). The corpus is the explanatory sections of topics 1–10 of this guide (Q&A, code, link tables and teaching notes removed). Because the corpus is the guide itself, the figures change when topics 1–10 are edited: on 13 Dec 2026 it was 66 sections and 22,079 words, and the output below is from 20 Dec 2026, after the review of topics 1–10 added material. One question's answer phrase was a perplexity figure that changed when topic 8 was re-run; it now matches wording instead of a measured number. Each of the 32 questions is paraphrased and has a phrase that the answer contains; a question is a hit if a retrieved chunk contains it. All pipelines use the same embedding model and cosine similarity; only chunking differs.
 
 ```python
 def langchain_retriever(sections, chunk_size: int | None = None, chunk_overlap: int | None = None):
@@ -467,22 +519,22 @@ def llamaindex_retriever(sections, chunk_size: int | None = None, chunk_overlap:
 ```
 
 ```text
-Corpus: 66 sections, 22,079 words; 32 questions (1 question = 3.1 points); embedder reads 256 tokens
+Corpus: 69 sections, 30,959 words; 32 questions (1 question = 3.1 points); embedder reads 256 tokens
 
 pipeline                                      chunks med tok   >256  hit@3  ctx@3 hit<=400 hit<=1200 build s query ms
-plain: 120 words + section heading               255     189     7%    81%    570      62%       88%     1.7     40.0
-plain: 120 words, no heading                     255     177     4%    75%    526      62%       91%     1.5     21.6
-LangChain defaults (4,000 chars)                  69     480    83%    84%   1547      56%       62%     1.2     24.2
-LangChain, 700 chars, 100 overlap                280     140     0%    81%    422      84%       88%     1.5     25.7
-LlamaIndex defaults (1,024 tokens)                67     506    88%    84%   1629      62%       72%     1.7      9.3
-LlamaIndex, 160 tokens, 30 overlap               312     156     0%    88%    391      88%       94%     2.1     12.2
+plain: 120 words + section heading               353     201    14%    78%    575      56%       88%     1.1      4.1
+plain: 120 words, no heading                     353     188    10%    69%    531      56%       88%     1.0      3.5
+LangChain defaults (4,000 chars)                  86     561    85%    84%   1659      50%       59%     0.7      4.3
+LangChain, 700 chars, 100 overlap                412     141     0%    78%    424      78%       84%     0.9      6.5
+LlamaIndex defaults (1,024 tokens)                83     668    90%    84%   1754      59%       62%     1.1      4.7
+LlamaIndex, 160 tokens, 30 overlap               451     157     0%    88%    384      88%       94%     1.3     10.6
 Some nodes are missing content, skipping them...
-LlamaIndex, 160 tokens, metadata not embedded    311     137     0%    81%    380      81%       97%     2.3     12.9
+LlamaIndex, 160 tokens, metadata not embedded    450     137     0%    81%    385      81%       97%     1.1      8.0
 ```
 
 `med tok` and `>256` describe the text each embedder receives (for LlamaIndex, the chunk plus its metadata); `>256` is the share longer than the 256 tokens all-MiniLM-L6-v2 reads, and the rest of those chunks is never embedded. `ctx@3` is the average number of tokens in the top 3 chunks. `hit<=400` and `hit<=1200` take chunks in rank order until the next one would exceed that many tokens, always keeping the first, so a single default chunk of about 500 tokens still counts at the 400 budget. LlamaIndex's message about missing content refers to one empty node it skipped.
 
-At top-3 the pipelines look similar (75–88%), because default chunks are about 3.5 times longer and so cover more text. With the context capped, chunks sized to the embedder win clearly: at 400 tokens, 81–88% against 56–62%; at 1,200 tokens, 88–97% against 62–72%. The default pipelines need about 1,600 tokens of context to reach the hit rate the small chunks reach with about 400. Adding the section heading to plain chunks raised top-3 from 75% to 81% but made no difference at a fixed budget, because the headings use tokens. Turning off LlamaIndex's metadata embedding lowered its sized-chunk result at 400 tokens from 88% to 81%, so its small lead over LangChain's sized chunks (84%) came mostly from embedding the section headings rather than from the framework; that difference is 2 questions. With 32 questions, one question is 3.1 points, so differences under about 10 points between rows are not reliable; the default-versus-sized gap at a fixed budget is larger than that in all four comparisons. Build times are 1–2 s for all pipelines, and query times (10–30 ms) are mostly the time to embed the question on this laptop.
+At top-3 the pipelines look similar (69–88%), because default chunks are about 4 times longer and so cover more text. With the context capped, chunks sized to the embedder win clearly: at 400 tokens, 78–88% against 50–59%; at 1,200 tokens, 84–97% against 59–62%. The default pipelines need about 1,700 tokens of context to reach the hit rate the small chunks reach with about 400. Adding the section heading to plain chunks raised top-3 from 69% to 78% but made no difference at a fixed budget, because the headings use tokens. Turning off LlamaIndex's metadata embedding lowered its sized-chunk result at 400 tokens from 88% to 81%, so most of its lead over LangChain's sized chunks (78%) came from embedding the section headings rather than from the framework; the remaining difference is 1 question. With 32 questions, one question is 3.1 points, so differences under about 10 points between rows are not reliable; the default-versus-sized gap at a fixed budget is larger than that in all four comparisons. Build times are about 1 s for all pipelines, and query times (3–11 ms) are mostly the time to embed the question on this laptop.
 
 ### 11.13.2 LangGraph: crash, resume, retry, fork
 
@@ -602,7 +654,7 @@ card number, guardrail first         -> blocked {'card_number': True}; before th
 model that keeps calling tools       -> MaxTurnsExceeded after 3 tool calls: Max turns (4) exceeded
 ```
 
-The scripted model plays both agents: the triage agent hands refund requests off, the refund agent calls `lookup_order` through the SDK's tool runner and answers from the result, and a greeting stays with the triage agent. Both guardrail modes block the card number; with the default parallel mode the model had already received the message once, and with `run_in_parallel=False` it was never called. The guardrail sleeps 50 ms to stand in for a classifier call, so the scripted model answered first. In the SDK's runner (0.27), parallel mode gathers the guardrail and the first model call and waits for both before acting on the model's output, so the handoff was not executed; the cost of parallel mode is that the input, and the tokens for that call, were sent to the model. A model that keeps calling tools is stopped by `max_turns`.
+The scripted model plays both agents: the triage agent hands refund requests off, the refund agent calls `lookup_order` through the SDK's tool runner and answers from the result, and a greeting stays with the triage agent. Both guardrail modes block the card number; with the default parallel mode the model had already received the message once, and with `run_in_parallel=False` it was never called. The guardrail sleeps 50 ms to stand in for a classifier call, so the scripted model answered first. In the SDK's runner (0.27, and unchanged in 0.28), parallel mode gathers the guardrail and the first model call and waits for both before acting on the model's output, so the handoff was not executed; the cost of parallel mode is that the input, and the tokens for that call, were sent to the model. A model that keeps calling tools is stopped by `max_turns`.
 
 ### 11.13.4 DSPy signatures and optimizers
 
@@ -662,22 +714,22 @@ File: [`overhead.py`](code/11_frameworks/overhead.py)
 
 ```text
 import                          ms (minus interpreter start)
-plain Python (baseline)                                   14   (interpreter start itself)
-langchain_core.runnables                                  46
-langgraph.graph                                          461
-llama_index.core                                         784
-agents (OpenAI Agents SDK)                               539
-dspy                                                     509
+plain Python (baseline)                                    8   (interpreter start itself)
+langchain_core.runnables                                  49
+langgraph.graph                                          346
+llama_index.core                                         524
+agents (OpenAI Agents SDK)                               388
+dspy                                                     293
 
 3-step pipeline                      µs per call
 plain function calls                         0.2
-LangChain LCEL chain                       158.5
-LangGraph, no checkpointer                 341.1
-LangGraph, InMemorySaver                   825.9
-LlamaIndex Workflow (async)                914.2
+LangChain LCEL chain                       150.6
+LangGraph, no checkpointer                 328.9
+LangGraph, InMemorySaver                   727.0
+LlamaIndex Workflow (async)                873.3
 ```
 
-Import times vary by about 15% between runs. The heavier frameworks take 0.4–0.8 s to import, which matters for serverless cold starts, CLIs and test suites, and not for long-running servers. Per-call overhead is 0.15–0.9 ms for three trivial steps: far below a model call (hundreds of milliseconds to seconds), so it is not a reason to avoid a framework. A checkpointer multiplies LangGraph's overhead by about 2.4 because it serialises state after every step.
+Import times vary between runs and machines: the run on 13 Dec 2026 measured 460–780 ms for the four heavier frameworks, and three runs on 20 Dec 2026 measured 290–525 ms, within 1% of each other. The heavier frameworks take 0.3–0.8 s to import, which matters for serverless cold starts, CLIs and test suites, and not for long-running servers. Per-call overhead is 0.15–0.9 ms for three trivial steps: far below a model call (hundreds of milliseconds to seconds), so it is not a reason to avoid a framework. A checkpointer multiplies LangGraph's overhead by about 2.2 because it serialises state after every step.
 
 ### 11.13.6 Tests
 
@@ -710,10 +762,10 @@ def test_agents_sdk_handoff_tool_guardrail_and_turn_limit():
 
 ```text
 $ pytest -q test_frameworks.py
-4 passed in 15.13s
+4 passed in 7.24s
 ```
 
-The tests run the crash-and-resume script in a temporary directory and check from the execution log that finished nodes ran once and the refund node succeeded on its fourth attempt; check the handoff, that the blocking guardrail stops the run before any model call, and the turn limit; check that every question's phrase exists in the corpus, that sized chunks fit the embedder, and that they beat the defaults at a 400-token budget; and check that DSPy turns the signature's allowed values into the prompt and parses typed outputs.
+The tests run the crash-and-resume script in a temporary directory and check from the execution log that finished nodes ran once and the refund node succeeded on its fourth attempt; check the handoff, that the blocking guardrail stops the run before any model call, and the turn limit; check that every question's phrase exists in the corpus and that the corpus holds only explanatory sections of topics 1–10, that sized chunks fit the embedder, and that they beat the defaults at a 400-token budget; and check that DSPy turns the signature's allowed values into the prompt and parses typed outputs.
 
 ## 11.14 Build project
 
@@ -728,6 +780,139 @@ The tests run the crash-and-resume script in a temporary directory and check fro
 7. Trace both with Langfuse or LangSmith.
 
 Done when: a table compares the two versions on evaluation scores, p50/p95 latency, tokens per task, lines of code, crash recovery, and time to add a second action, with a recommendation for which one you would maintain.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists who have used pandas, scikit-learn and perhaps Airflow or dbt, and who now see LangChain or LlamaIndex in every tutorial.
+
+### Before you start
+
+- **From topic 2:** chunking, embeddings and retrieval metrics. **From topic 3:** the agent loop and MCP. **From topic 10:** idempotency and background jobs. This topic assumes all three, because frameworks package them.
+- **What they already know maps directly:**
+
+| What they know | The framework idea |
+| --- | --- |
+| An Airflow DAG: tasks, dependencies, retries, state in a metadata database | A LangGraph graph: nodes, edges, `RetryPolicy`, state in a checkpointer |
+| Re-running a failed Airflow task, which must not duplicate its output | A node that runs again after a crash or resume, so its side effects must be idempotent |
+| scikit-learn's default hyperparameters, which work but are rarely best | Framework defaults (chunk size, top-k, prompt templates) that decide quality before any tuning |
+| A grid search over hyperparameters against a validation metric | DSPy optimizers searching instructions and examples against a metric |
+| Pinning library versions so a model retrains the same way | Pinning framework versions and running the eval set on every upgrade |
+
+- **Terms to explain the first time they appear:**
+  - an orchestration framework against a library;
+  - a checkpoint and a thread id;
+  - an interrupt;
+  - a handoff;
+  - a guardrail;
+  - a scripted (fake) model for tests.
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| A framework is required to build an LLM application | Most patterns in this guide take 100–200 lines without one. Use a framework where it removes real work: durable state, ingestion, tracing | [11.1](#111-do-you-need-a-framework) |
+| The framework's defaults are reasonable starting points | 85–90% of default chunks were longer than the embedder reads; within 400 tokens of context they found the answer for 50–59% of questions against 78–88% for sized chunks | [11.13.1](#11131-one-retrieval-task-in-three-frameworks) |
+| Higher top-k hit rate means better retrieval | Bigger chunks cover more text per hit. Compare at a fixed token budget | Q13 |
+| A checkpointer means each step runs exactly once | Steps after the last saved checkpoint run again after a crash, and resuming an interrupt re-runs its node from the start | [11.4](#114-langchain-and-langgraph), Q7, Q8 |
+| A guardrail keeps data away from the model | In the OpenAI Agents SDK's default parallel mode, the model had already received the card number when the guardrail blocked the run | [11.13.3](#11133-openai-agents-sdk-with-a-scripted-model) |
+| Framework overhead makes applications slow | 0.15–0.9 ms per call against hundreds of milliseconds for a model call. Import time (0.3–0.5 s) matters only for cold starts and CLIs | [11.13.5](#11135-import-time-and-per-call-overhead) |
+
+### The hardest idea, explained
+
+**What a checkpointer guarantees, and what it doesn't.**
+
+Start with Airflow, which many data teams run. A DAG has tasks; Airflow records each task's state in its metadata database. If the scheduler dies halfway, the tasks marked successful are not run again; the task that was running when it died is retried. So every task must be safe to run twice: an `INSERT` task that half-finished will insert the same rows again unless it is written as a `MERGE`.
+
+A LangGraph checkpointer gives an agent the same structure. The graph's state is saved after each step under a thread id, and a new process can open the same database and continue. In [11.13.2](#11132-langgraph-crash-resume-retry-fork), a process killed inside the refund node resumed without re-running the plan or the three searches.
+
+Three details decide what "continue" means:
+- **Durability mode.** The demo uses `"sync"`: the checkpoint is written before the next step starts.
+  - With the default, `"async"`, the write happens in the background, so a crash can lose it. In five runs, the resume re-ran different steps each time: sometimes the plan, two or three of the searches, and always the refund call.
+  - With `"exit"`, nothing is saved until the run ends, and the resume had nothing to continue from (exercise 2).
+- **The step that was running re-runs from its start.** The refund node ran again after the crash; that is correct, and it is why the refund API call needs an idempotency key ([topic 10](10-backend.md#107-queues-background-jobs-and-webhooks)).
+- **Interrupts re-run their node too.** Resuming an approval re-runs the node from its first line, with `interrupt` returning the decision. An email sent before the `interrupt` line goes out twice.
+
+The rule is the same as for an Airflow task: a checkpointer decides where a run restarts, not how many times a side effect happens. Idempotency is still your job.
+
+### Exercises
+
+**1. By hand: what the embedder sees, and what fits in the budget.** In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), LlamaIndex's default chunks have a median of 668 tokens and all-MiniLM-L6-v2 reads 256. The sized chunks have a median of 157 tokens. (a) What share of a median default chunk is never embedded? (b) With a 400-token context budget (chunks taken in rank order until the next one would exceed it, always keeping the first), how many default chunks and how many sized chunks fit? (c) Why can the defaults still score well at top-3?
+
+<details>
+<summary>Answer</summary>
+
+- **(a)** 1 − 256/668 = **62%** of the chunk is cut off before embedding. Its vector describes only the first 256 tokens, so a question about the rest of the chunk has to match on unrelated text.
+- **(b) Default chunks:** **1** chunk, which already exceeds the budget; the rule keeps it anyway. **Sized chunks:** **2** (314 tokens). A third would bring it to 471.
+- **(c)** Three default chunks average about 1,750 tokens, more than 4 times the text of three sized chunks (about 385). A chunk can contain the answer phrase even when its embedding matched something else in it. That is why the comparison uses a fixed budget: the budget is what you pay for and what the model has to read.
+
+</details>
+
+**2. Change a script: the durability mode.** In [`langgraph_durable.py`](code/11_frameworks/langgraph_durable.py), the child process that crashes runs with `durability="sync"` (in `if __name__ == "__main__":`, the `--child` branch). Change it to `"async"`, then to `"exit"`. Predict for each which nodes run again after the crash.
+
+<details>
+<summary>Answer</summary>
+
+Run on 20 Dec 2026, five times with `"async"`. "Executions after resume" lists the nodes that ran after the crash:
+
+```text
+sync   next = ('call_refund_api',)   after resume: call_refund_api x3 (the documented run)
+async  next = ()                     after resume: plan, search:payments, search:tickets, search:orders, call_refund_api x3
+async  next = ()                     after resume: search:orders, search:payments, search:tickets, call_refund_api x3
+async  next = ('search', 'search')   after resume: search:orders, search:tickets, call_refund_api x3
+exit   next = ()                     langgraph.errors.EmptyInputError: Received no input for __start__
+```
+
+- **`"sync"`:** only the node that was running repeats.
+- **`"async"`:** what repeats depends on which background writes reached the disk before the process died. That differed between runs: in one run even the plan re-ran, in others two or three searches.
+- **`"exit"`:** no checkpoint was written, so there is nothing to resume. The caller would have to start the run again from its input.
+
+Use `"sync"` for steps with side effects or expensive model calls. Accept `"async"` where re-running the last step is cheap and safe.
+
+</details>
+
+**3. Design: pick the stack for an analytics assistant.** The BI team wants an assistant in Slack that answers questions such as "what was churn by region last quarter?" It writes SQL against the warehouse, runs it read-only, and replies with a table and a sentence. Later, it should be able to schedule a dashboard refresh, which needs a manager's approval and can wait a day. Which framework, if any, at each stage?
+
+<details>
+<summary>Answer</summary>
+
+- **Stage 1, questions only: no framework.**
+  - Use the provider SDK with a tool loop of about 100 lines, as in [topic 3](03-ai-agents-memory-and-mcp.md).
+  - Tools: `list_tables`, `describe_table`, `run_sql`. `run_sql` uses a read-only role, a row limit and a timeout.
+  - Return the result table with structured output (Q26).
+  - Each question finishes in seconds, so nothing needs to survive a crash.
+  - Write the tools as an MCP server, so the same tools work from Claude, an IDE or a later framework.
+- **Measure before adding anything:**
+  - Build 50–100 real questions with SQL checked by an analyst, and score the answers by comparing result sets, not SQL text.
+  - Trace every run: question, SQL, rows, answer.
+- **Stage 2, approval for refreshes: add durable state.** A request that waits a day for a manager needs a persisted pause and a resume from another process. That is what LangGraph with a Postgres checkpointer provides:
+  - an `interrupt` before scheduling;
+  - the refresh call after it, with an idempotency key.
+  - A plain alternative is an approvals table plus a background job ([topic 10](10-backend.md)). That is fine if this is the only long-running action.
+- **Not needed:** a multi-agent framework. One agent with four tools is easier to debug, and the eval would show whether splitting helps.
+- **Throughout:**
+  - Pin versions and run the eval on every upgrade.
+  - Keep the prompts, the SQL tools and the eval set in your own code, so the framework holds only the orchestration.
+  - Check the security points from [topic 7](07-ai-security.md) Q27 (text-to-SQL).
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"Why might the same RAG pipeline get worse when you switch from plain code to LlamaIndex, with no other change?"**
+   - Different defaults: chunk size against the embedder's limit, top-k, and metadata embedded with the text.
+   - Measure retrieval at a fixed token budget before and after.
+2. **"After a deploy restarted the workers, some customers got two refund emails from the agent. Where do you look?"**
+   - Which node sends the email, and whether it sits before an `interrupt` or after the last checkpoint.
+   - The durability mode.
+   - Whether the email call has an idempotency key.
+   - A checkpointer doesn't prevent re-execution.
+3. **"When would you choose the OpenAI Agents SDK, the Claude Agent SDK or LangGraph?"**
+   - A standard tool-calling agent with handoffs: an agent SDK.
+   - An agent that works in files and a shell: the Claude Agent SDK.
+   - Custom control flow, long pauses or crash recovery: LangGraph.
+   - Back the choice with an eval and traces, and keep the tools in MCP or plain functions.
 
 ---
 

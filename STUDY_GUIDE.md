@@ -27,7 +27,7 @@ This file is the plan for working through the repository. It says what order to 
 | --- | --- | --- |
 | Topics | 12 | `01-llm-basics.md` to `12-interpretability.md` |
 | Key concepts | 303 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 339 | the "Interview Q&A" section; click a question to show its answer |
+| Interview questions with model answers | 341 | the "Interview Q&A" section; click a question to show its answer |
 | Code samples | 86, with 139 tests | `code/`, explained in each topic's "Code" section |
 | Videos | 110, about 82 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
@@ -368,7 +368,7 @@ Topic 11 pins framework versions in its own `code/11_frameworks/requirements.txt
 | Postgres, Redis or Docker | 2.7.7 (pgvector), the Dockerfile in topic 10, and build projects 2, 6, 10 and 11 |
 | A 500 MB model download | 12.11.4–12.11.7, which use GPT-2 small; `transformers` downloads it on first run |
 
-Each topic's Code section states which samples were run and which need a key or a GPU. On 20 Dec 2026, 134 of the 139 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 4 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment.
+Each topic's Code section states which samples were run and which need a key or a GPU. On 20 Dec 2026, 134 of the 139 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 4 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 they passed there and with the latest releases.
 
 ## Progress checklist
 
