@@ -26,8 +26,10 @@ AI system design interviews ask you to design a product around LLM calls: a supp
   - [Batch, queues and long-running work](#batch-queues-and-long-running-work) (Q18–Q20)
   - [Context and budgets](#context-and-budgets) (Q21–Q22)
   - [Full designs](#full-designs) (Q23–Q25)
+  - [Load testing and forecasting](#load-testing-and-forecasting) (Q26–Q27)
 - [6.10 Code](#610-code)
 - [6.11 Build project](#611-build-project)
+- [Teaching notes](#teaching-notes)
 
 ---
 
@@ -144,12 +146,12 @@ Claude API errors and how a gateway should handle them (from the [errors](https:
 | Status | Type | Meaning | Handling |
 | --- | --- | --- | --- |
 | 400 | `invalid_request_error` | Bad request; also when a spend limit you set is reached | Don't retry; fix the request |
-| 429 | `rate_limit_error` | A rate limit, a ramp limit after a sharp increase, or the monthly spend cap | Wait for `retry-after` when present; the spend-cap 429 has none and keeps failing until access resumes |
+| 429 | `rate_limit_error` | A rate limit, a ramp limit after a sharp increase, or the monthly spend cap | Wait for `retry-after` when present. Tell the causes apart by `error.details.error_code`: `ramp_limit_exceeded` means slow the increase; `enforced_spend_limit_reached` has no `retry-after` and keeps failing until access resumes, so don't retry it |
 | 500 | `api_error` | Internal error | Retry with backoff, unless `x-should-retry: false` |
 | 504 | `timeout_error` | Request timed out while processing | Retry; use streaming or batches for long requests |
 | 529 | `overloaded_error` | The API is temporarily overloaded | Retry with backoff, then fall back |
 
-The Python SDK retries twice by default (three attempts) for connection errors, timeouts, 408, 409, 429 and 5xx; it waits for `retry-after` when given, otherwise backs off from 0.5 to 8 seconds. It does not retry an error that arrives inside a stream after the 200 response. If the gateway retries too, set the SDK's `max_retries` deliberately, because retries at two layers multiply.
+The Python SDK retries twice by default (three attempts). It follows the `x-should-retry` response header when present; otherwise it retries connection errors, timeouts, 408, 409, 429 and 5xx. It waits for `retry-after` when given, otherwise backs off from 0.5 to 8 seconds. It does not retry an error that arrives inside a stream after the 200 response. If the gateway retries too, set the SDK's `max_retries` deliberately, because retries at two layers multiply.
 
 | Failure | Defence |
 | --- | --- |
@@ -214,7 +216,7 @@ The Python SDK retries twice by default (three attempts) for connection errors, 
 | [RouteLLM](https://arxiv.org/abs/2406.18665) ([code](https://github.com/lm-sys/RouteLLM)) | Routers trained on preference data; over 2× cost reduction in some cases without losing quality |
 | [FrugalGPT](https://arxiv.org/abs/2305.05176) | Prompt adaptation, LLM approximation and cascades for cost reduction |
 | [LiteLLM](https://github.com/BerriAI/litellm) and [Portkey gateway](https://github.com/Portkey-AI/gateway) | Open-source LLM gateways: one API over many providers, fallbacks, budgets |
-| [AWS Builders' Library: Timeouts, retries and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) and [Exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) | Why jitter, retry budgets, and where to retry |
+| [AWS Builders' Library: Timeouts, retries and backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter) and [Exponential backoff and jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) | Why jitter, retry budgets, and where to retry |
 | [Martin Fowler: Circuit breaker](https://martinfowler.com/bliki/CircuitBreaker.html) | The pattern used in [6.10.2](#6102-a-mini-llm-gateway) |
 | [Google SRE book: Handling overload](https://sre.google/sre-book/handling-overload/) and [Addressing cascading failures](https://sre.google/sre-book/addressing-cascading-failures/) | Load shedding, retry amplification, deadlines |
 | [Stripe: Designing robust APIs with idempotency](https://stripe.com/blog/idempotency) | Idempotency keys for safe retries |
@@ -223,7 +225,7 @@ The Python SDK retries twice by default (three attempts) for connection errors, 
 | [System Design Primer](https://github.com/donnemartin/system-design-primer) | General system design: caching, queues, load balancing, estimates |
 | [Chip Huyen: AI Engineering (book repo)](https://github.com/chiphuyen/aie-book) | Book on building applications with foundation models; resources and chapter summaries |
 
-Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 20 Dec 2026.
 
 ### Videos
 
@@ -242,13 +244,13 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 
 ### MOOCs (full online courses)
 
-Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
-| [Stanford CS 329S: Machine Learning Systems Design](https://stanford-cs329s.github.io/) (Chip Huyen, 2022) | Free lecture notes and slides; no lecture videos. The notes became the book *Designing Machine Learning Systems* | Production ML end to end: requirements, training data, features, evaluation, deployment, failure diagnosis, distribution shift, monitoring and continual learning. The non-LLM half of a design interview |
-| [CMU 11-868: Large Language Model Systems, Spring 2026](https://llmsystem.github.io/llmsystem2026spring/) | Free slides and homework on the course site; the lecture videos are not public | GPU programming, distributed training, efficient serving with systems such as vLLM, SGLang and FlashAttention, and quantization ([6.4](#64-back-of-envelope-formulas)) |
-| [MIT 6.5940: TinyML and Efficient Deep Learning Computing, Fall 2024](https://hanlab.mit.edu/courses/2024-fall-65940) | Free: a video and slides for every lecture on the course page, and labs. Taught by Song Han | Pruning, quantization, distillation, efficient LLM deployment and long-context LLMs: the methods behind the latency and cost numbers in a design |
+| [Stanford CS 329S: Machine Learning Systems Design](https://stanford-cs329s.github.io/) (Chip Huyen, 2022) | Free lecture notes and slides; the lecture recordings were for enrolled students only. The notes became the book *Designing Machine Learning Systems* | Production ML end to end: requirements, training data, features, evaluation, deployment, failure diagnosis, distribution shift, monitoring and continual learning. The non-LLM half of a design interview |
+| [CMU 11-868: Large Language Model Systems, Spring 2026](https://llmsystem.github.io/llmsystem2026spring/) | Free slides and homework on the course site; it is taught in person and the site links no lecture videos | GPU programming, distributed training, efficient serving with systems such as vLLM, SGLang and FlashAttention, and quantization ([6.4](#64-back-of-envelope-formulas)) |
+| [MIT 6.5940: TinyML and Efficient Deep Learning Computing, Fall 2024](https://hanlab.mit.edu/courses/2024-fall-65940) | Free: a video and slides for every lecture on the course page, and labs. Taught by Song Han. The course wasn't offered in 2025; a [Fall 2026 offering](https://hanlab.mit.edu/courses/2026-fall-65940), renamed TinyML and Efficient AI Computing, is also online | Pruning, quantization, distillation, efficient LLM deployment and long-context LLMs: the methods behind the latency and cost numbers in a design |
 | [Made With ML](https://madewithml.com/) (Goku Mohandas, Anyscale) | Free lessons with code | Design (product and system), data, training, evaluation, serving, testing, CI/CD and monitoring for one ML application |
 
 ### Courses, repositories and interactive tools
@@ -256,7 +258,7 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 | Resource | What you get from it |
 | --- | --- |
 | [kipply: Transformer inference arithmetic](https://kipp.ly/transformer-inference-arithmetic/) | The memory and FLOP arithmetic behind prefill and decode latency, KV cache size and batching ([6.4](#64-back-of-envelope-formulas)) |
-| [ray-project/llm-numbers](https://github.com/ray-project/llm-numbers) | "Numbers every LLM developer should know". Last updated in January 2024, so check the prices and GPU figures against current ones. |
+| [ray-project/llm-numbers](https://github.com/ray-project/llm-numbers) | "Numbers every LLM developer should know". Its figures date from May 2023 and the repository last changed in August 2023, so check the prices and GPU figures against current ones. |
 | [Anyscale: Continuous batching for LLM inference](https://www.anyscale.com/blog/continuous-batching-llm-inference) and [vLLM: PagedAttention](https://vllm.ai/blog/2023-06-20-vllm) | The two posts that explain why modern servers get much higher throughput than static batching |
 | [Lilian Weng: Large transformer model inference optimization](https://lilianweng.github.io/posts/2023-01-10-inference-optimization/), [NVIDIA: Mastering LLM techniques, inference optimization](https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/), [Hugging Face: Optimizing your LLM in production](https://huggingface.co/blog/optimize-llm) | Three surveys of quantization, attention variants, KV cache handling, batching and parallelism |
 | [DeepLearning.AI: Efficiently Serving LLMs](https://www.deeplearning.ai/short-courses/efficiently-serving-llms/) | Short course, free to enrol (the certificate needs a paid plan): KV caching, the latency versus throughput trade-off of batching, and serving many LoRA adapters from one server, in code |
@@ -272,7 +274,7 @@ Answer each question out loud before reading the answer, then compare it with [6
 | [Awesome Generative AI Guide: AI system design case studies](https://github.com/aishwaryanr/awesome-generative-ai-guide/tree/main/interview_prep/system-design) | 10 worked designs (coding agent, customer support agent, text-to-SQL, voice support agent, clinical scribe and others), each with a full answer and the follow-up questions | In the repository |
 | [AI Engineer Interview Questions: AI system design](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/11-ai-system-design) | 10 case studies: enterprise RAG, code assistant, support agent, semantic search, moderation, document pipeline, text-to-SQL, meeting assistant, voice agent, LLM gateway | In the repository |
 | [AI Engineer Interview Questions: inference and production](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/08-inference-and-production) | 62 questions on serving, latency, cost and reliability | In the repository |
-| [AI Engineering Interview Questions (Amit Shekhar): AI system design](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-system-design) and [AI infrastructure and scalability](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-infrastructure-and-scalability) | 49 and 39 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (13 of 49 and 27 of 39) |
+| [AI Engineering Interview Questions (Amit Shekhar): AI system design](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-system-design) and [AI infrastructure and scalability](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-infrastructure-and-scalability) | 49 and 39 questions | 14 of the 49 and 27 of the 39 link to an answer on the author's blog or YouTube channel; the rest have no answer |
 | [LLMInterviewQuestions: deployment of LLMs](https://github.com/llmgenai/LLMInterviewQuestions#deployment-of-llm) and [case studies](https://github.com/llmgenai/LLMInterviewQuestions#case-studies) | Question lists collected from interviews | Questions only; the answers are in a paid course |
 
 ## 6.9 Interview Q&A
@@ -298,7 +300,7 @@ Ask for or assume the token profile: say 3,000 input tokens, of which 2,400 are 
 <details>
 <summary><b>Q3. Will that traffic fit within the provider's rate limits? What if it doesn't?</b></summary>
 
-Compute peak per minute: 2M ÷ 1,440 × 3 (peak factor) ≈ 4,167 requests per minute. Input: 12.5M tokens per minute without caching, 2.5M with it; Claude counts only uncached input toward ITPM, so caching turns a 250% overrun into 50% of the Build-tier limit (5M). Output: 1.25M tokens per minute against a 1M limit. Options: request a higher tier; split traffic across models, since each model has its own limits; shorten outputs; move non-urgent work to the Batch API, which has separate limits; and smooth bursts with a queue. Also watch ramp limits: a sudden jump in traffic can return 429s below the rate limit, so increase load gradually.
+Compute peak per minute: 2M ÷ 1,440 × 3 (peak factor) ≈ 4,167 requests per minute. Input: 12.5M tokens per minute without caching, 2.5M with it; Claude counts only uncached input toward ITPM, so caching turns a 250% overrun into 50% of the Build-tier limit (5M). Output: 1.25M tokens per minute against a 1M limit. Options: request a higher tier; split traffic across models, since each model has its own limits; shorten outputs; move non-urgent work to the Batch API, which has separate limits and no ramp limits; and smooth bursts with a queue. Also watch ramp limits: a sudden jump in traffic can return 429s below the rate limit, so increase load gradually.
 
 </details>
 
@@ -472,9 +474,43 @@ Find where the money goes: cost by feature, tenant, model and token type from tr
 
 </details>
 
+### Load testing and forecasting
+
+<details>
+<summary><b>Q26. How do you load-test an LLM application before launch?</b></summary>
+
+- **Realistic requests:** replay recorded or synthetic prompts whose input and output lengths follow the real distribution, including the long tail. Load tests built from one short prompt underestimate cost, rate-limit use and latency.
+- **Two kinds of test:**
+  - Test the gateway and orchestration logic at full scale against a mock provider that returns realistic latencies and injected errors (429, 529, mid-stream errors), as [6.10.2](#6102-a-mini-llm-gateway) does.
+  - Test the real API at a smaller scale, to measure TTFT, tokens per second and how close you get to the rate limits.
+- **Ramp up gradually.** Claude applies ramp limits, so a test that jumps straight to peak load gets 429s that production traffic, which grows gradually, would not.
+- **Measure:** p50 and p95 TTFT and end-to-end latency at each load step, error and 429 rates, uncached input and output tokens per minute against each model's limit, cost per request, and the gateway's own CPU and connection use.
+- **Break things on purpose:** kill the primary provider, slow it down, and push one tenant over its quota, and check that the fallback, the breaker and the per-tenant limits behave as designed.
+
+</details>
+
+<details>
+<summary><b>Q27. How do you forecast next quarter's LLM spend?</b></summary>
+
+Build it from units, as for any usage-based cost:
+
+```text
+spend = requests × (uncached input tokens × input price + cached tokens × cache-read price + output tokens × output price)
+```
+
+Model each term separately:
+- **Requests:** by feature, from product growth forecasts.
+- **Tokens per request:** a distribution, not an average. Agent tasks and long conversations form a heavy tail, so forecast from percentiles or by segment.
+- **Cache hit rate and model mix:** both change with routing and prompt changes already planned.
+- **Prices:** list prices fall for older models but new models can cost more, so state which models the forecast assumes.
+
+Give a range from scenarios (low, expected, high) rather than one number. Track actual against forecast each week, broken down by the same terms, so a miss can be traced to its cause: more requests, longer outputs, or a lower cache hit rate. Report unit economics alongside the total, such as cost per resolved ticket or per processed document, since total spend rising with usage is expected.
+
+</details>
+
 ## 6.10 Code
 
-All scripts are in [`code/06_system_design/`](code/06_system_design/) and were run on 13 Dec 2026; output is shown under each. None needs an API key. 6.10.2 uses fake providers and simulated time. 6.10.5 and 6.10.6 call the real API and were not run.
+All scripts are in [`code/06_system_design/`](code/06_system_design/) and were run on 13 Dec 2026, then re-run on 20 Dec 2026 with the same output; output is shown under each. None needs an API key. 6.10.2 uses fake providers and simulated time. 6.10.5 and 6.10.6 call the real API and were not run.
 
 ### 6.10.1 Capacity and cost estimates
 
@@ -852,6 +888,121 @@ for result in client.messages.batches.results(batch.id):
 6. Train the router on 200 of your own queries labelled by grading both models' answers, and report quality and cost against the keyword and length baselines.
 
 Done when: killing the primary provider mid-test causes no failed requests, a tenant over its quota gets 429s without slowing other tenants, and the router evaluation shows lower cost than always using the strong model with no more than 5% of hard queries sent to the cheap model.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists who know Python, SQL and statistics but are new to LLM systems and backend services.
+
+### Before you start
+
+- **From topic 1:** tokens, prices and time to first token. **From topic 4:** evaluation, which the router needs (Q6). **From topic 5:** caching and tracing.
+- **What they already know maps directly:**
+  - capacity planning is forecasting with a peak factor;
+  - Little's law (L = λW) comes from queueing theory;
+  - the availability of two providers, 1 − (1 − A₁)(1 − A₂), is the probability that two independent events both happen;
+  - a router is a classifier with unequal error costs.
+- **Backend terms to explain the first time they appear:**
+  - an HTTP status code (429: too many requests; 5xx: the server failed);
+  - a retry and backoff;
+  - a queue and a worker;
+  - server-sent events (SSE), a one-way stream from server to browser;
+  - idempotency ([topic 3 teaching notes](03-ai-agents-memory-and-mcp.md#the-hardest-idea-explained)).
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| More retries make a system more reliable | Retries at three layers turn one failure into 27 calls, made exactly when the provider is overloaded. Retry at one layer, with a budget | Q11 |
+| Two providers at 99.5% give 99.9975% availability | Only if their failures are independent. The same model in the same region shares capacity | [6.4](#64-back-of-envelope-formulas) |
+| Average traffic is enough for capacity planning | Peak traffic decides it, and the binding limit is often output tokens per minute, not requests | [6.10.1](#6101-capacity-and-cost-estimates) |
+| Streaming makes responses faster | Total time is the same. The first words appear sooner, which is what users notice in chat | Q15 |
+| A model-based router beats a simple rule | In 6.10.4 the length rule made fewer mistakes than the embedding router. Always compare with simple baselines | [6.10.4](#6104-evaluating-routing-policies) |
+| Rate limits are a monthly quota | They are per-minute token buckets per model, with ramp limits on sudden increases | [6.5](#65-reliability-errors-retries-fallbacks), Q3 |
+
+### The hardest idea, explained
+
+**Retry storms: how retries turn a short failure into a long one.** Analysts rarely meet this, because a failed query is simply run again. In a service with many clients, retries are extra load, and it arrives at the worst moment.
+
+A teaching analogy: a phone line goes down for a minute, and everyone redials the moment they hear the busy tone. When the line comes back, all of them call at once and it goes down again.
+
+Three mechanisms make it worse, and three defences address them:
+
+1. **Retries multiply across layers.** The SDK retries 3 times, the gateway retries 3 times, the application retries 3 times: one user action becomes 3 × 3 × 3 = 27 calls. Defence: retry at one layer and set `max_retries` at the others deliberately (Q11).
+2. **Clients retry in sync.** Simulate 1,000 clients that all fail at the same moment and retry 3 times. With a fixed backoff (0.5 s, 1 s, 2 s), every retry wave arrives together, and the busiest 100 ms window holds 1,000 requests. With full jitter (a random wait between 0 and the backoff), the busiest window holds 322. The 3,000 retries are the same; their timing differs. Defence: jitter.
+3. **Clients keep calling a provider that is down.** Each failing call costs a timeout and adds load. Defence: a circuit breaker, which stops calls after repeated failures and lets one trial through after a cooldown.
+
+Simulation run with NumPy (seed 0) on 20 Dec 2026. The lesson for system design: before adding a retry, ask what happens when every client does it at the same moment.
+
+### Exercises
+
+**1. By hand: size an internal analytics assistant.** 200,000 requests a day, peak 4 times the average, 8,000 input tokens per request (6,000 of them a cached schema and instructions), 600 output tokens, on Claude Sonnet 5.5 at Build-tier limits (10,000 RPM, 5M uncached input and 1M output tokens per minute). Compute peak requests per minute, the token rates against the limits, cost per day with caching, and requests in flight at peak with a 1 s TTFT and 50 tokens per second.
+
+<details>
+<summary>Answer</summary>
+
+- Peak RPM = 200,000 ÷ 1,440 × 4 = **556**, 6% of the RPM limit.
+- Uncached input: 556 × 2,000 = **1.11M tokens per minute**, 22% of the limit; without caching it would be 4.44M (89%).
+- Output: 556 × 600 = **333k tokens per minute**, 33% of the limit.
+- Cost per request = (2,000 × $2 + 6,000 × $0.10 + 600 × $10) ÷ 10⁶ = **$0.0106**, about **$2,120 a day** (without caching, $4,400).
+- Full reply = 1 + 599 ÷ 50 = 12.98 s. Arrival rate 556 ÷ 60 = 9.26 per second, so L = 9.26 × 12.98 ≈ **120 requests in flight**.
+
+It fits with room to spare. Output is 57% of the cost, so long answers are the first thing to check. Computed with the functions in [`capacity.py`](code/06_system_design/capacity.py) on 20 Dec 2026.
+
+</details>
+
+**2. Change a script: tune the circuit breaker's cooldown.** In [`gateway.py`](code/06_system_design/gateway.py), `CircuitBreaker` waits 10 s before a trial call. Change `cooldown_s` to 3.0, then to 30.0. The outage lasts from 40 s to 70 s. Before running, predict when the breaker closes and how many trial calls fail in each case.
+
+<details>
+<summary>Answer</summary>
+
+Run on 20 Dec 2026 (the 10 s line is from [6.10.2](#6102-a-mini-llm-gateway)):
+
+```text
+cooldown 3 s:  opened 42.3, 6 failed trials, closed at 72.3 s; fallback served 31
+cooldown 10 s: opened 42.3, 2 failed trials, closed at 76.8 s; fallback served 34
+cooldown 30 s: opened 42.3, 0 failed trials, closed at 74.0 s; fallback served 32
+```
+
+Most people predict that the shortest cooldown recovers fastest and the longest recovers slowest. The 30 s cooldown closed before the 10 s one, because its single trial happened to fall just after the outage ended (72.6 s), while the 10 s breaker's trial at 64.8 s failed and it then waited until 75.7 s. A short cooldown sends more trial calls to a provider that is down; each one costs a failed request's latency and adds load. A long cooldown can leave traffic on the fallback for up to one cooldown after recovery. Choose it from the cost of each: how much load a struggling provider can take, against how much the fallback costs or how much worse it is.
+
+</details>
+
+**3. Design: classify 3 million support tickets every night for a dashboard.** The BI team wants each ticket tagged with a topic and a sentiment for a daily dashboard. Tickets average 500 input tokens, and the answer is about 20 tokens of JSON. Design the pipeline.
+
+<details>
+<summary>Answer</summary>
+
+- **Batch, not real-time.** The dashboard updates daily, so use the Batch API at half price.
+- **Model and cost:**
+  - Claude Haiku 5.5 at batch prices ($0.05 and $0.25 per million): 3M × (500 × $0.05 + 20 × $0.25) ÷ 10⁶ ≈ **$90 a night**.
+  - The same on Sonnet 5.5: about **$1,800**.
+  - Start with Haiku, and move to Sonnet only for categories where the eval shows it falls short.
+- **Limits:**
+  - A batch holds at most 100,000 requests, so this is 30 batches.
+  - At Build tier at most 300,000 batch requests can wait in the processing queue at once, so submit in waves of 3 batches.
+  - Leave time within the 24-hour window.
+- **Idempotency:** the ticket id is the `custom_id` and the primary key of the results table. Reprocessing overwrites rather than duplicates, and results are matched by id, not by order.
+- **Output:** structured output with enums for topic and sentiment. Store the model id and prompt version with each row, so a change in the dashboard can be traced to a change in the classifier.
+- **Quality:**
+  - a labelled set of 500 tickets with per-class precision and recall before launch;
+  - a nightly sample of 100 checked by a person;
+  - alerts when category shares shift sharply.
+- **Failures:** resubmit `errored` and `expired` results the next night. Tickets left untagged appear as "pending", not as missing data.
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"In 6.10.2 the outage ended at 70 s. Why did the breaker close at 76.8 s?"** After opening, it only tries the provider again after the cooldown. Its trial at 64.8 s failed, so the next one came at 75.7 s and succeeded. Recovery is detected at the next trial, not when the provider recovers.
+2. **"The SDK, the gateway and the application each retry 3 times. What happens during an overload?"** One request can become 27 calls, all arriving while the provider is already overloaded, which prolongs the overload. Retry at one layer with backoff, jitter and a budget, and add a circuit breaker.
+3. **"Average traffic is 1,400 requests a minute against a 10,000 RPM limit, so we're fine. What's missing?"**
+   - Peak traffic, not the average.
+   - The input and output token limits per minute, which often bind before requests do.
+   - The token distribution's tail.
+   - Ramp limits when traffic jumps.
+   - That each model has its own limits.
 
 ---
 

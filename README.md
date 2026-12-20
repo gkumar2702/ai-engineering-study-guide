@@ -4,7 +4,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
 
-In total: 12 topics, 303 key concepts, 329 interview questions with answers, 86 code samples with 138 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
+In total: 12 topics, 303 key concepts, 331 interview questions with answers, 86 code samples with 138 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
 
 The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
@@ -17,12 +17,12 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct, AI crawlers and llms.txt | 23 concepts, 30 Q&A, 8 code samples | 8 (5.6 h) |
 | 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 27 concepts, 27 Q&A, 4 code samples | 8 (5.1 h) |
 | 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 24 concepts, 26 Q&A, 5 code samples | 7 (2.3 h) |
-| 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 25 Q&A, 6 code samples | 10 (6.3 h) |
+| 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 27 Q&A, 6 code samples | 10 (6.3 h) |
 | 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 25 concepts, 25 Q&A, 4 code samples | 7 (3.9 h) |
 | 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching, model pinning | 27 concepts, 31 Q&A, 10 code samples | 6 (1.8 h) |
 | 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback, RL environments | 27 concepts, 40 Q&A, 15 code samples | 13 (6.4 h) |
-| 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 25 Q&A, 6 code samples | 12 (4.3 h) |
-| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 25 Q&A, 6 code samples | 8 (11.4 h) |
+| 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 27 Q&A, 6 code samples | 12 (4.3 h) |
+| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 27 Q&A, 6 code samples | 8 (11.4 h) |
 | 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 28 Q&A, 9 code samples | 11 (8.2 h) |
 
 ### Topic 1: LLM basics
@@ -41,7 +41,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 [5.1 At a glance](05-design-patterns.md#51-the-seven-patterns-at-a-glance) · [5.2 Which pattern](05-design-patterns.md#52-which-pattern-for-which-problem) · [5.3 Key concepts](05-design-patterns.md#53-key-concepts) · [5.4 Caching](05-design-patterns.md#54-caching) · [5.5 Guardrails and defensive UX](05-design-patterns.md#55-guardrails-and-defensive-ux) · [5.6 User feedback](05-design-patterns.md#56-user-feedback) · [5.7 Observability](05-design-patterns.md#57-llm-observability) · [5.8 Read and watch](05-design-patterns.md#58-read-and-watch) · [5.9 Interview Q&A](05-design-patterns.md#59-interview-qa) · [5.10 Code](05-design-patterns.md#510-code) · [5.11 Build project](05-design-patterns.md#511-build-project) · [Teaching notes](05-design-patterns.md#teaching-notes)
 
 ### Topic 6: AI system design
-[6.1 Interview steps](06-ai-system-design.md#61-how-to-run-a-design-interview) · [6.2 Reference architecture](06-ai-system-design.md#62-reference-architecture) · [6.3 Key concepts](06-ai-system-design.md#63-key-concepts) · [6.4 Formulas](06-ai-system-design.md#64-back-of-envelope-formulas) · [6.5 Reliability](06-ai-system-design.md#65-reliability-errors-retries-fallbacks) · [6.6 Latency and cost levers](06-ai-system-design.md#66-latency-and-cost-levers) · [6.7 Worked designs](06-ai-system-design.md#67-three-worked-designs) · [6.8 Read and watch](06-ai-system-design.md#68-read-and-watch) · [6.9 Interview Q&A](06-ai-system-design.md#69-interview-qa) · [6.10 Code](06-ai-system-design.md#610-code) · [6.11 Build project](06-ai-system-design.md#611-build-project)
+[6.1 Interview steps](06-ai-system-design.md#61-how-to-run-a-design-interview) · [6.2 Reference architecture](06-ai-system-design.md#62-reference-architecture) · [6.3 Key concepts](06-ai-system-design.md#63-key-concepts) · [6.4 Formulas](06-ai-system-design.md#64-back-of-envelope-formulas) · [6.5 Reliability](06-ai-system-design.md#65-reliability-errors-retries-fallbacks) · [6.6 Latency and cost levers](06-ai-system-design.md#66-latency-and-cost-levers) · [6.7 Worked designs](06-ai-system-design.md#67-three-worked-designs) · [6.8 Read and watch](06-ai-system-design.md#68-read-and-watch) · [6.9 Interview Q&A](06-ai-system-design.md#69-interview-qa) · [6.10 Code](06-ai-system-design.md#610-code) · [6.11 Build project](06-ai-system-design.md#611-build-project) · [Teaching notes](06-ai-system-design.md#teaching-notes)
 
 ### Topic 7: AI security
 [7.1 Threat model](07-ai-security.md#71-threat-model) · [7.2 OWASP Top 10](07-ai-security.md#72-owasp-top-10-for-llm-applications) · [7.3 Key concepts](07-ai-security.md#73-key-concepts) · [7.4 Prompt injection](07-ai-security.md#74-prompt-injection) · [7.5 Jailbreaks](07-ai-security.md#75-jailbreaks-and-content-moderation) · [7.6 Protecting data](07-ai-security.md#76-protecting-data) · [7.7 Agents and MCP](07-ai-security.md#77-securing-agents-and-mcp) · [7.8 Poisoning](07-ai-security.md#78-poisoning-and-supply-chain) · [7.9 Red teaming](07-ai-security.md#79-red-teaming-monitoring-and-audit) · [7.10 Read and watch](07-ai-security.md#710-read-and-watch) · [7.11 Interview Q&A](07-ai-security.md#711-interview-qa) · [7.12 Code](07-ai-security.md#712-code) · [7.13 Build project](07-ai-security.md#713-build-project)
