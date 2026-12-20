@@ -17,7 +17,7 @@ def test_aliases_are_flagged_and_pinned_ids_are_not():
     assert "ALIAS" in levels("search-rerank")          # OpenAI ID without a date
     assert "ALIAS" in levels("classifier")             # a -latest alias
     assert "ALIAS" not in levels("support-bot")        # dateless 4.6+ ID is a fixed snapshot
-    assert levels("search-rerank-v2") == []
+    assert levels("search-rerank-v2") == ["RETIRES"]   # pinned, but the snapshot itself shuts down 14 Jan 2027
 
 
 def test_hugging_face_revisions_must_be_full_commit_hashes():

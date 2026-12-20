@@ -16,7 +16,7 @@ Part 3 loads GPT-2 from the local cache by its full commit hash (no network), re
 fingerprint of the weights and a golden greedy output, and shows that the same pinned
 weights give different output when only the numeric precision changes.
 
-The retirement dates are copied from Anthropic's model deprecations page on 20 Dec 2026.
+The retirement dates are copied from Anthropic's and OpenAI's deprecations pages on 20 Dec 2026.
 The request log in part 2 is synthetic, and provider-x and its model names are made up.
 """
 import datetime as dt
@@ -37,6 +37,9 @@ LIFECYCLE = {
     "claude-sonnet-4-6": (dt.date(2027, 2, 17), "not_before", None),
     "claude-haiku-4-5-20251001": (dt.date(2026, 10, 15), "not_before", None),
     "claude-sonnet-5-5": (dt.date(2027, 9, 28), "not_before", None),
+    # OpenAI deprecations page, 20 Dec 2026: the alias and its dated snapshot shut down together
+    "gpt-4.1-mini": (dt.date(2027, 1, 14), "retires", "gpt-6-luna"),
+    "gpt-4.1-mini-2025-04-14": (dt.date(2027, 1, 14), "retires", "gpt-6-luna"),
 }
 # Aliases on the Claude API for models before the 4.6 generation point to the latest
 # dated snapshot of that minor version.

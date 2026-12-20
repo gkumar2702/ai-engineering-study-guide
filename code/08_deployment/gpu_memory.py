@@ -36,8 +36,9 @@ PRECISION = {"FP16/BF16": 2, "INT8/FP8": 1, "INT4": 0.5}
 def concurrency(model: Model, gpu_gb: float, weight_bytes: float, context_tokens: int,
                 utilization: float = 0.9, overhead_gb: float = 2.0) -> tuple[float, int]:
     """KV cache budget in GB and the number of sequences of context_tokens that fit in it.
-    utilization 0.9 is a conservative share of GPU memory (vLLM's gpu_memory_utilization defaults to 0.92, or
-    measures free memory with its extensible KV cache); overhead covers activations and the CUDA context."""
+    utilization 0.9 is a conservative share of GPU memory (vLLM's gpu_memory_utilization defaults to 1.0 with its
+    extensible KV cache, on by default on CUDA and ROCm, and 0.92 otherwise); overhead covers activations and the
+    CUDA context."""
     budget = gpu_gb * utilization - model.weights_gb(weight_bytes) - overhead_gb
     if budget <= 0:
         return budget, 0

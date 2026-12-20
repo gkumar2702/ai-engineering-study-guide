@@ -30,8 +30,10 @@ Deployment questions cover two paths: calling a hosted model through an API, or 
   - [Monitoring and cost](#monitoring-and-cost) (Q22–Q26)
   - [Energy and power](#energy-and-power) (Q27–Q28)
   - [Model pinning](#model-pinning) (Q29–Q31)
+  - [Adapters and hardware](#adapters-and-hardware) (Q32–Q33)
 - [8.12 Code](#812-code)
 - [8.13 Build project](#813-build-project)
+- [Teaching notes](#teaching-notes)
 
 ---
 
@@ -120,7 +122,7 @@ Requests that fit at once, given GPU memory M, a usable fraction u, overhead O a
 N_{\text{concurrent}} = \left\lfloor \frac{u\,M - M_{\text{weights}} - O}{M_{\text{KV per token}} \times T} \right\rfloor
 ```
 
-Why decoding is memory-bound: generating one token for a batch of B sequences reads every weight once (P × b bytes) and does about 2PB floating-point operations, so about B operations per byte read in BF16. An H100 SXM can do about 990 trillion dense BF16 operations per second against 3.35 TB/s of memory bandwidth, roughly 295 operations per byte, so until the batch reaches a few hundred sequences the compute units wait on memory and per-step time is set by bandwidth (reading the KV cache adds more bytes per step):
+Why decoding is memory-bound: generating one token for a batch of B sequences reads every weight once (P × b bytes) and does about 2PB floating-point operations, so about B operations per byte read in BF16. An H100 SXM can do about 990 trillion dense BF16 operations per second (NVIDIA's spec sheet lists 1,979 with sparsity, twice the dense rate) against 3.35 TB/s of memory bandwidth, roughly 295 operations per byte, so until the batch reaches a few hundred sequences the compute units wait on memory and per-step time is set by bandwidth (reading the KV cache adds more bytes per step):
 
 ```math
 t_{\text{step}} \gtrsim \frac{P \times b}{\text{memory bandwidth}}
@@ -150,7 +152,7 @@ Results from [8.12.1](#8121-gpu-memory-calculator):
 | Pipeline parallelism | Puts different layers on different GPUs or servers | Fits very large models across servers | Idle time between stages |
 | Disaggregated prefill and decode | Runs prefill and decode on separate GPU pools ([NVIDIA Dynamo](https://github.com/ai-dynamo/dynamo)) | Tune each phase separately | Moving KV caches between machines |
 
-**Quantization in practice** ([8.12.3](#8123-quantization)): rounding opt-125m's weights to INT8 per row changed perplexity from 61.55 to 61.60. Rounding to INT4 with one scale per tensor broke the model (perplexity 5,124), because a few large weights set the scale and every other weight rounds to zero or near it. One scale per row gave 117, and one per group of 128 weights gave 77. That is why 4-bit formats (GPTQ, AWQ, GGUF's Q4_K) use small groups. Small models lose more from quantization than large ones, so check your own model with evals.
+**Quantization in practice** ([8.12.3](#8123-quantization)): rounding opt-125m's weights to INT8 per row changed perplexity from 61.05 to 61.11. Rounding to INT4 with one scale per tensor broke the model (perplexity 5,257), because a few large weights set the scale and every other weight rounds to zero or near it. One scale per row gave 119, and one per group of 128 weights gave 77. That is why 4-bit formats (GPTQ, AWQ, GGUF's Q4_K) use small groups. Small models lose more from quantization than large ones, so check your own model with evals.
 
 ## 8.6 Serving engines and platforms
 
@@ -171,8 +173,8 @@ Results from [8.12.1](#8121-gpu-memory-calculator):
 | Service | What it does | The part of this guide it replaces |
 | --- | --- | --- |
 | [Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html) | Managed RAG: connects to your data, chunks and embeds it, stores the vectors, and answers through Retrieve and RetrieveAndGenerate APIs | The ingestion and retrieval pipeline in [topic 2](02-rag-and-retrieval-metrics.md) |
-| [Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) | Content filters (including prompt attacks), denied topics, word filters, and filters that block or mask sensitive information such as PII, on inputs and outputs | Input and output checks in [topic 5](05-design-patterns.md#55-guardrails-and-defensive-ux) and [topic 7](07-ai-security.md) |
-| [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | Runs agents in production: a serverless runtime with session isolation, short- and long-term memory, a gateway that turns APIs and Lambda functions into MCP tools, identity, a code interpreter, a browser, and observability. It works with LangGraph, CrewAI and other frameworks, and with models outside Bedrock | The agent loop, memory and MCP plumbing in [topic 3](03-ai-agents-memory-and-mcp.md) |
+| [Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) | Content filters (including prompt attacks), denied topics, word filters, filters that block or mask sensitive information such as PII, contextual grounding checks (is the answer supported by the source?) and Automated Reasoning checks against written rules, on inputs and outputs | Input and output checks in [topic 5](05-design-patterns.md#55-guardrails-and-defensive-ux) and [topic 7](07-ai-security.md) |
+| [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | Runs agents in production: a serverless runtime with session isolation, short- and long-term memory, a gateway that turns APIs and Lambda functions into MCP tools, identity, a code interpreter, a browser, and observability. It works with LangGraph, CrewAI and other frameworks, and with models outside Bedrock. Newer components add policies, evaluations and a registry | The agent loop, memory and MCP plumbing in [topic 3](03-ai-agents-memory-and-mcp.md) |
 
 Google Cloud's Vertex AI and Microsoft's Azure AI Foundry offer the same kinds of services. The trade-off is the usual one for managed services: faster to start and inside your cloud's access controls and contracts, but less control over each stage (chunking, reranking, prompts) and a closer tie to one cloud.
 
@@ -195,7 +197,7 @@ Electricity matters at two scales: the energy one request uses, and the power a 
 | US data centres used 176 TWh in 2023 (4.4% of US electricity), projected at 325–580 TWh (6.7–12%) by 2028 | [US DOE on the LBNL report (Dec 2024)](https://www.energy.gov/articles/doe-releases-new-report-evaluating-increase-electricity-demand-data-centers) |
 | The median Gemini Apps text prompt used 0.24 Wh in May 2025, counting the whole stack: AI accelerators 0.14 Wh, host CPU and memory 0.06 Wh, idle reserve machines 0.02 Wh, data-centre overhead (cooling, power conversion) 0.02 Wh. Counting only active chips gives 0.10 Wh. Energy per median prompt fell 33× in one year | [Google paper](https://arxiv.org/abs/2508.15734) and [blog post](https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference) |
 | A typical GPT-4o query is estimated at about 0.3 Wh, a tenth of the 3 Wh figure often quoted from 2023 | [Epoch AI (Feb 2025)](https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use) |
-| Across 46 models on H100 and B200 GPUs: reasoning tasks used about 25× the energy per response of chat, because answers are longer and long sequences allow smaller batches; video generation can use over 100× the energy of an image; GPU utilization alone changes energy 3–5× | [ML.ENERGY: Where Do the Joules Go? (Jan 2026)](https://arxiv.org/abs/2601.22076), [leaderboard](https://ml.energy/leaderboard) |
+| Across 46 models on H100 and B200 GPUs: the task type changed energy per response by up to 25×, and a reasoning answer on Qwen 3 32B used 23× the energy of a chat answer ([8.12.9](#8129-energy-per-request-and-a-sites-power-budget)), because answers are longer and long sequences allow smaller batches; video generation can use over 100× the energy of an image; GPU utilization alone changes energy 3–5× | [ML.ENERGY: Where Do the Joules Go? (Jan 2026)](https://arxiv.org/abs/2601.22076), [leaderboard](https://ml.energy/leaderboard) |
 | Energy per AI task is falling by at least 10× a year, but reasoning, agent and video requests can use hundreds or thousands of times the energy of a simple text query. Grid connections, gas turbines, transformers and memory chips are in short supply; slow grid connections are pushing US developers to build gas generation on site | [IEA: Key Questions on Energy and AI (2026)](https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary) |
 
 What this means when you build or run an LLM service:
@@ -226,7 +228,7 @@ A model is pinned when its behaviour changes only when you deploy a change. With
 | Where | Fixed snapshot | Alias that can move | Notice |
 | --- | --- | --- | --- |
 | Claude API | Every ID from the 4.6 generation on, such as `claude-sonnet-4-6` or `claude-opus-5-5`, though they carry no date; dated IDs before that, such as `claude-haiku-4-5-20251001` | For models before 4.6 only, the undated name, such as `claude-haiku-4-5`, which points to the latest snapshot of that version | At least 60 days before a public model retires; afterwards requests return 404 `not_found_error` ([deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations)) |
-| OpenAI API | Dated snapshots, such as `gpt-5-2025-08-07` | The undated name, which points to a default snapshot | Listed on the [deprecations page](https://developers.openai.com/api/docs/deprecations) |
+| OpenAI API | Dated snapshots for older models, such as `gpt-4.1-mini-2025-04-14`; the models page lists the current GPT-6 models (such as `gpt-6.2-sol`) only under undated IDs | For models with dated snapshots, the undated name, which points to a default snapshot | Listed on the [deprecations page](https://developers.openai.com/api/docs/deprecations) |
 | Gemini API | Stable versions ("usually don't change") | `-latest` names such as `gemini-flash-latest`, "hot-swapped with every new release" | 2 weeks by email before the model behind `-latest` changes; preview models at least 2 weeks before deprecation ([models](https://aistudio.google.com/docs/models)) |
 | Amazon Bedrock and Google Cloud | The provider's model ID, called on Bedrock through an inference profile such as `global.anthropic.claude-opus-5-5` | | Partner platforms set their own retirement dates, which can differ from the model maker's |
 | Hugging Face Hub | `revision=` a full 40-character commit hash | The default `main`, any branch, or a tag: the repository owner can push to them at any time | None |
@@ -287,7 +289,7 @@ Why this matters: Chen et al. measured the March and June 2023 versions of GPT-4
 | [IEA: Key Questions on Energy and AI (2026)](https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary), [Google: Measuring the environmental impact of delivering AI at Google scale](https://arxiv.org/abs/2508.15734), [ML.ENERGY: Where Do the Joules Go?](https://arxiv.org/abs/2601.22076) and [leaderboard](https://ml.energy/leaderboard), [Epoch AI: How much energy does ChatGPT use?](https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use) | Data-centre electricity demand, energy per request and how to measure it ([8.7](#electricity-and-power)) |
 | [Amazon Bedrock overview](https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html), [Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html), [Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html), [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | A managed platform's model access, RAG, guardrails and agent services ([8.6](#86-serving-engines-and-platforms)) |
 
-Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 13 Dec 2026.
+Everything below is free to use. Lengths and upload dates come from YouTube; repositories were checked on GitHub (stars, last update, not archived) on 20 Dec 2026.
 
 ### Videos
 
@@ -304,14 +306,14 @@ Topic 6 lists more serving videos: KV cache and paged attention, continuous batc
 
 ### MOOCs (full online courses)
 
-Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 14 Dec 2026.
+Full courses with a syllabus and a sequence of lectures, from universities and course platforms. The lectures and materials are free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
-| [MIT 6.5940: TinyML and Efficient Deep Learning Computing, Fall 2024](https://hanlab.mit.edu/courses/2024-fall-65940) | Free: a video and slides for every lecture on the course page, and labs. Taught by Song Han | Quantization (two lectures), pruning, distillation, "Efficient LLM Deployment", long-context LLMs and distributed training ([8.4](#84-gpu-memory-and-the-formulas-behind-it)) |
+| [MIT 6.5940: TinyML and Efficient Deep Learning Computing, Fall 2024](https://hanlab.mit.edu/courses/2024-fall-65940) | Free: a video and slides for every lecture on the course page, and labs. Taught by Song Han. The course wasn't offered in 2025; a [Fall 2026 offering](https://hanlab.mit.edu/courses/2026-fall-65940), renamed TinyML and Efficient AI Computing, is also online | Quantization (two lectures), pruning, distillation, "Efficient LLM Deployment", long-context LLMs and distributed training ([8.4](#84-gpu-memory-and-the-formulas-behind-it)) |
 | [DataTalksClub: MLOps Zoomcamp](https://github.com/DataTalksClub/mlops-zoomcamp) | Free and self-paced; no live cohort is planned for 2026 | Experiment tracking, orchestration, model deployment (batch, web service, streaming), monitoring and best practices. Built for classical ML; the deployment and monitoring modules apply to LLM services too |
 | [The Full Stack: Deep Learning Course, 2022](https://fullstackdeeplearning.com/course/2022/) | Free lecture videos, notes and labs | Use lecture 5 (deployment), lab 7 (web deployment), lecture 6 (continual learning) and lab 8 (model monitoring) |
-| [CMU 11-868: Large Language Model Systems, Spring 2026](https://llmsystem.github.io/llmsystem2026spring/) | Free slides and homework on the course site; the lecture videos are not public | Serving internals: batching, the KV cache, vLLM and SGLang, and quantization |
+| [CMU 11-868: Large Language Model Systems, Spring 2026](https://llmsystem.github.io/llmsystem2026spring/) | Free slides and homework on the course site; it is taught in person and the site links no lecture videos | Serving internals: batching, the KV cache, vLLM and SGLang, and quantization |
 | [Made With ML](https://madewithml.com/) (Goku Mohandas, Anyscale) | Free lessons with code | Serving, jobs and services, CI/CD workflows and monitoring for one ML application |
 
 ### Courses, repositories and interactive tools
@@ -333,7 +335,7 @@ Answer each question out loud before reading the answer, then compare it with [8
 | --- | --- | --- |
 | [AI Engineer Interview Questions: inference and production](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/08-inference-and-production) | A crash course followed by 62 questions on serving, quantization, batching, latency and cost | In the repository |
 | [AI Engineer Interview Questions: coding challenges](https://github.com/ombharatiya/AI-Engineer-Interview-Questions/tree/main/12-coding-challenges) | Implement it yourself in NumPy, then run the tests: KV cache, speculative decoding, beam search | A reference solution and tests in each file |
-| [AI Engineering Interview Questions (Amit Shekhar): LLMOps and production AI](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llmops-and-production-ai) and [AI infrastructure and scalability](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-infrastructure-and-scalability) | 53 and 39 questions | Some questions link to an answer on the author's blog or YouTube channel; the rest have no answer (33 of 53 and 27 of 39) |
+| [AI Engineering Interview Questions (Amit Shekhar): LLMOps and production AI](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llmops-and-production-ai) and [AI infrastructure and scalability](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#ai-infrastructure-and-scalability) | 53 and 39 questions | 33 of the 53 and 27 of the 39 link to an answer on the author's blog or YouTube channel; the rest have no answer |
 | [LLMInterviewQuestions: deployment of LLMs](https://github.com/llmgenai/LLMInterviewQuestions#deployment-of-llm) | Question list collected from interviews | Questions only; the answers are in a paid course |
 
 ## 8.11 Interview Q&A
@@ -410,14 +412,14 @@ Static batching groups requests, runs them together until the longest one finish
 <details>
 <summary><b>Q10. How does quantization affect quality and speed?</b></summary>
 
-Quality: 8-bit weights usually lose little; 4-bit weights lose more, and the loss depends on the method and model size. Scales per small group of weights matter: in [8.12.3](#8123-quantization), INT4 with one scale per tensor broke opt-125m (perplexity 61.55 to 5,124), while groups of 128 gave 77. GPTQ and AWQ also use calibration data to choose roundings that protect important weights. Speed: decoding is memory-bound, so fewer bytes per weight speeds it up at small batch sizes, given kernels written for the format; without such kernels there may be no gain. The dynamic INT8 model in 8.12.3 was no faster on a laptop CPU, and only 43% smaller because its embedding stayed in FP32. Always check quality with your own evals after quantizing.
+Quality: 8-bit weights usually lose little; 4-bit weights lose more, and the loss depends on the method and model size. Scales per small group of weights matter: in [8.12.3](#8123-quantization), INT4 with one scale per tensor broke opt-125m (perplexity 61.05 to 5,257), while groups of 128 gave 77. GPTQ and AWQ also use calibration data to choose roundings that protect important weights. Speed: decoding is memory-bound, so fewer bytes per weight speeds it up at small batch sizes, given kernels written for the format; without such kernels there may be no gain. The dynamic INT8 model in 8.12.3 was no faster on a laptop CPU, and only 43% smaller because its embedding stayed in FP32. Always check quality with your own evals after quantizing.
 
 </details>
 
 <details>
 <summary><b>Q11. How does speculative decoding work, and when does it help?</b></summary>
 
-A small draft model (or extra prediction heads, as in Medusa or EAGLE) proposes k tokens. The target model scores all k positions in one forward pass, which costs about the same as generating one token because decoding is memory-bound. Proposals are kept up to the first mismatch, plus the target's own token at that position. With greedy decoding the output is identical to the target's; with sampling, a rejection rule keeps the target's distribution. In [8.12.4](#8124-speculative-decoding), DialoGPT-small drafting for DialoGPT-large produced 2.8 tokens per target pass at k = 4, identical outputs on all six prompts, and 1.34× faster generation on CPU. It helps most at low batch sizes and when draft and target agree often; at high batch sizes the GPU is already busy, and the gain shrinks.
+A small draft model (or extra prediction heads, as in Medusa or EAGLE) proposes k tokens. The target model scores all k positions in one forward pass, which costs about the same as generating one token because decoding is memory-bound. Proposals are kept up to the first mismatch, plus the target's own token at that position. With greedy decoding the output is identical to the target's; with sampling, a rejection rule keeps the target's distribution. In [8.12.4](#8124-speculative-decoding), DialoGPT-small drafting for DialoGPT-large produced 2.8 tokens per target pass at k = 4, identical outputs on all six prompts, and about 1.3× faster generation on CPU. It helps most at low batch sizes and when draft and target agree often; at high batch sizes the GPU is already busy, and the gain shrinks.
 
 </details>
 
@@ -571,9 +573,41 @@ Check, in order: something you control changed (a prompt or tool description, th
 
 </details>
 
+### Adapters and hardware
+
+<details>
+<summary><b>Q32. How do you serve many fine-tuned variants of one model?</b></summary>
+
+Fine-tune them as LoRA adapters on one base model and serve them together:
+- **The base weights are loaded once.** Each adapter adds only its low-rank matrices, usually tens of MB, so one GPU can hold many.
+- **Requests for different adapters are batched together.** The engine applies each request's adapter inside the shared batch, as in [S-LoRA](https://arxiv.org/abs/2311.03285) and [Punica](https://arxiv.org/abs/2310.18547). vLLM supports this with `--enable-lora`, a limit on adapters per batch, and a limit on adapter rank.
+- **Costs:**
+  - some throughput, since the adapter matrices add work to every step;
+  - memory for the adapters held on the GPU;
+  - a delay when an adapter not in memory has to be loaded.
+
+Merge an adapter into the base weights instead when one variant gets most of the traffic and needs the lowest latency. Version each adapter like a model (training data, eval results), and log which adapter served each request. This is the cheapest way to give each customer or task its own model without one deployment per variant ([topic 9](09-fine-tuning.md)).
+
+</details>
+
+<details>
+<summary><b>Q33. How would you choose a GPU, and how many, for serving a model?</b></summary>
+
+Work through the constraints in order, with the formulas in [8.4](#84-gpu-memory-and-the-formulas-behind-it):
+1. **Memory capacity:** weights at the chosen precision, plus the KV cache for the concurrency you need at your context length, plus overhead. If one GPU can't hold that, you need tensor parallelism, which needs fast links between GPUs (NVLink).
+2. **Memory bandwidth:** sets the time per output token at small batch sizes (weights ÷ bandwidth). An 8B model in BF16 on an H100 (3.35 TB/s) needs at least 4.8 ms a step.
+3. **Format support:** FP8 or INT4 kernels for your engine and GPU generation, if you plan to quantize.
+4. **Throughput per dollar:** load-test the real model on the candidate GPUs at your prompt and output lengths, take the highest throughput that meets the latency SLO, and divide the hourly price by it ([8.12.8](#8128-serving-an-open-model-with-vllm)).
+5. **Count:** peak requests per second ÷ requests per second per replica, plus headroom for a failed replica and for cold starts, with at least two replicas.
+6. **Availability:** what you can actually get in your regions, on demand or reserved.
+
+A cheaper GPU with less memory can be the better buy for a small model, and a larger one can be cheaper per token for a big model, because it fits larger batches.
+
+</details>
+
 ## 8.12 Code
 
-All scripts are in [`code/08_deployment/`](code/08_deployment/) and were run on 13 Dec 2026 on an Apple M3 laptop with 8 GB of memory; output is shown under each. None needs an API key or a data-centre GPU. 8.12.8 needs an NVIDIA GPU and was not run. 8.12.9 was added and run on 16 Dec 2026, and 8.12.10 on 20 Dec 2026.
+All scripts are in [`code/08_deployment/`](code/08_deployment/) and were run on 13 Dec 2026 on an Apple M3 laptop with 8 GB of memory, then re-run on 20 Dec 2026; output is shown under each, and timings vary between runs. None needs an API key or a data-centre GPU. 8.12.8 needs an NVIDIA GPU and was not run. 8.12.9 was added and run on 16 Dec 2026, and 8.12.10 on 20 Dec 2026.
 
 ### 8.12.1 GPU memory calculator
 
@@ -608,8 +642,9 @@ PRECISION = {"FP16/BF16": 2, "INT8/FP8": 1, "INT4": 0.5}
 def concurrency(model: Model, gpu_gb: float, weight_bytes: float, context_tokens: int,
                 utilization: float = 0.9, overhead_gb: float = 2.0) -> tuple[float, int]:
     """KV cache budget in GB and the number of sequences of context_tokens that fit in it.
-    utilization 0.9 is a conservative share of GPU memory (vLLM's gpu_memory_utilization defaults to 0.92, or
-    measures free memory with its extensible KV cache); overhead covers activations and the CUDA context."""
+    utilization 0.9 is a conservative share of GPU memory (vLLM's gpu_memory_utilization defaults to 1.0 with its
+    extensible KV cache, on by default on CUDA and ROCm, and 0.92 otherwise); overhead covers activations and the
+    CUDA context."""
     budget = gpu_gb * utilization - model.weights_gb(weight_bytes) - overhead_gb
     if budget <= 0:
         return budget, 0
@@ -734,22 +769,22 @@ def fake_quantize(model, bits: int, scheme: str, group: int = 128):
 ```
 
 ```text
-facebook/opt-125m, 125M parameters, perplexity on 3,610 tokens of 01-llm-basics.md
+facebook/opt-125m, 125M parameters, perplexity on 3,614 tokens of 01-llm-basics.md
 
 Variant                                    size  perplexity  tokens/s (CPU)
-FP32                                     501 MB       61.55              93
-INT8 dynamic (real kernels)              285 MB       64.64              97
-INT8 simulated, per row                       -       61.60               -
-INT4 simulated, one scale per tensor          -     5124.28               -
-INT4 simulated, per row                       -      116.62               -
-INT4 simulated, groups of 128                 -       77.35               -
+FP32                                     501 MB       61.05              97
+INT8 dynamic (real kernels)              285 MB       64.24              80
+INT8 simulated, per row                       -       61.11               -
+INT4 simulated, one scale per tensor          -     5256.70               -
+INT4 simulated, per row                       -      118.96               -
+INT4 simulated, groups of 128                 -       77.40               -
 
 The token embedding (38.6M parameters, 154 MB in FP32) is shared with the output layer.
 Dynamic INT8 keeps the embedding in FP32 and adds an INT8 copy for the output layer; the simulated
 variants round the shared matrix, so they quantize the embedding too.
 ```
 
-Rounding to INT8 changes perplexity very little. INT4 needs fine-grained scales: one scale per tensor destroys the model, per row roughly doubles perplexity, and groups of 128 add about 26%. A model this small is sensitive to quantization; large models lose less. The real INT8 kernels gave no speedup here: at batch size 1 on a laptop CPU, a 125M-parameter model's time goes to per-token overhead rather than reading weights.
+Rounding to INT8 changes perplexity very little. INT4 needs fine-grained scales: one scale per tensor destroys the model, per row roughly doubles perplexity, and groups of 128 add about 27%. A model this small is sensitive to quantization; large models lose less. The text is the first 12,000 characters of [topic 1](01-llm-basics.md), so the perplexities shift slightly when that file is edited; these are from the 20 Dec 2026 run. The real INT8 kernels gave no speedup here (80 tokens a second against 97 for FP32 in this run; timings vary between runs): at batch size 1 on a laptop CPU, a 125M-parameter model's time goes to per-token overhead rather than reading weights.
 
 ### 8.12.4 Speculative decoding
 
@@ -786,11 +821,11 @@ Part 1: manual speculative decoding, 48 new tokens per prompt, greedy
 
 Part 2: Hugging Face assisted generation vs plain generation (CPU, KV cache, 48 tokens)
 
-  plain       13.4 tokens/s
-  assisted    17.9 tokens/s   (1.34x)
+  plain       15.5 tokens/s
+  assisted    19.8 tokens/s   (1.28x)
 ```
 
-All outputs match the target model's own greedy output. A larger k accepts more tokens per target pass but wastes more draft work: at k = 6, 215 of 552 drafted tokens were kept. The built-in version was 1.34× faster on CPU. GPU speedups are usually larger, because there the target pass over several tokens costs almost the same as over one.
+All outputs match the target model's own greedy output. A larger k accepts more tokens per target pass but wastes more draft work: at k = 6, 215 of 552 drafted tokens were kept. The built-in version was 1.28× faster on CPU in this run (1.34× on 13 Dec; timings vary between runs). GPU speedups are usually larger, because there the target pass over several tokens costs almost the same as over one.
 
 ### 8.12.5 Cost per 1,000 requests
 
@@ -816,18 +851,18 @@ def gpu_cost_per_1k(utilization: float, req_per_s: float = GPU_REQ_PER_S) -> flo
 Part 1: opt-125m, 64 new tokens per request, priced at $0.10/hour
 
 device  batch  requests/s  tokens/s  latency  $ per 1,000 requests
-cpu         1         1.5        96    0.67s                0.0186
-cpu         4         1.8       116    2.21s                0.0154
-cpu         8         3.7       238    2.15s                0.0075
-cpu        16         6.6       423    2.42s                0.0042
-cpu        32         9.0       573    3.57s                0.0031
-cpu        64        10.5       672    6.09s                0.0026
-mps         1         0.8        50    1.28s                0.0355
-mps         4         2.7       175    1.46s                0.0101
-mps         8         2.5       160    3.20s                0.0111
-mps        16        10.8       693    1.48s                0.0026
-mps        32        16.8      1074    1.91s                0.0017
-mps        64        22.1      1414    2.90s                0.0013
+cpu         1         1.5        93    0.68s                0.0190
+cpu         4         1.8       117    2.18s                0.0152
+cpu         8         3.6       231    2.22s                0.0077
+cpu        16         6.4       409    2.50s                0.0043
+cpu        32         8.9       570    3.59s                0.0031
+cpu        64        11.2       717    5.72s                0.0025
+mps         1         0.8        52    1.22s                0.0340
+mps         4         2.5       160    1.60s                0.0111
+mps         8         3.5       226    2.27s                0.0079
+mps        16         9.4       602    1.70s                0.0030
+mps        32        17.4      1112    1.84s                0.0016
+mps        64        23.0      1470    2.79s                0.0012
 
 Part 2: 1,500 input + 300 output tokens per request
 Assumed GPU: $3.00/hour, 10 requests/s at full load, 2 replicas minimum
@@ -847,7 +882,7 @@ Assumed GPU: $3.00/hour, 10 requests/s at full load, 2 replicas minimum
   Capacity of 2 GPUs: 1,728,000 requests/day at full load
 ```
 
-Part 1 is measured: batching 64 requests gave about 7× the throughput of one request on the CPU and 28× on the Apple GPU, cutting cost per request by the same factors, while each request took longer. Batch 8 on the Apple GPU ran slower than batch 4 in every run, an effect of that backend at that size. Part 2 uses assumed GPU prices and throughput: self-hosting beats Claude Haiku 5.5 only above about 28% utilization, and two always-on replicas need 480,000 requests a day to cost less than Haiku. Against Sonnet 5.5 the break-even is 24,000 requests a day, if a small model's quality is good enough for the task.
+Part 1 is measured: batching 64 requests gave about 8× the throughput of one request on the CPU and 28× on the Apple GPU, cutting cost per request by the same factors, while each request took longer. Timings vary between runs: on 13 Dec batch 8 on the Apple GPU ran slower than batch 4, and on 20 Dec it didn't. Part 2 uses assumed GPU prices and throughput: self-hosting beats Claude Haiku 5.5 only above about 28% utilization, and two always-on replicas need 480,000 requests a day to cost less than Haiku. Against Sonnet 5.5 the break-even is 24,000 requests a day, if a small model's quality is good enough for the task.
 
 ### 8.12.6 Canary releases and drift
 
@@ -1035,7 +1070,7 @@ The tests check that the factors reproduce Google's 0.24 Wh and 1.72×, that the
 
 File: [`pinning.py`](code/08_deployment/pinning.py). Tests: [`test_pinning.py`](code/08_deployment/test_pinning.py). Parts 1 and 2 use the standard library; part 3 loads GPT-2 small from the local Hugging Face cache with `HF_HUB_OFFLINE=1`. Runs in about 20 seconds.
 
-Part 1 checks a deployment config against the rules in [8.8](#pinning-model-versions): aliases, Hugging Face revisions that aren't full commit hashes, retirement dates within 60 days, prompts that no longer match the hash recorded at pin time, and Anthropic services with no API version. The retirement dates are copied from Anthropic's deprecations page on 20 Dec 2026, and the date is fixed so the output is reproducible. Part 2 reads a synthetic request log (provider-x and its model names are made up) in which one service calls an alias that the provider moves on 8 Dec. Part 3 loads GPT-2 by its full commit hash, fingerprints the files and records a golden greedy output.
+Part 1 checks a deployment config against the rules in [8.8](#pinning-model-versions): aliases, Hugging Face revisions that aren't full commit hashes, retirement dates within 60 days, prompts that no longer match the hash recorded at pin time, and Anthropic services with no API version. The retirement dates are copied from Anthropic's and OpenAI's deprecations pages on 20 Dec 2026, and the date is fixed so the output is reproducible. Part 2 reads a synthetic request log (provider-x and its model names are made up) in which one service calls an alias that the provider moves on 8 Dec. Part 3 loads GPT-2 by its full commit hash, fingerprints the files and records a golden greedy output.
 
 ```python
 def check_service(s, as_of=AS_OF, warn_days=WARN_DAYS):
@@ -1079,7 +1114,9 @@ def load_pinned(dtype):
       WATCH    claude-opus-4-6: earliest retirement date 2027-02-05 is in 47 days; deprecation can be announced at any time
    search-rerank     gpt-4.1-mini                             
       ALIAS    gpt-4.1-mini points to a default snapshot that can change; pin a dated ID
-   search-rerank-v2  gpt-4.1-mini-2025-04-14                  ok
+      RETIRES  gpt-4.1-mini retires on 2027-01-14 (25 days); move to gpt-6-luna
+   search-rerank-v2  gpt-4.1-mini-2025-04-14                  
+      RETIRES  gpt-4.1-mini-2025-04-14 retires on 2027-01-14 (25 days); move to gpt-6-luna
    classifier        gemini-flash-latest                      
       ALIAS    gemini-flash-latest is moved to each new release of the model
    pii-filter        gpt2                                     
@@ -1111,7 +1148,7 @@ def load_pinned(dtype):
 ```
 
 What the output shows:
-- **The config check** finds the three kinds of alias, the two Hugging Face revisions that can move (a branch and a short hash), one model with an announced retirement 33 days away, an edited prompt, and an Anthropic service with no API version. The `WATCH` lines are models with no announced retirement whose earliest possible retirement date is near or past: `claude-haiku-4-5-20251001`'s passed in October, so a deprecation notice with 60 days to move can arrive at any time.
+- **The config check** finds the three kinds of alias, the two Hugging Face revisions that can move (a branch and a short hash), three services on models with announced retirements (contract-review in 33 days, and both OpenAI services in 25 days: OpenAI retires `gpt-4.1-mini` and its dated snapshot together, so pinning the snapshot doesn't avoid the deadline), an edited prompt, and an Anthropic service with no API version. The `WATCH` lines are models with no announced retirement whose earliest possible retirement date is near or past: `claude-haiku-4-5-20251001`'s passed in October, so a deprecation notice with 60 days to move can arrive at any time.
 - **The request log** shows the pinned service served by one model all month, and the aliased one switching on 8 Dec, with valid JSON falling from 99.2% to 95.8% from that day. The served model is in every response, so logging it is what lets you connect the drop to the switch instead of searching your own changes.
 - **The pinned GPT-2** records the commit it loaded and file hashes to check at startup. Its float32 greedy output is the golden output the tests compare against. Loading the same weights in bfloat16 changed the greedy output on all 5 prompts, on the very first token for the golden prompt. Pinning weights doesn't pin outputs: precision, engine version and hardware have to be part of the pin.
 
@@ -1127,6 +1164,143 @@ What the output shows:
 6. Pin the deployment: the model by full commit hash, the vLLM version, precision and quantization. Record golden outputs for 10 fixed prompts and check them when the server starts, as in [8.12.10](#81210-pinning-model-versions).
 
 Done when: you have a table of throughput, TTFT p95, cost per 1,000 requests and eval score for each variant, a recommendation (API or self-hosted, which variant) with the break-even volume, and the plots that justify it.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists who know Python, SQL and statistics but are new to LLM serving and GPUs.
+
+### Before you start
+
+- **From topic 1:** tokens, prefill and decode, and time to first token (TTFT). **From topic 4:** evals and the CI gate. **From topic 6:** capacity planning and cost per request.
+- **What they already know maps directly:**
+  - a canary release is a sequential A/B test with early stopping, so checking at several stages raises the false-alarm rate;
+  - the population stability index is the same PSI used for credit-scoring models;
+  - self-hosting against an API is a break-even analysis of fixed against variable cost;
+  - the memory formulas are unit arithmetic: parameters × bytes, tokens × bytes per token.
+- **Hardware and operations terms to explain the first time they appear:**
+  - GPU memory (capacity in GB) and memory bandwidth (GB read per second);
+  - FLOPs;
+  - a replica;
+  - a container and Kubernetes;
+  - a Prometheus metric;
+  - an SLO and an error budget.
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| The GPU's compute speed sets how fast tokens come out | At small batch sizes, memory bandwidth does: each step reads all the weights. An 8B model in BF16 on an H100 needs at least 4.8 ms a step | [8.4](#84-gpu-memory-and-the-formulas-behind-it) |
+| The model's size decides how many users a GPU can serve | Usually the KV cache does: Llama 3.1 8B fits 6 concurrent 4k-token requests on 24 GB, 100 on 80 GB | [8.12.1](#8121-gpu-memory-calculator) |
+| Self-hosting is cheaper than an API | Only at high, steady use: two always-on GPUs cost as much as 480,000 Haiku 5.5 requests a day | [8.12.5](#8125-cost-per-1000-requests) |
+| Quantization makes a model faster | Only with kernels written for the format; the INT8 model in 8.12.3 was no faster on CPU. And 4-bit with one scale per tensor broke the model | [8.12.3](#8123-quantization) |
+| Speculative decoding trades quality for speed | With greedy decoding the output is identical; with sampling a rejection rule keeps the target's distribution | [8.12.4](#8124-speculative-decoding) |
+| Pinning the model ID or weights pins the outputs | Precision, engine version and the provider's serving stack can still change them: bfloat16 changed GPT-2's output on all 5 prompts | [Pinning model versions](#pinning-model-versions) |
+
+### The hardest idea, explained
+
+**Why decoding is limited by memory bandwidth, and why batching helps until the KV cache gets in the way.**
+
+To generate one token, the GPU reads every weight of the model from memory once. For an 8B model in BF16 that is 16 GB. An H100 reads 3.35 TB a second, so one step takes at least 16 ÷ 3,350 s ≈ 4.8 ms, about 200 tokens a second for one user. The arithmetic for one token is small; the GPU's compute units spend most of the step waiting for data.
+
+A teaching analogy: a librarian has to walk the whole library once per step, whatever happens. Handing out one book per walk wastes the walk; carrying requests for 32 readers costs nearly the same walk. That is batching: the weights read in one step serve every sequence in the batch.
+
+The catch is that each sequence also has its own KV cache, and the step reads that too. For Llama 3.1 8B, a 4k-token context holds 0.54 GB of KV cache. Step time ≈ (weights + batch × KV cache) ÷ bandwidth:
+
+| Batch | Step time | Tokens per second | If only weights were read |
+| --- | --- | --- | --- |
+| 1 | 4.95 ms | 202 | 209 |
+| 8 | 6.08 ms | 1,317 | 1,669 |
+| 32 | 9.92 ms | 3,225 | 6,675 |
+| 64 | 15.05 ms | 4,252 | 13,350 |
+
+At batch 32 the KV cache reads (17 GB) are larger than the weights (16 GB). Batching still raises throughput, but by less than the batch size, and long contexts shrink the gain further. This is a lower bound from bandwidth alone, computed for this note on 20 Dec 2026; real engines are slower.
+
+Three practical consequences:
+- **Quantizing weights speeds up small batches**, because there are fewer bytes to read each step.
+- **Grouped-query attention and an FP8 KV cache** matter most for long contexts and large batches.
+- **Throughput per GPU depends on your prompt lengths**, so a vendor benchmark at 128-token prompts says little about a RAG app at 4k tokens. Load-test with your own lengths.
+
+### Exercises
+
+**1. By hand: will it fit, and how fast?** A 7.24B-parameter model with 32 layers, 8 KV heads and head dimension 128 is served in BF16 on a 48 GB GPU with 864 GB/s of memory bandwidth. Use 90% of memory, 2 GB of overhead, and GB = 10⁹ bytes. How many concurrent 8k-token requests fit? How many with an FP8 KV cache? What is the lower bound on time per step at batch 1?
+
+<details>
+<summary>Answer</summary>
+
+- Weights: 7.24 × 2 = **14.48 GB**.
+- KV cache per token: 2 × 32 × 8 × 128 × 2 bytes = 131,072 bytes (128 KiB). An 8k-token request (8,192 tokens) needs **1.07 GB**.
+- KV budget: 48 × 0.9 − 14.48 − 2 = **26.72 GB**, which fits **24 requests**.
+- With an FP8 KV cache (1 byte per value), the same budget fits **49 requests**.
+- Time per step at batch 1: 14.48 ÷ 864 s ≈ **16.8 ms**, at most about **60 tokens per second** for one user.
+
+If the product needs 50 concurrent 8k-token conversations at 30 tokens per second each, one such GPU with an FP8 KV cache just fits the memory. Check the speed at batch 49 with a load test, since the KV cache reads add to every step. Computed on 20 Dec 2026 with the formulas in [`gpu_memory.py`](code/08_deployment/gpu_memory.py).
+
+</details>
+
+**2. Change a script: a canary at low traffic, and a looser rollback threshold.** [`release.py`](code/08_deployment/release.py) simulates 500 releases with 100,000 requests per stage and rolls back at z > 2.33. Predict what happens to a release of equal quality, and to one 0.5 points worse, when (a) `REQUESTS_PER_STAGE = 10_000`, and (b) traffic stays at 100,000 but `Z_ROLLBACK = 1.64`.
+
+<details>
+<summary>Answer</summary>
+
+Run on 20 Dec 2026, counts out of 500 simulated releases:
+
+```text
+                              equal quality                              0.5 points worse
+original (100k, z 2.33)       promoted 491, rolled back 9                rolled back 500, median 31,000 canary requests
+(a) 10k per stage             promoted 197, held for more data 277,      held 266, rolled back 228, promoted 6
+                              rolled back 26
+(b) z 1.64                    promoted 420, rolled back 80               rolled back 500, median 6,000 canary requests
+```
+
+- **(a) With a tenth of the traffic, the canary can't decide.** Most good releases end "held at 50% for more data", because the confidence bound is still wider than the 0.5-point margin. Low-traffic products need longer stages, a larger margin, or offline evals that carry more of the decision.
+- **(b) A looser threshold catches the small regression after 6,000 canary requests instead of 31,000**, so fewer users see it. But it wrongly rolls back 80 good releases instead of 9: checking four times at a 5% level gives about a 16% false-alarm rate.
+
+The choice between (b) and the original is a trade-off between exposure to bad releases and release velocity. Analysts will recognise it as the multiple-testing problem in sequential A/B tests.
+
+</details>
+
+**3. Design: self-host or API for a classification job.** A team wants to fine-tune and self-host Llama 3.1 8B to tag 2 million support tickets a day (about 800 input and 10 output tokens each). The other option is Claude Haiku 5.5 through the Batch API. Write the decision memo: what would you compare, and what would make you choose each?
+
+<details>
+<summary>Answer</summary>
+
+- **API cost:**
+  - Haiku 5.5 at batch prices ($0.05 and $0.25 per million tokens): 2M × (800 × 0.05 + 10 × 0.25) ÷ 10⁶ = **$85 a day**.
+  - At standard prices, $170.
+- **Self-hosted cost:**
+  - The minimum of two always-on GPUs at the $3 an hour assumed in 8.12.5 is **$144 a day**, before engineering time and on-call.
+  - The job is nightly, so one GPU started for the batch is cheaper, if the measured throughput finishes it in time. Classification is mostly prefill (800 tokens in, 10 out), so measure input tokens per second, not output.
+- **Quality:**
+  - Compare the fine-tuned 8B model and Haiku with prompting on the same labelled set: per-class precision and recall.
+  - The fine-tune has to win clearly to be worth running.
+- **Reasons to self-host anyway:**
+  - ticket text can't leave your environment;
+  - volume will grow 10× soon;
+  - the team already runs GPU serving.
+- **Reasons to use the API:**
+  - the cost is lower or close;
+  - there is no infrastructure to run;
+  - the model upgrades through the normal pinning and eval process.
+
+The memo's answer at these numbers is the Batch API, unless data residency or a clear quality win says otherwise. State the volume at which that changes.
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"Why does doubling the batch nearly double throughput at batch 8, but not at batch 64?"**
+   - At small batches, the weight reads dominate and are shared across the batch.
+   - At larger batches, each sequence's KV cache reads grow with the batch and with context length, until they dominate.
+   - KV cache memory also caps the batch.
+2. **"The canary passed at 1%. Product wants to go straight to 100%. What do you say?"**
+   - 1% for one stage is about 1,000 requests, enough to catch only large regressions (the 4-point one).
+   - A 0.5-point regression was mostly caught at 25%.
+   - Skipping stages saves time at the cost of exposing everyone to a small regression.
+3. **"We pinned the weights by hash. After the platform team upgraded vLLM, outputs changed. Is something broken?"**
+   - Not necessarily. The engine version, kernels, precision and batch composition can change outputs.
+   - Pin the engine version and settings too, and check golden outputs and eval score distributions after every upgrade.
 
 ---
 
