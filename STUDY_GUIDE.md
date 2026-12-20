@@ -9,6 +9,7 @@ This file is the plan for working through the repository. It says what order to 
 - [Topic order](#topic-order)
 - [How to study one topic](#how-to-study-one-topic)
 - [13-week plan](#13-week-plan)
+- [Dated plan: 11 January to 11 April 2027](#dated-plan-11-january-to-11-april-2027)
 - [6-week plan](#6-week-plan)
 - [2-week revision plan](#2-week-revision-plan)
 - [Videos: core and optional](#videos-core-and-optional)
@@ -49,6 +50,8 @@ Each topic file has the same structure:
 | [13 weeks](#13-week-plan) | 12–14 hours a week, including about 2 hours for the week's MOOC part | Learning the material properly, with a portfolio of projects at the end | Nothing; optional videos and full MOOCs are marked |
 | [6 weeks](#6-week-plan) | 15–18 hours a week | You know some of the topics already | Most build projects, long videos and MOOC parts for topics you know |
 | [2 weeks](#2-week-revision-plan) | 3–4 hours a day | An interview is close and you have studied before | Build projects, MOOCs, most videos, most code |
+
+For the 13-week plan with dates from 11 January 2027 and the Teaching notes built into each week, use the [dated plan](#dated-plan-11-january-to-11-april-2027).
 
 If you are not sure, take the 13-week plan and move faster through the topics you already know. To check whether you know a topic, answer its first five interview questions out loud without opening them. If you can answer four, use the faster loop for that topic.
 
@@ -126,7 +129,54 @@ One topic a week, then a week of revision and mock interviews. The checkpoint qu
 | 12 | [12. Interpretability](12-interpretability.md) | [Anthropic: What is interpretability?](https://www.youtube.com/watch?v=TxhhMTOTMDg) (4 min) | Kaggle Learn: Machine Learning Explainability, then the first ARENA chapter 1 notebook (TransformerLens and induction heads) | Find and test a mechanism in an open model, then use it | Q3 (what a probe shows), Q7 (SHAP vs permutation importance), Q17 (activation patching), Q21 (sparse autoencoders), Q24 (CoT faithfulness) |
 | 13 | Revision | | Plan one [full course](#after-the-13-weeks-one-full-course) to take next | Finish one unfinished project | [Mock interviews](#revision-and-mock-interviews) on three days; revise every question marked "partly" or "not at all" |
 
-If you start on Monday 14 December 2026, week 7 is 25–31 January 2027, the week Kaggle and Google run the free [5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) live (25–29 January). Join it as revision of topic 4 and take the time from the week 7 build project. If you start on another date, check whether the intensive's material is still online as a self-paced Kaggle guide, as earlier intensives were.
+For dates, see the [dated plan](#dated-plan-11-january-to-11-april-2027) below, which starts on 11 January 2027. In it, the free Kaggle and Google [5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) (25–29 January 2027) falls in week 3. If you start on another date, check whether the intensive's material is still online as a self-paced Kaggle guide, as earlier intensives' was.
+
+## Dated plan: 11 January to 11 April 2027
+
+The [13-week plan](#13-week-plan) with dates, for interview preparation, starting on Monday 11 January 2027. Each topic now ends with a Teaching notes section and two questions added in the 20 Dec 2026 review; this plan builds both into the week.
+
+### Weekly routine
+
+The seven sessions from [How to study one topic](#how-to-study-one-topic), with the Teaching notes added. About 14 hours a week.
+
+| Session | Time | What to do |
+| --- | --- | --- |
+| 1. Concepts | 2 h | Before reading anything, cover the "What is true" column of the topic's **Common misconceptions** table and say whether each belief is right and why. Then do session 1 as written. Check your answers at the end of session 2. |
+| 2. Depth and core videos | 1.5 h | Read **The hardest idea, explained** first, then the longest section after Key concepts, then the core videos. |
+| 3. MOOC part | 2 h | As written. |
+| 4. Code and exercises | 2.5 h | Run the scripts and tests (1.5 h). Then do Teaching notes **exercises 1 and 2** (1 h): write your answer or prediction down before you open the answer or run the changed script. |
+| 5. Interview questions | 1.5 h | Start with the week's checkpoint questions and the two new questions in the table below, then the rest. Mark each one: well, partly, not at all. |
+| 6. Revision and practice | 1 h | 30 min: answer again last week's "partly" and "not at all" questions, and any that are due under [spaced revision](#revision-and-mock-interviews). 30 min: 8–10 questions from the topic's practice sets. |
+| 7. Build project | 3 h | Build the smallest version that works and measure one thing. Finish the rest in week 13 if needed. |
+| 8. Close the week | 0.5 h | Answer **exercise 3** (design) out loud in 15 minutes, then the three **How to check understanding** questions. Record yourself. Any you can't answer go on the revision list. |
+
+### Weeks
+
+| Week | Dates | Topic | New questions (added 20 Dec 2026) | Design exercise for session 8 | Also this week |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 11–17 Jan | [1. LLM basics](01-llm-basics.md#teaching-notes) | Q22 perplexity; Q23 scaling laws | An audit wants identical answers | Do the [setup](#setup-and-costs) before Monday (1 h) |
+| 2 | 18–24 Jan | [2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md#teaching-notes) | Q23 building a retrieval eval set; Q24 fine-tuning embeddings or rerankers | An HR policy assistant | Register for the Kaggle intensive (needs a phone-verified Kaggle account) |
+| 3 | 25–31 Jan | [3. Agents, memory and MCP](03-ai-agents-memory-and-mcp.md#teaching-notes) | Q29 MCP's stateless 2026-07-28 revision; Q30 testing agents with real side effects | An analytics agent over the data warehouse | The [5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) runs 25–29 Jan (a daily livestream plus assignments). Take it instead of the MOOC part and the build project; it is aimed at people who have built an agent and previews topic 4. Move the week 3 build project to week 13. |
+| 4 | 1–7 Feb | [4. Evals](04-evals.md#teaching-notes) | Q26 cases needed to detect a 5-point gain; Q27 evaluating field extraction | Replace manual ticket tagging with an LLM | **Mini mock (45 min)** in place of session 6: five random questions from topics 1–4, then one design question from the [list](#revision-and-mock-interviews) |
+| 5 | 8–14 Feb | [5. Design patterns](05-design-patterns.md#teaching-notes) | Q25 deciding from logs whether a cache pays; Q26 detecting query drift | An assistant for metric-definition questions | |
+| 6 | 15–21 Feb | [6. AI system design](06-ai-system-design.md#teaching-notes) | Q26 load testing before launch; Q27 forecasting LLM spend | Classify 3 million tickets every night | Do one design question from the list as a 45-minute out-loud answer, in place of the session 6 practice sets |
+| 7 | 22–28 Feb | [7. AI security](07-ai-security.md#teaching-notes) | Q26 measuring injection defences; Q27 securing a text-to-SQL agent | A meeting-prep assistant | |
+| 8 | 1–7 Mar | [8. Deployment](08-deployment.md#teaching-notes) | Q32 serving many fine-tuned variants; Q33 choosing GPUs | Self-host or API for a classification job | **Mini mock** covering topics 1–8. The build project needs a rented GPU for a few hours |
+| 9 | 8–14 Mar | [9. Fine-tuning](09-fine-tuning.md#teaching-notes) | Q41 hosted fine-tuning options; Q42 notebook works, production doesn't | Weekly KPI commentary in the house style | The longest topic (42 questions): split session 5 over two days. The build project needs a rented GPU |
+| 10 | 15–21 Mar | [10. Backend](10-backend.md#teaching-notes) | Q26 exporting 10 million rows as CSV; Q27 schema changes without downtime | Put the churn model behind an API | |
+| 11 | 22–28 Mar | [11. Frameworks](11-frameworks.md#teaching-notes) | Q26 reliable JSON output; Q27 classifying 2,000 survey answers | Pick the stack for an analytics assistant | Install `code/11_frameworks/requirements.txt` in a separate virtual environment |
+| 12 | 29 Mar–4 Apr | [12. Interpretability](12-interpretability.md#teaching-notes) | Q29 a top SHAP feature is not a lever; Q30 explaining a closed-API LLM classifier | Is the screening model using a protected attribute? | **Mini mock** covering topics 5–12. The code downloads GPT-2 small (500 MB) on first run |
+| 13 | 5–11 Apr | [Revision and mock interviews](#revision-and-mock-interviews) | All questions still marked "partly" or "not at all" | Three questions from the design list | Three full mock interviews; the week 3 build project; one [AI trends](#talking-about-ai-trends) answer; plan the [full course](#after-the-13-weeks-one-full-course) to take next |
+
+### If an interview is booked during the plan
+
+Pause the plan for the days before it. Spend them on the [2-week revision plan](#2-week-revision-plan) steps for the topics you have finished, and on the Interview Q&A and Teaching notes of the topics that matter most for the role (see [Interview rounds](#interview-rounds-and-where-each-is-covered)). Then resume at the week you paused and shift the later dates. Don't skip a week to keep to the dates: topics 5, 6, 8 and 11 assume the earlier ones.
+
+### Checks along the way
+
+- **End of each week:** you can answer the checkpoint questions, the two new questions and the three How to check understanding questions without notes.
+- **Weeks 4, 8 and 12:** in the mini mock, you answer at least four of the five random questions well. If not, spend session 6 of the next week on the topics you missed.
+- **Week 13:** in the last mock interview, every design answer covers requirements, estimates, architecture, failure modes, evaluation and cost.
 
 ## 6-week plan
 
@@ -374,17 +424,17 @@ Each topic's Code section states which samples were run and which need a key or 
 
 Copy this list into your notes and tick items as you finish them.
 
-| Topic | Concepts read | MOOC part | Code run | Q&A answered | Practice set | Build project |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1. LLM basics | ☐ | ☐ | ☐ | ☐ 21 | ☐ | ☐ |
-| 2. RAG | ☐ | ☐ | ☐ | ☐ 22 | ☐ | ☐ |
-| 3. Agents and MCP | ☐ | ☐ | ☐ | ☐ 28 | ☐ | ☐ |
-| 4. Evals | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 5. Design patterns | ☐ | ☐ | ☐ | ☐ 24 | ☐ | ☐ |
-| 6. System design | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 7. Security | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 8. Deployment | ☐ | ☐ | ☐ | ☐ 31 | ☐ | ☐ |
-| 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 40 | ☐ | ☐ |
-| 10. Backend | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 11. Frameworks | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 12. Interpretability | ☐ | ☐ | ☐ | ☐ 28 | ☐ | ☐ |
+| Topic | Concepts read | MOOC part | Code run | Teaching notes exercises | Q&A answered | Practice set | Build project |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. LLM basics | ☐ | ☐ | ☐ | ☐ 3 | ☐ 23 | ☐ | ☐ |
+| 2. RAG | ☐ | ☐ | ☐ | ☐ 3 | ☐ 24 | ☐ | ☐ |
+| 3. Agents and MCP | ☐ | ☐ | ☐ | ☐ 3 | ☐ 30 | ☐ | ☐ |
+| 4. Evals | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
+| 5. Design patterns | ☐ | ☐ | ☐ | ☐ 3 | ☐ 26 | ☐ | ☐ |
+| 6. System design | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
+| 7. Security | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
+| 8. Deployment | ☐ | ☐ | ☐ | ☐ 3 | ☐ 33 | ☐ | ☐ |
+| 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 3 | ☐ 42 | ☐ | ☐ |
+| 10. Backend | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
+| 11. Frameworks | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
+| 12. Interpretability | ☐ | ☐ | ☐ | ☐ 3 | ☐ 30 | ☐ | ☐ |

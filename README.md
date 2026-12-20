@@ -2,7 +2,7 @@
 
 Study notes for AI engineer, applied scientist and senior data scientist interviews. Each topic has the key concepts, primary sources to read, free videos, MOOCs (full online courses), courses and repositories, online practice questions, interview questions with model answers (click a question to show its answer), runnable Python code with its output, and a build project.
 
-**Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
+**Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, a [dated 13-week plan](STUDY_GUIDE.md#dated-plan-11-january-to-11-april-2027) from 11 January to 11 April 2027, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
 
 In total: 12 topics, 303 key concepts, 343 interview questions with answers, 86 code samples with 139 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
 
@@ -71,6 +71,7 @@ The [study guide](STUDY_GUIDE.md) has the full plan. The short version, for each
 4. Answer each interview question out loud before opening it, and mark the ones you missed.
 5. Do 10–15 questions from the topic's "Practice questions online" table.
 6. Finish with the build project.
+7. Do the three exercises in the topic's Teaching notes, then answer its three check questions out loud.
 
 Every topic's "Read and watch" section has four parts after the papers and docs: **Videos** (with length and year), **MOOCs (full online courses)** (university and platform courses with a syllabus; where a course, certificate or Coursera enrolment costs money, the entry says so; checked on 14 Dec 2026), **Courses, repositories and interactive tools** (all free; where a certificate costs money, the entry says so) and **Practice questions online** (with where the answers are, and whether they are behind a paywall). All links were checked on 13 Dec 2026.
 
