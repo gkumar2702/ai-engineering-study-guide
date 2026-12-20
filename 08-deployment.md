@@ -15,6 +15,7 @@ Deployment questions cover two paths: calling a hosted model through an API, or 
 - [8.7 Scaling: autoscaling, cold starts, regions](#87-scaling-autoscaling-cold-starts-regions)
   - [Electricity and power](#electricity-and-power)
 - [8.8 Releasing models safely](#88-releasing-models-safely)
+  - [Pinning model versions](#pinning-model-versions)
 - [8.9 Monitoring](#89-monitoring)
 - [8.10 Read and watch](#810-read-and-watch)
   - [Videos](#videos)
@@ -28,6 +29,7 @@ Deployment questions cover two paths: calling a hosted model through an API, or 
   - [Releases](#releases) (Q18–Q21)
   - [Monitoring and cost](#monitoring-and-cost) (Q22–Q26)
   - [Energy and power](#energy-and-power) (Q27–Q28)
+  - [Model pinning](#model-pinning) (Q29–Q31)
 - [8.12 Code](#812-code)
 - [8.13 Build project](#813-build-project)
 
@@ -89,6 +91,7 @@ flowchart LR
 | Cold starts | Time for a new replica to download weights, load them and start serving | Minutes for large models; warm pools |
 | Serverless inference | Per-second or per-request GPU billing with scale to zero | Cold starts vs paying for idle GPUs |
 | Model versioning | Every deployed model and prompt has an immutable version with its eval results | Rollback; reproducing an old answer |
+| Model pinning | Calling a fixed snapshot ID, or for open weights a commit hash, instead of an alias the provider can move | Alias vs snapshot; retirement dates; what still changes |
 | Shadow traffic | Sending copies of real requests to a new version without showing its output | Testing load and quality safely |
 | Canary releases | Sending a small, growing share of traffic to the new version with automatic rollback | Stages, metrics, statistical checks |
 | Latency SLOs | Targets such as p95 TTFT under 1 s for 99.9% of minutes | SLIs, error budgets |
@@ -212,7 +215,42 @@ A "model release" includes any change that alters outputs: new weights, a new pr
 5. **Promote** when the canary has enough data to show it isn't worse by more than an agreed margin. Keep the old version deployable for fast rollback.
 6. **A/B tests** answer a different question (is the new version better for users?) and need longer runs and product metrics.
 
-For hosted APIs, pin dated model versions where offered, and treat a provider's model upgrade as a release: run evals, then shadow and canary through the gateway.
+For hosted APIs, pin a snapshot ID and treat a provider's model upgrade as a release: run evals, then shadow and canary through the gateway.
+
+### Pinning model versions
+
+A model is pinned when its behaviour changes only when you deploy a change. Without a pin, the provider can move your application to a different model, and the offline evals, canary and rollback plan above describe a model that is no longer the one serving users.
+
+**Snapshots and aliases.** A snapshot ID always refers to the same model. An alias is a name the provider points at a snapshot and can move.
+
+| Where | Fixed snapshot | Alias that can move | Notice |
+| --- | --- | --- | --- |
+| Claude API | Every ID from the 4.6 generation on, such as `claude-sonnet-4-6` or `claude-opus-5-5`, though they carry no date; dated IDs before that, such as `claude-haiku-4-5-20251001` | For models before 4.6 only, the undated name, such as `claude-haiku-4-5`, which points to the latest snapshot of that version | At least 60 days before a public model retires; afterwards requests return 404 `not_found_error` ([deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations)) |
+| OpenAI API | Dated snapshots, such as `gpt-5-2025-08-07` | The undated name, which points to a default snapshot | Listed on the [deprecations page](https://developers.openai.com/api/docs/deprecations) |
+| Gemini API | Stable versions ("usually don't change") | `-latest` names such as `gemini-flash-latest`, "hot-swapped with every new release" | 2 weeks by email before the model behind `-latest` changes; preview models at least 2 weeks before deprecation ([models](https://aistudio.google.com/docs/models)) |
+| Amazon Bedrock and Google Cloud | The provider's model ID, called on Bedrock through an inference profile such as `global.anthropic.claude-opus-5-5` | | Partner platforms set their own retirement dates, which can differ from the model maker's |
+| Hugging Face Hub | `revision=` a full 40-character commit hash | The default `main`, any branch, or a tag: the repository owner can push to them at any time | None |
+
+Anthropic's docs call it a common misconception that dateless IDs such as `claude-sonnet-4-6` are aliases: from the 4.6 generation on, the dateless ID is the snapshot, and an updated model ships under a new ID ([model IDs and versioning](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions)). Aliases are fine for prototypes and for trying a new model; production traffic should name a snapshot.
+
+**What else to pin.** Anything in the release list above that changes outputs:
+- **The API version.** Claude API requests carry an `anthropic-version` header. Version `2026-10-21` removed `temperature`, `top_p` and `top_k`, so a request that sends them gets a 400 error ([API versions](https://platform.claude.com/docs/en/api/versioning)). The SDK sets the header, so upgrading the SDK can move you to a new API version: pin the SDK in your lockfile and read its changelog before upgrading.
+- **Prompts, tool definitions, output schemas and sampling settings**, versioned with the code and linked to eval results ([topic 4](04-evals.md#47-interview-qa), Q22).
+- **For self-hosted models:** the weights by commit hash and file hash, the tokenizer, the serving engine's version and settings (precision, quantization, batching), and the GPU type. In [8.12.10](#81210-pinning-model-versions), the same pinned GPT-2 weights run in bfloat16 instead of float32 gave a different greedy output on all 5 test prompts, one of them from the first token.
+
+**What a pin doesn't cover.**
+- **The serving infrastructure.** For a given Claude model ID the weights are fixed, but the request router, safety classifiers and sampling code around the model can change and occasionally cause small differences in behaviour. In August and September 2025, three infrastructure bugs lowered the quality of some Claude responses with no change of model ID: requests routed to servers configured for a different context window (16% of Sonnet 4 requests in the worst hour), corrupted output on some servers, and a compiler bug in approximate top-k sampling on TPUs ([Anthropic postmortem, Sep 2025](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues)). Your own evals on live traffic are what detect this ([8.9](#89-monitoring)).
+- **Nondeterminism.** The same request can give different outputs even at temperature 0 ([topic 1](01-llm-basics.md#15-interview-qa), Q8), so compare score distributions, not single outputs.
+- **Retirement.** A pin lasts only until the model retires. After that, requests fail and there is nothing to roll back to.
+
+Why this matters: Chen et al. measured the March and June 2023 versions of GPT-4 on the same questions, and accuracy at identifying prime numbers fell from 84% to 51% ([How is ChatGPT's behavior changing over time?](https://arxiv.org/abs/2307.09009)). An application on an alias can get changes like this without deploying anything.
+
+**Upgrade checklist.**
+1. Check every configured model ID against the providers' deprecation pages on a schedule, and alert well before the retirement date, including the earliest possible dates ("not sooner than") for models that have no announced retirement yet ([8.12.10](#81210-pinning-model-versions)).
+2. Log the model ID each response reports (the response's `model` field) with every request, so a change in quality can be matched to a change of model.
+3. Treat the new ID as a release: read the provider's migration guide for changed parameters and behaviour, run the offline evals, then shadow and canary as above.
+4. Keep the old ID configured until the canary passes, and start early enough that the switch is finished well before the retirement date.
+5. For self-hosted models, record a hash of the weights and golden outputs for fixed prompts, and check both when a server starts.
 
 ## 8.9 Monitoring
 
@@ -244,6 +282,8 @@ For hosted APIs, pin dated model versions where offered, and treat a provider's 
 | [KServe](https://kserve.github.io/website/), [Ray Serve](https://docs.ray.io/en/latest/serve/index.html), [Kubernetes HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/), [KEDA](https://keda.sh/) | Running and scaling model servers |
 | [Google SRE workbook: Canarying releases](https://sre.google/workbook/canarying-releases/) and [SRE book: SLOs](https://sre.google/sre-book/service-level-objectives/) | Canary design; SLIs, SLOs and error budgets |
 | [safetensors](https://github.com/safetensors/safetensors) | Safe, fast weight format (no code execution on load) |
+| [Anthropic: Model IDs and versioning](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions), [model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations), [API versions](https://platform.claude.com/docs/en/api/versioning); [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations); [Gemini model versions](https://aistudio.google.com/docs/models); [Hugging Face: download a pinned revision](https://huggingface.co/docs/huggingface_hub/guides/download) | Snapshots, aliases, retirement notice and API versions for each provider ([8.8](#pinning-model-versions)) |
+| [Anthropic: A postmortem of three recent issues](https://www.anthropic.com/engineering/a-postmortem-of-three-recent-issues) and [How is ChatGPT's behavior changing over time?](https://arxiv.org/abs/2307.09009) | Quality changes with the same model ID, and differences between versions of one model |
 | [IEA: Key Questions on Energy and AI (2026)](https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary), [Google: Measuring the environmental impact of delivering AI at Google scale](https://arxiv.org/abs/2508.15734), [ML.ENERGY: Where Do the Joules Go?](https://arxiv.org/abs/2601.22076) and [leaderboard](https://ml.energy/leaderboard), [Epoch AI: How much energy does ChatGPT use?](https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use) | Data-centre electricity demand, energy per request and how to measure it ([8.7](#electricity-and-power)) |
 | [Amazon Bedrock overview](https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html), [Knowledge Bases](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html), [Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html), [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | A managed platform's model access, RAG, guardrails and agent services ([8.6](#86-serving-engines-and-platforms)) |
 
@@ -430,7 +470,7 @@ Decide the latency target first (for example p95 TTFT under 1 s and at least 30 
 <details>
 <summary><b>Q18. How do you version models in production?</b></summary>
 
-Treat the deployable unit as weights + tokenizer + prompt + engine version and settings + retrieval configuration, and give each combination an immutable version in a registry, with its training data reference and eval results. Deploy by version, log the version on every request, and keep previous versions deployable for rollback. For hosted APIs, pin dated model identifiers where the provider offers them and record which one served each request.
+Treat the deployable unit as weights + tokenizer + prompt + engine version and settings + retrieval configuration, and give each combination an immutable version in a registry, with its training data reference and eval results. Deploy by version, log the version on every request, and keep previous versions deployable for rollback. For hosted APIs, pin a snapshot ID instead of an alias (see [Pinning model versions](#pinning-model-versions)) and record which model served each request.
 
 </details>
 
@@ -508,9 +548,32 @@ When a site's power is fixed, the number of users it can serve is set by through
 
 </details>
 
+### Model pinning
+
+<details>
+<summary><b>Q29. Alias or pinned model ID in production: which do you use, and why?</b></summary>
+
+A pinned snapshot ID. An alias can be moved to a new model by the provider, so behaviour changes without a deploy, your eval results stop describing what is running, and rollback means nothing because you never chose the version. With a snapshot, a model change happens only through your own release process: evals, shadow traffic, canary. Know each provider's scheme: on the Claude API every ID from the 4.6 generation on (such as `claude-sonnet-4-6`) is a fixed snapshot even though it has no date, while older models have dated IDs plus undated aliases; OpenAI pins with dated snapshots; Gemini's `-latest` names change with every release, with 2 weeks' notice; on Hugging Face, pin a full commit hash, not `main` or a tag. Use aliases for prototypes, internal tools and for trying new models. Also log the model the response reports, so you can check what actually served each request.
+
+</details>
+
+<details>
+<summary><b>Q30. Your pinned model retires in 60 days. What's your plan?</b></summary>
+
+Week 1: find every place the ID is used (config, code, Bedrock or Vertex deployments, which may have different retirement dates; the provider's usage export helps), choose the replacement the provider recommends or another candidate, and read its migration guide for removed parameters and behaviour changes. Weeks 1–3: run the offline eval set on the new model with the current prompts, look at the failures, and adjust prompts or output parsing where needed; compare cost and latency too. Weeks 3–5: shadow traffic, then a canary with automatic rollback to the old ID, which still works. Promote with at least two weeks left, so there is time to fix a problem found late. Afterwards, remove the old ID from config and add a scheduled check that warns long before the next retirement.
+
+</details>
+
+<details>
+<summary><b>Q31. You pinned the model, but outputs changed anyway. Why?</b></summary>
+
+Check, in order: something you control changed (a prompt or tool description, the SDK or API version, sampling settings, retrieved context, the output parser), which the request logs and config history show; the inputs changed (new kinds of user requests, different documents in the index); the provider's serving stack changed around fixed weights (Anthropic's docs say the router, safety classifiers and sampling logic can change, and its September 2025 postmortem describes three infrastructure bugs that lowered quality without a change of model ID); or for self-hosted models, the engine version, precision, quantization, batch size or GPU changed (in [8.12.10](#81210-pinning-model-versions), switching GPT-2 from float32 to bfloat16 changed greedy output on every prompt tested). Remember that outputs vary between identical requests anyway, so compare eval score distributions over many requests before concluding anything. Then confirm with the logged model ID, a fixed regression set run against the old and current setup, and the provider's status page.
+
+</details>
+
 ## 8.12 Code
 
-All scripts are in [`code/08_deployment/`](code/08_deployment/) and were run on 13 Dec 2026 on an Apple M3 laptop with 8 GB of memory; output is shown under each. None needs an API key or a data-centre GPU. 8.12.8 needs an NVIDIA GPU and was not run. 8.12.9 was added and run on 16 Dec 2026.
+All scripts are in [`code/08_deployment/`](code/08_deployment/) and were run on 13 Dec 2026 on an Apple M3 laptop with 8 GB of memory; output is shown under each. None needs an API key or a data-centre GPU. 8.12.8 needs an NVIDIA GPU and was not run. 8.12.9 was added and run on 16 Dec 2026, and 8.12.10 on 20 Dec 2026.
 
 ### 8.12.1 GPU memory calculator
 
@@ -968,6 +1031,90 @@ $ pytest -q test_energy.py
 
 The tests check that the factors reproduce Google's 0.24 Wh and 1.72×, that the workloads reproduce ML.ENERGY's 95 J and 2,192 J per response and the 23× ratio, that site capacity is inversely proportional to energy per request, and that electricity stays under 5% of GPU rental at industrial prices.
 
+### 8.12.10 Pinning model versions
+
+File: [`pinning.py`](code/08_deployment/pinning.py). Tests: [`test_pinning.py`](code/08_deployment/test_pinning.py). Parts 1 and 2 use the standard library; part 3 loads GPT-2 small from the local Hugging Face cache with `HF_HUB_OFFLINE=1`. Runs in about 20 seconds.
+
+Part 1 checks a deployment config against the rules in [8.8](#pinning-model-versions): aliases, Hugging Face revisions that aren't full commit hashes, retirement dates within 60 days, prompts that no longer match the hash recorded at pin time, and Anthropic services with no API version. The retirement dates are copied from Anthropic's deprecations page on 20 Dec 2026, and the date is fixed so the output is reproducible. Part 2 reads a synthetic request log (provider-x and its model names are made up) in which one service calls an alias that the provider moves on 8 Dec. Part 3 loads GPT-2 by its full commit hash, fingerprints the files and records a golden greedy output.
+
+```python
+def check_service(s, as_of=AS_OF, warn_days=WARN_DAYS):
+    out = []
+    model, provider = s["model"], s["provider"]
+    resolved = model
+    if model.endswith("-latest"):
+        out.append(("ALIAS", f"{model} is moved to each new release of the model"))
+    elif provider == "anthropic" and model in ANTHROPIC_ALIASES:
+        resolved = ANTHROPIC_ALIASES[model]
+        out.append(("ALIAS", f"{model} points to the latest snapshot, today {resolved}; pin that ID"))
+    elif provider == "openai" and not DATED_OPENAI.match(model):
+        out.append(("ALIAS", f"{model} points to a default snapshot that can change; pin a dated ID"))
+    if provider == "huggingface":
+        rev = s.get("revision")
+        if not rev or not FULL_SHA.match(rev):
+            out.append(("UNPINNED", f"revision {rev!r} is not a full 40-character commit hash"))
+    ...                                   # retirement window, prompt hash, API version
+
+
+def load_pinned(dtype):
+    tok = AutoTokenizer.from_pretrained("gpt2", revision=GPT2_SHA)
+    model = AutoModelForCausalLM.from_pretrained("gpt2", revision=GPT2_SHA,
+                                                 torch_dtype=getattr(torch, dtype)).eval()
+    return tok, model
+```
+
+```text
+1. Config check on 2026-12-20 (warning window 60 days)
+
+   support-bot       claude-sonnet-4-6                        
+      WATCH    claude-sonnet-4-6: earliest retirement date 2027-02-17 is in 59 days; deprecation can be announced at any time
+   ticket-triage     claude-haiku-4-5                         
+      ALIAS    claude-haiku-4-5 points to the latest snapshot, today claude-haiku-4-5-20251001; pin that ID
+      WATCH    claude-haiku-4-5-20251001: earliest retirement date 2026-10-15 has passed; deprecation can be announced at any time
+      PROMPT   prompt differs from the version recorded at pin time
+      API      no API version pinned (the SDK sets it; pin the SDK version)
+   contract-review   claude-opus-4-5-20251101                 
+      RETIRES  claude-opus-4-5-20251101 retires on 2027-01-22 (33 days); move to claude-opus-5-5
+   doc-summary       claude-opus-4-6                          
+      WATCH    claude-opus-4-6: earliest retirement date 2027-02-05 is in 47 days; deprecation can be announced at any time
+   search-rerank     gpt-4.1-mini                             
+      ALIAS    gpt-4.1-mini points to a default snapshot that can change; pin a dated ID
+   search-rerank-v2  gpt-4.1-mini-2025-04-14                  ok
+   classifier        gemini-flash-latest                      
+      ALIAS    gemini-flash-latest is moved to each new release of the model
+   pii-filter        gpt2                                     
+      UNPINNED revision 'main' is not a full 40-character commit hash
+   embedder          sentence-transformers/all-MiniLM-L6-v2   
+      UNPINNED revision 'c9745ed' is not a full 40-character commit hash
+   local-lm          gpt2                                     ok
+
+2. Which model served each request (synthetic log, 20 Nov - 19 Dec 2026)
+
+   service      requested          served             requests  first seen  last seen   valid JSON
+   support-bot  claude-sonnet-4-6  claude-sonnet-4-6     6,000  2026-11-20  2026-12-19       98.9%
+   extractor    fast-latest        fast-2026-10-01       3,600  2026-11-20  2026-12-07       99.2%
+   extractor    fast-latest        fast-2026-12-01       2,400  2026-12-08  2026-12-19       95.8%
+
+3. GPT-2 loaded by full commit hash
+   commit recorded by transformers: 607a30d783dfa663caf39e06633721c8d4cfcd7e
+   sha256 of model.safetensors:     248dfc3911869ec4...
+   sha256 of tokenizer.json:        8414cab924d8b9b3...
+   golden output (float32): ' available at the time of purchase.\n\nIf you have any questions about the refund policy, please'
+
+   Same weights in bfloat16: first token where 40 greedy tokens differ from float32
+   'The refund policy for damaged items is'   0
+   'To reset your password, first'            5
+   'The capital of France is'                 12
+   'Our quarterly revenue grew because'       2
+   'In machine learning, overfitting means'   15
+   bfloat16 output for the golden prompt: ' as follows:\n\nIf you are not satisfied with the item, you can return it to us'
+```
+
+What the output shows:
+- **The config check** finds the three kinds of alias, the two Hugging Face revisions that can move (a branch and a short hash), one model with an announced retirement 33 days away, an edited prompt, and an Anthropic service with no API version. The `WATCH` lines are models with no announced retirement whose earliest possible retirement date is near or past: `claude-haiku-4-5-20251001`'s passed in October, so a deprecation notice with 60 days to move can arrive at any time.
+- **The request log** shows the pinned service served by one model all month, and the aliased one switching on 8 Dec, with valid JSON falling from 99.2% to 95.8% from that day. The served model is in every response, so logging it is what lets you connect the drop to the switch instead of searching your own changes.
+- **The pinned GPT-2** records the commit it loaded and file hashes to check at startup. Its float32 greedy output is the golden output the tests compare against. Loading the same weights in bfloat16 changed the greedy output on all 5 prompts, on the very first token for the golden prompt. Pinning weights doesn't pin outputs: precision, engine version and hardware have to be part of the pin.
+
 ## 8.13 Build project
 
 **Serve an open model and measure cost per 1,000 requests** (the build project from the 20-concept list).
@@ -977,6 +1124,7 @@ The tests check that the factors reproduce Google's 0.24 Wh and 1.72×, that the
 3. Pick the highest concurrency that meets a latency SLO you choose, and compute cost per 1,000 requests from the GPU's hourly price. Compare with an API's cost for the same token counts, and with the estimate from [8.12.5](#8125-cost-per-1000-requests).
 4. Repeat with an AWQ or GPTQ 4-bit version of the same model and with prefix caching enabled; measure quality on 50 eval cases for each variant.
 5. Scrape `/metrics` into Prometheus or a CSV and plot queue length, KV cache use and TTFT during the load test.
+6. Pin the deployment: the model by full commit hash, the vLLM version, precision and quantization. Record golden outputs for 10 fixed prompts and check them when the server starts, as in [8.12.10](#81210-pinning-model-versions).
 
 Done when: you have a table of throughput, TTFT p95, cost per 1,000 requests and eval score for each variant, a recommendation (API or self-hosted, which variant) with the break-even volume, and the plots that justify it.
 

@@ -4,7 +4,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
 
-In total: 12 topics, 300 key concepts, 316 interview questions with answers, 85 code samples with 131 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
+In total: 12 topics, 301 key concepts, 319 interview questions with answers, 86 code samples with 137 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
 
 The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
 
@@ -19,7 +19,7 @@ The topics come from a curated list of 160+ concepts across 8 areas, plus 7 desi
 | 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 24 concepts, 24 Q&A, 5 code samples | 7 (2.3 h) |
 | 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 25 Q&A, 6 code samples | 10 (6.3 h) |
 | 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 25 concepts, 25 Q&A, 4 code samples | 7 (3.9 h) |
-| 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching | 26 concepts, 28 Q&A, 9 code samples | 6 (1.8 h) |
+| 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching, model pinning | 27 concepts, 31 Q&A, 10 code samples | 6 (1.8 h) |
 | 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback, RL environments | 27 concepts, 40 Q&A, 15 code samples | 13 (6.4 h) |
 | 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 25 Q&A, 6 code samples | 12 (4.3 h) |
 | 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 25 Q&A, 6 code samples | 8 (11.4 h) |
@@ -84,7 +84,7 @@ cd ../03_agents && pytest -q test_web.py   # robots.txt, llms.txt agent, bot ver
 cd ../04_evals && pytest -q          # regression gate on the topic 2 retriever
 cd ../06_system_design && pytest -q # gateway tests
 cd ../07_security && pytest -q      # security regression tests
-cd ../08_deployment && pytest -q    # deployment calculators, simulations and energy
+cd ../08_deployment && pytest -q    # deployment calculators, simulations, energy and pinning (the GPT-2 test is skipped if GPT-2 is not cached)
 cd ../09_finetuning && pytest -q    # LoRA, NF4, data, DPO, distillation detection, self-improvement loops
 cd ../10_backend && pytest -q       # notes API, queue, webhooks, load balancing
 pip install -r ../11_frameworks/requirements.txt   # pinned framework versions (use a separate venv)
@@ -92,7 +92,7 @@ cd ../11_frameworks && pytest -q   # LangGraph crash/resume, Agents SDK, chunkin
 cd ../12_interpretability && pytest -q   # Shapley, superposition, SAEs, GPT-2 lens, patching, induction heads
 ```
 
-Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests then in the repository passed; the 4 chunking tests added on 15 Dec the 4 distillation-detection tests, the 4 energy-calculator tests the 7 tests for the AI-builds-AI samples, the 8 web-bot tests and the 7 interpretability tests added on 16 Dec, and the 12 RL-environment tests added on 20 Dec also pass. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
+Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 13 Dec 2026 all 85 tests then in the repository passed; the 4 chunking tests added on 15 Dec the 4 distillation-detection tests, the 4 energy-calculator tests the 7 tests for the AI-builds-AI samples, the 8 web-bot tests and the 7 interpretability tests added on 16 Dec, and the 12 RL-environment tests and 6 model-pinning tests added on 20 Dec also pass. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
 
 ## Repository layout
 
@@ -120,7 +120,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 │   ├── 05_patterns/                   semantic cache, guardrails, OpenTelemetry tracing, feedback loop
 │   ├── 06_system_design/              capacity and cost calculator, LLM gateway + tests, router evaluation
 │   ├── 07_security/                   prompt-injection lab, RAG access control, security tests
-│   ├── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary, energy
+│   ├── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary, energy, model pinning
 │   ├── 09_finetuning/                 synthetic data, LoRA and QLoRA from scratch, DPO, memory, distillation detection, AI-builds-AI loops, RL environment and GRPO, tests
 │   ├── 10_backend/                    notes API (JWT, cache, idempotency, SSE), SQL demo, job queue, webhooks, load balancing, Dockerfile, CI
 │   ├── 11_frameworks/                 RAG in 3 frameworks, LangGraph crash/resume, Agents SDK, DSPy, overhead

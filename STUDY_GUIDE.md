@@ -26,9 +26,9 @@ This file is the plan for working through the repository. It says what order to 
 | | Total | Where |
 | --- | --- | --- |
 | Topics | 12 | `01-llm-basics.md` to `12-interpretability.md` |
-| Key concepts | 300 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 316 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 85, with 131 tests | `code/`, explained in each topic's "Code" section |
+| Key concepts | 301 | the "Key concepts" table in each topic |
+| Interview questions with model answers | 319 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 86, with 137 tests | `code/`, explained in each topic's "Code" section |
 | Videos | 110, about 82 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 12 | the last section of each topic |
@@ -383,7 +383,7 @@ Copy this list into your notes and tick items as you finish them.
 | 5. Design patterns | ☐ | ☐ | ☐ | ☐ 24 | ☐ | ☐ |
 | 6. System design | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
 | 7. Security | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
-| 8. Deployment | ☐ | ☐ | ☐ | ☐ 28 | ☐ | ☐ |
+| 8. Deployment | ☐ | ☐ | ☐ | ☐ 31 | ☐ | ☐ |
 | 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 40 | ☐ | ☐ |
 | 10. Backend | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
 | 11. Frameworks | ☐ | ☐ | ☐ | ☐ 25 | ☐ | ☐ |
