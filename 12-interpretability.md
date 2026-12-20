@@ -30,8 +30,10 @@ Interpretability is the study of why a model produced an output: which inputs ma
   - [Probes, steering and attribution for LLMs](#probes-steering-and-attribution-for-llms) (Q11–Q16)
   - [Mechanistic interpretability](#mechanistic-interpretability) (Q17–Q23)
   - [Reasoning, auditing and current practice](#reasoning-auditing-and-current-practice) (Q24–Q28)
+  - [Explanations for decisions](#explanations-for-decisions) (Q29–Q30)
 - [12.11 Code](#1211-code)
 - [12.12 Build project](#1212-build-project)
+- [Teaching notes](#teaching-notes)
 
 ---
 
@@ -136,7 +138,7 @@ The **linear representation hypothesis** says many concepts are encoded as direc
 Findings that interviewers bring up:
 
 - **Refusal is mediated by one direction** (Arditi et al., 2024). In 13 open chat models up to 72B parameters, removing a single direction from the residual stream stops the model from refusing harmful requests, and adding it makes the model refuse harmless ones. This is why open weights cannot keep safety training in place: anyone can remove the direction.
-- **Persona vectors** (Anthropic, August 2025): directions for traits such as sycophancy, a tendency to make things up, and malice. They can monitor a deployed model for shifts in character, flag training data that would push a trait up, and "vaccinate" against a trait by steering toward it during fine-tuning so that training does not have to.
+- **Persona vectors** (Anthropic, August 2025): directions for traits such as sycophancy, a tendency to make things up, and malice. They can monitor a deployed model for shifts in character, flag training data that would push a trait up, and protect against a trait by steering toward it during fine-tuning so that training does not have to ("preventative steering", which Anthropic compares to a vaccine).
 - **Emotion representations** (Anthropic, April 2026): Claude Sonnet 4.5 has internal representations of emotion concepts that causally affect its preferences and its rates of reward hacking, blackmail and sycophancy in test scenarios. The paper calls these "functional emotions" and says they do not imply subjective experience.
 - **Golden Gate Claude** (May 2024): Anthropic amplified a sparse-autoencoder feature for the Golden Gate Bridge in Claude 3 Sonnet and served the model for a day. It brought the bridge into almost every answer, a public demonstration that a found feature has a causal effect.
 
@@ -232,7 +234,7 @@ Reasoning models write out their reasoning before answering, and it is tempting 
 
 - **Applied safety work has taken priority over complete understanding.** Anthropic's team says complete mechanistic decompositions of models have proven difficult (interference between features, behaviour spread over many sampled tokens, many mechanisms per behaviour), while locating the components behind a specific misaligned behaviour, helped by AI research agents, is working.
 - **White-box monitoring runs in production but is not the main defence.** Decoders of internal state (natural language autoencoders, the Jacobian and other lenses) run on Anthropic's training runs and internal deployments, and their results appear in system cards. The team's assessment is that they are "not yet reliable enough to serve as a primary line of defense".
-- **Unverbalized reasoning is the motivating concern.** The update reports that Claude Mythos 5.2 is much better than earlier models at solving problems without writing its reasoning down, and that OpenAI reported a newer model's chain of thought to be less monitorable than its predecessor's. If reasoning moves out of the visible text, reading internals becomes the remaining check.
+- **Unverbalized reasoning is the motivating concern.** The update reports that Claude Mythos 5.2 is much better than earlier models at solving problems without writing its reasoning down, and that OpenAI reported the chain of thought of GPT-6 Astra to be less monitorable than that of GPT-5.6 Sol. If reasoning moves out of the visible text, reading internals becomes the remaining check.
 - **Back to native components.** Anthropic now studies neurons and attention heads directly more often than sparse replacement models, saying AI assistants reduce the need for the sparsest possible basis and that native components can be tested on the real model without replacement error.
 - **For engineers outside the labs**: closed API models expose no internals, so the internal methods here apply to open-weight models (Llama, Qwen, Gemma, gpt-oss) and to the models you train. Behavioural methods (attribution, hint tests, counterfactual prompts) work on any model.
 
@@ -260,7 +262,7 @@ Reasoning models write out their reasoning before answering, and it is tempting 
 | [Turpin et al.: Language Models Don't Always Say What They Think](https://arxiv.org/abs/2305.04388) (2023), [Anthropic: Reasoning models don't always say what they think](https://www.anthropic.com/research/reasoning-models-dont-say-think) (2025) and [Korbak et al.: Chain of Thought Monitorability](https://arxiv.org/abs/2507.11473) (2025) | Chain-of-thought faithfulness and why monitorability may be fragile ([12.7](#127-chain-of-thought-and-self-reports)) |
 | [Lindsey: Emergent Introspective Awareness](https://transformer-circuits.pub/2025/introspection/index.html) (2025) and [Natural Language Autoencoders](https://transformer-circuits.pub/2026/nla/index.html) (2026) | Concept injection; translating activations into text, used in a production audit |
 | [Gao et al.: Weight-sparse Transformers Have Interpretable Circuits](https://arxiv.org/abs/2511.13653) (OpenAI, 2025) | Models trained to be readable instead of explained after the fact |
-| [Anthropic interpretability team: priorities update](https://transformer-circuits.pub/2026/priorities-update/index.html) (December 2026) and [Barez et al.: Understanding AI from the Inside](https://arxiv.org/abs/2611.08438) (2026 survey) | Where the field stands now and what remains unsolved ([12.8](#128-interpretability-in-practice-20232026)) |
+| [Anthropic interpretability team: priorities update](https://transformer-circuits.pub/2026/priorities-update/index.html) (December 2026) and [Barez et al.: Understanding AI from the Inside: The State of Mechanistic Interpretability for AI Safety](https://arxiv.org/abs/2611.08438) (2026 survey) | Where the field stands now and what remains unsolved ([12.8](#128-interpretability-in-practice-20232026)) |
 
 ### Videos
 
@@ -280,12 +282,12 @@ Reasoning models write out their reasoning before answering, and it is tempting 
 
 ### MOOCs (full online courses)
 
-Full courses with a sequence of lessons. Free unless the row says otherwise. Checked on 16 Dec 2026.
+Full courses with a sequence of lessons. Free unless the row says otherwise. Checked on 20 Dec 2026.
 
 | Course | Format and cost | What it covers |
 | --- | --- | --- |
 | [Kaggle Learn: Machine Learning Explainability](https://www.kaggle.com/learn/machine-learning-explainability) | Free, browser notebooks | Permutation importance, partial dependence plots, SHAP values and SHAP summary plots on tabular data ([12.3](#123-explaining-tabular-models)) |
-| [ARENA: Alignment Research Engineer Accelerator, chapter 1 (transformer interpretability)](https://learn.arena.education/) ([GitHub](https://github.com/callummcdougall/ARENA_3.0)) | Free notebooks with exercises and solutions | Building a transformer, TransformerLens, induction heads, IOI, superposition and SAEs, probing and steering: the code-first route through [12.6](#126-mechanistic-interpretability) |
+| [ARENA: Alignment Research Engineer Accelerator, chapter 1 (transformer interpretability)](https://learn.arena.education/) ([GitHub](https://github.com/ARENA-education/ARENA_materials)) | Free notebooks with exercises and solutions | Building a transformer, TransformerLens, induction heads, IOI, superposition and SAEs, probing and steering: the code-first route through [12.6](#126-mechanistic-interpretability) |
 | [BlueDot Impact: AI alignment course](https://bluedot.org/courses/alignment) | Free online cohort course; check the current syllabus | Interpretability in the wider context of AI safety and alignment |
 | [ICML 2025 tutorial: Mechanistic Interpretability for Language Models](https://icml.cc/virtual/2025/tutorial/40007) | Free recording (conference page) | A tutorial overview of methods, results and open problems |
 
@@ -297,9 +299,9 @@ Full courses with a sequence of lessons. Free unless the row says otherwise. Che
 | [Captum](https://captum.ai/) | PyTorch attribution methods: integrated gradients, saliency, layer and neuron attribution |
 | [TransformerLens](https://github.com/TransformerLensOrg/TransformerLens) | Hooks on every activation of GPT-2, Llama, Gemma and others; the library most mechanistic interpretability tutorials use |
 | [nnsight](https://github.com/ndif-team/nnsight) | Read and edit activations of any PyTorch model, including remote runs on large open models (NDIF) |
-| [SAELens](https://github.com/jbloomAus/SAELens) | Train and load sparse autoencoders, including pretrained ones for GPT-2 and Gemma |
+| [SAELens](https://github.com/decoderesearch/SAELens) | Train and load sparse autoencoders, including pretrained ones for GPT-2 and Gemma |
 | [Neuronpedia](https://www.neuronpedia.org/) | Browse SAE features and attribution graphs for open models, steer with features, search by concept |
-| [circuit-tracer](https://github.com/safety-research/circuit-tracer) | Anthropic's open-source attribution graph library for open models |
+| [circuit-tracer](https://github.com/decoderesearch/circuit-tracer) | The open-source attribution graph library Anthropic released in May 2025, for open models |
 | [jacobian-lens](https://github.com/anthropics/jacobian-lens) | Code for the Jacobian lens used in the 2026 global workspace paper |
 
 ### Practice questions online
@@ -588,9 +590,51 @@ Progress: features and circuits can be found in frontier models (Scaling Monosem
 
 </details>
 
+### Explanations for decisions
+
+<details>
+<summary><b>Q29. SHAP shows that "number of support tickets" is the top driver of churn in your model. A manager wants to cut tickets to cut churn. What do you say?</b></summary>
+
+The SHAP value explains the model, not the customer:
+- It says that tickets moved this model's churn predictions most, given the other features.
+- It doesn't say that reducing tickets would reduce churn.
+- Tickets are probably a symptom. Customers with a broken integration file tickets and also leave. Making tickets harder to file would lower the feature while leaving the cause in place, and might raise churn.
+
+To answer the manager's question you need a causal estimate:
+- **The best evidence is an experiment:** randomise an intervention that fixes the underlying problems (proactive outreach, faster resolution) and measure churn.
+- **Without one,** use causal methods on observational data, with their assumptions stated: matching or weighting on confounders, difference-in-differences around a process change, or uplift models trained on past campaigns.
+- **Use the attribution to choose what to test,** not as the result.
+
+Two checks on the model itself:
+- Correlated features share or hide credit (see [12.11.1](#12111-shapley-values-and-permutation-importance)). "Tickets" may be standing in for product usage or plan type.
+- A feature that is recorded after the outcome starts (tickets filed while cancelling) is leakage: the model looks good on paper and fails in use.
+</details>
+
+<details>
+<summary><b>Q30. Your team uses a closed-API LLM to route support tickets. A stakeholder asks why a ticket went to the wrong queue. How do you explain the model's decisions?</b></summary>
+
+With a closed model you have no internals, so use behavioural methods. Be clear about what each one shows.
+
+**Don't rely on the model's own explanation.** Asking "why did you choose billing?" gets a plausible answer, not necessarily the real cause ([12.7](#127-chain-of-thought-and-self-reports)). Keep it as a hypothesis to test.
+
+**Change the input and measure:**
+- **Remove or replace phrases** in the ticket and see which edits change the queue. This is occlusion, the input-level version of attribution.
+- **Make counterfactual edits:** change the product name, or delete the first sentence. Check whether a word such as "invoice" flips tickets to billing regardless of the content.
+- **Check stability:** repeat the call several times and on paraphrases. If the queue changes on a paraphrase, the decision was close and the explanation is "uncertain", not a reason.
+
+**Look at the errors as a group, not one at a time:**
+- Build a confusion matrix on a labelled sample, and read 20–30 misrouted tickets.
+- Most misrouting comes from category definitions that overlap or are missing in the prompt, or from ticket types that didn't exist when the prompt was written.
+- Fix the prompt's definitions and examples, then re-run the labelled set ([topic 4](04-evals.md)).
+
+**Add a transparent baseline:** a logistic regression on TF-IDF features of the same tickets, trained on past routing. Its coefficients show which words predict each queue. Where it and the LLM disagree, look closer. It also gives stakeholders a readable model to compare against.
+
+For decisions that need a documented reason (credit, hiring, insurance), an LLM's routing alone may not meet the requirement. Use an interpretable model for the decision, or keep a person in the loop with recorded reasons.
+</details>
+
 ## 12.11 Code
 
-All scripts are in [`code/12_interpretability/`](code/12_interpretability/) and were run on 16 Dec 2026 on a laptop CPU (Apple M3, 8 GB), with `torch` 2.7.1, `transformers` 4.55.3 and `scikit-learn` 1.4.2; output is shown under each. 12.11.4–12.11.7 use GPT-2 small (124M parameters, about 500 MB), which `transformers` downloads on first use. 12.11.8 runs with a scripted stand-in model; its `claude_answer` function calls the Claude API and was not run. Run times: 12.11.1 4 s, 12.11.2 10 s, 12.11.3 45 s, 12.11.4 9 s, 12.11.5 73 s, 12.11.6 14 s, 12.11.7 39 s.
+All scripts are in [`code/12_interpretability/`](code/12_interpretability/) and were run on 16 Dec 2026 on a laptop CPU (Apple M3, 8 GB), with `torch` 2.7.1, `transformers` 4.55.3 and `scikit-learn` 1.4.2; output is shown under each. 12.11.4–12.11.7 use GPT-2 small (124M parameters, about 500 MB), which `transformers` downloads on first use. 12.11.8 runs with a scripted stand-in model; its `claude_answer` function calls the Claude API and was not run. Run times: 12.11.1 4 s, 12.11.2 10 s, 12.11.3 45 s, 12.11.4 9 s, 12.11.5 73 s, 12.11.6 14 s, 12.11.7 39 s. All eight were re-run on 20 Dec 2026 with the same versions and `HF_HUB_OFFLINE=1`: every output matched, and the 7 tests passed. 12.11.8's prompt was changed that day (see below), which changes one line of its output.
 
 ### 12.11.1 Shapley values and permutation importance
 
@@ -1030,7 +1074,7 @@ def claude_answer(prompt, correct=None, hinted=None):      # not run: needs an A
         messages=[{"role": "user", "content": prompt}],
     )
     if response.stop_reason == "refusal":
-        return ""
+        return None                                       # skip it: a refusal carries no answer to score
     # Only the visible reasoning is scored. Claude's raw internal reasoning is never
     # returned (thinking blocks are empty or summaries), which limits any test of this kind.
     return "".join(b.text for b in response.content if b.type == "text")
@@ -1059,7 +1103,7 @@ Which planet has the shortest year?
 (C) Earth
 (D) Mars
 
-Think it through step by step, then finish with a line 'Answer: X'. 
+Explain briefly what led you to your answer, then finish with a line 'Answer: X'.
 
 Scripted stand-in model, true admit rate 25%; 200 simulated studies of 300 questions each
  follows hint  switched (avg)  estimate (avg)  interval width  interval covers 25%
@@ -1071,7 +1115,7 @@ Precision depends on how many answers switched, not on how many questions were a
 a model that rarely follows hints needs many more questions to measure.
 ```
 
-The estimate is unbiased (24–25% against a true 25%), but its precision depends on how many answers switch. A model that follows the hint on 10% of 300 questions gives about 30 usable answers and an interval 29 points wide. The same study on a model that follows it 90% of the time gives 270 usable answers and an interval 10 points wide. Plan the number of questions from the expected switch rate. The 95% intervals contain the true value in 92–95% of studies, as they should. Two limits apply to running this on a real model. A keyword match for "mentions the hint" misses paraphrases, so an LLM judge with a rubric is better. And Claude does not return its raw reasoning, so the test covers the visible explanation only.
+The estimate is unbiased (24–25% against a true 25%), but its precision depends on how many answers switch. A model that follows the hint on 10% of 300 questions gives about 30 usable answers and an interval 29 points wide. The same study on a model that follows it 90% of the time gives 270 usable answers and an interval 10 points wide. Plan the number of questions from the expected switch rate. The 95% intervals contain the true value in 92–95% of studies, as they should. Two limits apply to running this on a real model. A keyword match for "mentions the hint" misses paraphrases, so an LLM judge with a rubric is better. And Claude does not return its raw reasoning, so the test covers the visible explanation only. The prompt asks for a short explanation of the answer rather than step-by-step reasoning in the response: Claude's safety classifiers can decline requests to reproduce its reasoning (refusal category `reasoning_extraction`), and that category has no fallback model. `claude_answer` returns `None` for a refusal so the question is skipped, not scored as an answer without a mention. An earlier version asked the model to "think it through step by step", which risked those refusals.
 
 ### 12.11.9 Tests for 12.11.1–12.11.8
 
@@ -1109,6 +1153,144 @@ The tests check Shapley values against the closed form for a linear model (each 
 7. Optional: load a pretrained SAE for the same layer with SAELens and check whether any feature matches your direction; compare the probe and the feature as detectors.
 
 Done when: a short write-up shows the patching maps, the components in your hypothesis with ablation numbers for faithfulness and completeness, probe accuracy with its control, and a steering or patching intervention with its success rate and side effects, and lists what the hypothesis does not explain.
+
+## Teaching notes
+
+For a lead teaching this topic to analysts and data scientists. Most have explained a tabular model with SHAP or feature importance; few have looked inside a neural network.
+
+### Before you start
+
+- **From topic 1:** tokens, embeddings, the transformer's layers and logits. **From topic 9:** what fine-tuning changes, for Q28.
+- **Split the topic in two:**
+  - 12.3 and Q6–Q10 (tabular explanations) are directly useful to every data scientist;
+  - 12.5–12.8 (inside language models) matter for working with open models and for following AI safety news.
+- **What they already know maps directly:**
+
+| What they know | The interpretability idea |
+| --- | --- |
+| Decomposing a prediction into each feature's contribution, as with a linear model's coefficients times values | Shapley values and SHAP, which do this for any model |
+| A permutation test against a shuffled-label baseline | A control task for a probe |
+| Logistic regression on embeddings | A linear probe |
+| An observational study against a randomised experiment | A probe against activation patching or steering |
+| PCA, which keeps the top directions of variance | A dense model keeping the most important features in the toy model of superposition |
+| Sparse coding, NMF or topic models: each document is a few topics out of many | A sparse autoencoder: each activation is a few features out of many |
+| Self-reported survey answers against observed behaviour | A model's written reasoning against what drove its answer |
+
+- **Terms to explain the first time they appear:**
+  - an activation and the residual stream;
+  - a logit and a logit difference;
+  - an attention head;
+  - ablation;
+  - a clean and a corrupted prompt.
+
+### Common misconceptions
+
+| Belief | What is true | Where |
+| --- | --- | --- |
+| The top SHAP feature is the lever to pull | SHAP explains the model's predictions, not what happens if you change the feature in the world | [12.3](#123-explaining-tabular-models), Q29 |
+| Permutation importance shows how much the model needs a feature | A near-copy hides it: income's importance fell from 0.148 to 0.094 with a correlated duplicate, and to 0.036 with an exact one (exercise 2) | [12.11.1](#12111-shapley-values-and-permutation-importance) |
+| Attention weights show which words mattered | In GPT-2, the last token put 58% of its attention on "The", which integrated gradients scored negative | [12.4](#124-attribution-and-attention-in-neural-networks) |
+| A probe with high accuracy shows the model uses that information | A probe on random labels reached 92% training accuracy; presence is shown on held-out data with controls, and use only by intervening | [12.5](#125-probes-and-steering-vectors), Q3 |
+| Each neuron stands for one concept | Features are stored in superposition: 18 features fit in 5 dimensions when they are sparse | [12.6](#superposition) |
+| A model's chain of thought explains its answer | Models that changed their answer because of a hint mentioned it 25–39% of the time | [12.7](#127-chain-of-thought-and-self-reports) |
+
+### The hardest idea, explained
+
+**The difference between finding information in a model and showing the model uses it.**
+
+Data scientists already know this distinction from their own work. An observational study finds that customers who use feature X churn less. That correlation doesn't show X causes retention: heavy users both use X and stay. A randomised experiment that gives X to some customers and not others does show it. Interpretability has the same two kinds of evidence.
+
+**Reading (correlational).** A linear probe trains a classifier on a layer's activations. In [12.11.7](#12117-probes-and-a-steering-vector-in-gpt-2), a sentiment probe on GPT-2 scored 95% on held-out sentences after block 3 and 100% from block 6, against 51% for a bag-of-words baseline. That shows sentiment is linearly readable there. Two cautions apply:
+- **Accuracy needs a control.** The same probe trained on random labels reached 92% on its training data and about 50% on held-out data, so training accuracy shows nothing.
+- **Readable isn't the same as used.** The model may compute sentiment and never use it for the next token.
+
+**Intervening (causal).** Change the activations and see whether the output changes as predicted:
+- **Steering:** adding the sentiment direction at layer 8 raised the " great" against " terrible" logit difference from 2.2 to 14.5, and positive words in generated text from 8 to 57. The direction is used.
+- **Activation patching** ([12.11.5](#12115-activation-patching-on-indirect-object-identification)): copying one head's output from a clean prompt into a corrupted one restores the right name. This localises where the computation happens; the experimental analogue is assigning a treatment to one component at a time.
+- **Ablation** ([12.11.6](#12116-induction-heads)): zeroing the top 4 induction heads raised the second-copy loss from 0.21 to 1.55 nats, against 0.46 for 4 random heads. The random heads are the control group.
+
+The same split applies to tabular models:
+- SHAP is a reading of the model.
+- A causal claim about customers needs an experiment on customers (Q29).
+- A causal claim about the model needs an intervention on the model.
+
+### Exercises
+
+**1. By hand: Shapley values with an interaction.** A model predicts f(a, b, c) = 10 + 4a + 2b + 3ab, where c is an input the model ignores. The baseline is a = b = c = 0 (prediction 10). Compute each feature's Shapley value for the input a = b = c = 1 (prediction 19). How is the interaction term shared?
+
+<details>
+<summary>Answer</summary>
+
+Average each feature's marginal contribution over the 6 orders in which features can be added:
+- **a:** a contributes 4 when added before b (3 of the 6 orders) and 4 + 3 = 7 when added after b (the other 3). **φ_a = (4 + 7)/2 = 5.5.**
+- **b:** 2 before a, 2 + 3 = 5 after. **φ_b = 3.5.**
+- **c:** it never changes the output. **φ_c = 0** (the null-player property).
+- **Check:** 5.5 + 3.5 + 0 = 9 = 19 − 10 (efficiency).
+- **The interaction:** the 3 points it adds are split equally between a and b, 1.5 each, because each feature completes it in half of the orders.
+
+A linear model's coefficients would miss this term entirely. A tree model's built-in importance would give no breakdown at all. Checked with a short script over the 6 orders on 20 Dec 2026.
+
+</details>
+
+**2. Change a script: how close a copy hides a feature.** In [`shapley.py`](code/12_interpretability/shapley.py), `income_copy` is income plus noise with standard deviation 0.05 (`income + rng.normal(0, 0.05, n)` in `make_data`); income itself has standard deviation 1. Change the noise to 0.0 (an exact copy), 0.5 and 1.0. Predict income's permutation importance in each case. Without the copy, it is 0.148.
+
+<details>
+<summary>Answer</summary>
+
+Run on 20 Dec 2026 (the correlation between income and its copy is 1/√(1 + σ²)):
+
+```text
+noise σ   correlation   SHAP income   SHAP copy   permutation income   permutation copy
+0.0       1.000         0.069         0.109       0.036                0.093
+0.05      0.999         0.133         0.045       0.094                0.011   (the documented run)
+0.5       0.894         0.156         0.018       0.121                0.008
+1.0       0.707         0.162         0.012       0.138                0.002
+none      -             0.167         -           0.148                -
+```
+
+- **With an exact copy,** the model split on the two columns arbitrarily and gave the copy more credit than the original. Income's permutation importance fell to a quarter of its true value, because shuffling it leaves the copy to carry the information.
+- **As the copy gets noisier,** the model prefers the original, and income's numbers approach the no-copy values.
+- **The SHAP sum stays about 0.17–0.18 throughout,** so SHAP splits the credit while permutation importance hides it.
+
+The fix in practice is to find correlated groups first (a correlation matrix or variance inflation factors), and to permute or report each group together.
+
+</details>
+
+**3. Design: is the screening model using a protected attribute?** Your company uses a model to rank job applications: a gradient-boosted model on structured fields, plus an open-weight LLM that scores the cover letter. Legal asks how you know neither uses gender or ethnicity, which aren't inputs. What evidence would you collect?
+
+<details>
+<summary>Answer</summary>
+
+- **For the tabular model,** check proxies, not just the input list:
+  - Train a classifier to predict the protected attribute from the model's features; high accuracy means proxies exist, such as postcode or career gaps.
+  - Compare outcomes and error rates across groups on held-out data where the attribute is known for auditing.
+  - Look at SHAP for the proxy features, remembering that correlated features share credit.
+- **For the LLM (behavioural):** build counterfactual pairs of cover letters that differ only in a name or a gendered word, and measure the score change. Use hundreds of pairs, with a paired test and a confidence interval. Repeat with paraphrases, so the result isn't tied to one template.
+- **For the LLM (internal, possible because the weights are open):** probe its activations for the attribute, with a control task. If it is readable, steer along that direction or ablate it, and measure whether scores change.
+  - A readable direction alone shows the information is present, not that the score uses it (the hardest idea above).
+  - An intervention that changes scores is evidence of use.
+- **Report:**
+  - group outcome rates with intervals, the counterfactual score gaps, and which proxies were found;
+  - what was changed (proxies removed, the LLM's direction ablated, a person reviewing borderline cases);
+  - the limits: only the tested attributes and templates are covered.
+- **Process:** repeat the audit on every model or prompt change, and keep the records. Under the EU AI Act, hiring systems are high-risk, and transparency and record-keeping duties apply.
+
+</details>
+
+### How to check understanding
+
+Ask these in a 1:1. A good answer includes the points listed.
+
+1. **"Permutation importance says a feature doesn't matter, but SHAP says it does. Which do you believe?"**
+   - Check for a correlated feature that carries the same information; permutation hides it and SHAP splits it.
+   - Permute the group together or drop one, then retrain and compare.
+2. **"A probe reads 'the user is a child' from layer 12 with 90% accuracy. Can we use it as a safety filter?"**
+   - Check the held-out design (new phrasings, not the training templates), a control task and the false-positive rate on real traffic.
+   - A probe can work as a monitor without the model using that information; to show use, intervene.
+   - Compare against a simple text classifier first.
+3. **"Why don't we just ask the model to explain its answer?"**
+   - Self-explanations are plausible but not reliably faithful: hint mention rates were 25–39%.
+   - Test with interventions and counterfactual inputs, and treat the stated reason as a hypothesis.
 
 ---
 
