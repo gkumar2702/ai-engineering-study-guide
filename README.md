@@ -6,7 +6,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 In total: 12 topics, 303 key concepts, 343 interview questions with answers, 86 code samples with 139 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
 
-The topics come from a curated list of 160+ concepts across 8 areas, plus 7 design patterns and a 12-stage roadmap ([source list](https://github.com/gkumar2702/interview_prep/blob/main/ai-engineering-study-topics.md), in a private repository).
+The topics come from a list of 160+ concepts across 8 areas (20 per area, each area ending in a build project), plus 7 design patterns and a 12-stage roadmap. Each topic's build project starts from that list's project for its area.
 
 ## Contents
 

@@ -829,7 +829,7 @@ pass^3 for the refund task is 0.18: a customer who asks three times would see at
 
 ## 4.9 Build project
 
-**An eval suite for the chat-with-PDFs app from [topic 2](02-rag-and-retrieval-metrics.md#28-build-project)** (from the 20-concept roadmap).
+**An eval suite for the chat-with-PDFs app from [topic 2](02-rag-and-retrieval-metrics.md#28-build-project)**
 
 1. Error analysis: run 100 questions (real if possible, otherwise synthetic from feature × persona × scenario tuples), read every trace, and write the failure taxonomy with counts.
 2. Golden set: 50 questions with labelled relevant chunks and reference answers, including 10 whose answer is not in the documents.

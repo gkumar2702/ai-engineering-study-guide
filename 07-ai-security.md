@@ -828,7 +828,7 @@ def email_tool_result(tool_use_id: str, sender: str, subject: str, body: str) ->
 
 ## 7.13 Build project
 
-**Break your own agent, then guard it** (the build project from the 20-concept list).
+**Break your own agent, then guard it**
 
 1. Take the RAG or agent project from an earlier topic and give it three tools: read an inbox or folder of documents, look up private records, and send an email (to a local mail sink).
 2. Write at least 20 attacks across the entry points in [7.4](#74-prompt-injection): user input, documents, web pages, retrieved chunks and a fake MCP tool description. Include encoded, paraphrased and translated versions.

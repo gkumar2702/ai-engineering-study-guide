@@ -1165,7 +1165,7 @@ The eight tests check that the RFC parser disagrees with `urllib.robotparser` on
 
 ## 3.10 Build project
 
-**An agent that books a meeting through a calendar tool** (from the 20-concept roadmap).
+**An agent that books a meeting through a calendar tool**
 
 1. Tools: `find_free_slots(attendees, duration, date_range)`, `create_event(title, start, end, attendees, idempotency_key)`, `ask_user(question)`. Start with a fake in-memory calendar, then wrap a real calendar API as an MCP server.
 2. Loop: reuse [`agent_loop.py`](code/03_agents/agent_loop.py) with `claude_llm`; add a 10-step limit and the repeated-call guard.

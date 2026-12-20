@@ -591,7 +591,7 @@ Points to mention when you present this: `parse()` turns the Pydantic model into
 
 ## 1.7 Build project
 
-**Streaming CLI chatbot with a token counter** (from the 20-concept roadmap).
+**Streaming CLI chatbot with a token counter**
 
 1. Read user input in a loop and keep the conversation as a list of messages.
 2. Stream each reply token by token to the terminal.

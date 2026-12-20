@@ -775,7 +775,7 @@ What the output shows: the fixed-size chunk 1 starts at the end of the billing s
 
 ## 2.8 Build project
 
-**Chat with your PDFs, with citations** (from the 20-concept roadmap).
+**Chat with your PDFs, with citations**
 
 1. Parse 20–50 PDFs with Docling (public reports or papers work well); keep page numbers.
 2. Chunk by section with overlap; store chunks in pgvector or Chroma with document and page metadata.

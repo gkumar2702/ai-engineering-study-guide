@@ -878,7 +878,7 @@ for result in client.messages.batches.results(batch.id):
 
 ## 6.11 Build project
 
-**A mini LLM gateway as an HTTP service** (the build project from the 20-concept list).
+**A mini LLM gateway as an HTTP service**
 
 1. Wrap [`gateway.py`](code/06_system_design/gateway.py) in a FastAPI app with a `POST /v1/chat` endpoint that takes a tenant API key and a prompt.
 2. Replace the fake providers with two real ones: Claude Sonnet 5.5 and Claude Haiku 5.5 on the Claude API, with the same model on a second platform as the fallback (or a mock that fails on demand).

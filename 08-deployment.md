@@ -1154,7 +1154,7 @@ What the output shows:
 
 ## 8.13 Build project
 
-**Serve an open model and measure cost per 1,000 requests** (the build project from the 20-concept list).
+**Serve an open model and measure cost per 1,000 requests**
 
 1. Rent one GPU (24 GB is enough for a 3–8B model in BF16 or INT4) and start vLLM with an instruct model, as in [8.12.8](#8128-serving-an-open-model-with-vllm).
 2. Run the load test at concurrency 1, 8, 32 and 128 with prompt and output lengths from your own application. Record throughput, TTFT p50 and p95, and time per output token.
