@@ -1,6 +1,6 @@
 # 11. Frameworks
 
-Frameworks package the patterns from earlier topics: retrieval pipelines, agent loops, state and checkpoints, tool calling, handoffs, guardrails, tracing. Interviewers ask which ones you have used, why you chose them, what they cost, and whether you could build the same thing without them. This topic maps the main frameworks by what they do, goes deeper on LangGraph, LlamaIndex, the agent SDKs and DSPy, and measures two things that come up in practice: what framework defaults do to retrieval quality, and what durable execution looks like when a process actually crashes.
+Frameworks package the patterns from earlier topics: retrieval pipelines, agent loops, state and checkpoints, tool calling, handoffs, guardrails, tracing. Interviewers ask which ones you have used, why you chose them, what they cost, and whether you could build the same thing without them. This topic maps the main frameworks by what they do, goes deeper on LangGraph, LlamaIndex, the agent SDKs and DSPy, and measures two things that come up in practice: what framework defaults do to retrieval quality, and what durable execution looks like when a process actually crashes, in LangGraph, DBOS and Temporal.
 
 [← Back to contents](README.md) · Previous: [← 10. Backend](10-backend.md) · Next: [12. Interpretability →](12-interpretability.md)
 
@@ -28,6 +28,7 @@ Frameworks package the patterns from earlier topics: retrieval pipelines, agent 
   - [Agent SDKs and multi-agent systems](#agent-sdks-and-multi-agent-systems)
   - [Production](#production)
   - [Structured output and choosing for analysis work](#structured-output-and-choosing-for-analysis-work)
+  - [Durable execution engines (Q28–Q29)](#durable-execution-engines)
 - [11.13 Code](#1113-code)
   - [11.13.1 One retrieval task in three frameworks](#11131-one-retrieval-task-in-three-frameworks)
   - [11.13.2 LangGraph: crash, resume, retry, fork](#11132-langgraph-crash-resume-retry-fork)
@@ -35,6 +36,7 @@ Frameworks package the patterns from earlier topics: retrieval pipelines, agent 
   - [11.13.4 DSPy signatures and optimizers](#11134-dspy-signatures-and-optimizers)
   - [11.13.5 Import time and per-call overhead](#11135-import-time-and-per-call-overhead)
   - [11.13.6 Tests](#11136-tests)
+  - [11.13.7 The same flow on DBOS and Temporal](#11137-the-same-flow-on-dbos-and-temporal)
 - [11.14 Build project](#1114-build-project)
 - [Teaching notes](#teaching-notes)
 
@@ -56,7 +58,7 @@ A common production shape is plain code for the request path, a provider SDK for
 
 | Layer | What it does | Main options (Dec 2026) |
 | --- | --- | --- |
-| Agent orchestration and workflows | State, control flow, checkpoints, human in the loop | LangGraph, LlamaIndex Workflows, Microsoft Agent Framework, CrewAI Flows, Temporal (general durable execution) |
+| Agent orchestration and workflows | State, control flow, checkpoints, human in the loop | LangGraph, LlamaIndex Workflows, Microsoft Agent Framework, CrewAI Flows; DBOS and Temporal (general durable execution) |
 | Agent SDKs | Agent loop, tools, handoffs, guardrails, sessions | OpenAI Agents SDK, Claude Agent SDK, Google ADK, Pydantic AI, smolagents, LangChain `create_agent` |
 | Multi-agent teams | Role-based agents that delegate | CrewAI Crews, Microsoft Agent Framework (successor to AutoGen), LangGraph supervisor and swarm patterns |
 | Data and RAG | Loaders, parsers, chunking, indexes, query engines | LlamaIndex, Haystack, LangChain integrations, Unstructured, LlamaParse |
@@ -113,7 +115,7 @@ Classical ML libraries still matter: for tabular prediction (churn, fraud, prici
 - **Time travel**: `get_state_history` lists checkpoints. Invoking from an old checkpoint replays it, re-running every node after it (in [11.13.2](#11132-langgraph-crash-resume-retry-fork), resuming an old approval checkpoint with a new answer replayed the stored answer and re-ran `finish`). `update_state(config, values, as_node=...)` creates a fork with changed state.
 - **Streaming**: `stream_mode="updates"` (each node's output), `"values"` (full state), `"messages"` (model tokens), `"custom"`.
 
-In [11.13.2](#11132-langgraph-crash-resume-retry-fork) a child process is killed inside a node; a new process opens the same SQLite file and continues from that node, without re-running the planning step or the three parallel searches. That is the main reason to use LangGraph over a plain loop: long-running, interruptible agents whose state must survive restarts and deploys. LangSmith's deployment option (Agent Server) runs graphs as a service with persistence and APIs; Temporal and other durable-execution engines solve the same problem for general code.
+In [11.13.2](#11132-langgraph-crash-resume-retry-fork) a child process is killed inside a node; a new process opens the same SQLite file and continues from that node, without re-running the planning step or the three parallel searches. That is the main reason to use LangGraph over a plain loop: long-running, interruptible agents whose state must survive restarts and deploys. LangSmith's deployment option (Agent Server) runs graphs as a service with persistence and APIs; Temporal, DBOS and other durable-execution engines solve the same problem for general code; [11.13.7](#11137-the-same-flow-on-dbos-and-temporal) runs the same flow on DBOS and Temporal and compares the three.
 
 ## 11.5 LlamaIndex and Haystack
 
@@ -187,6 +189,7 @@ Pin versions: these libraries release often (LangGraph, LangChain, CrewAI, Pydan
 | [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) ([guardrails](https://openai.github.io/openai-agents-python/guardrails/), [handoffs](https://openai.github.io/openai-agents-python/handoffs/)) | Agents, handoffs, guardrails, sessions, tracing |
 | [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) | The Claude Code agent loop, tools and context management as a library |
 | [Google ADK](https://adk.dev/), [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/overview/), [CrewAI](https://docs.crewai.com/en/introduction), [Pydantic AI](https://pydantic.dev/docs/ai/overview/), [smolagents](https://huggingface.co/docs/smolagents/index) | The other agent frameworks in 11.6 |
+| [DBOS: workflows](https://docs.dbos.dev/python/tutorials/workflow-tutorial), [upgrading workflows](https://docs.dbos.dev/python/tutorials/upgrading-workflows); [Temporal: detecting activity failures](https://docs.temporal.io/encyclopedia/detecting-activity-failures), [event history limits](https://docs.temporal.io/workflow-execution/limits) | The two engines in 11.13.7: recovery, determinism, versioning, retries and timeouts |
 | [DSPy](https://dspy.ai/) and the [DSPy paper](https://arxiv.org/abs/2310.03714) | Signatures, modules, optimizers |
 | [Instructor](https://python.useinstructor.com/), [LiteLLM](https://docs.litellm.ai/) | Structured output with Pydantic; one API for many providers |
 | [Ollama](https://ollama.com/), [vLLM](https://docs.vllm.ai/) | Local and production model serving |
@@ -456,9 +459,63 @@ The work that matters is around the model, not the orchestration:
 A framework is worth adding when the job grows into something with state or many steps: an agent that queries the warehouse, or a pipeline with retrieval over past reports. Even then, the labelled sample and the stored prompt version stay in your own code.
 </details>
 
+### Durable execution engines
+
+<details>
+<summary><b>Q28. For a long-running agent, when would you use LangGraph checkpoints, DBOS or Temporal?</b></summary>
+
+All three let a run survive a crash and wait days for a person. They differ in what you operate and in what they are built around.
+
+**LangGraph with a Postgres checkpointer** when the agent is the workflow:
+- you want its agent features: message state, token streaming, `interrupt`, prebuilt agents, LangSmith tracing;
+- the state is one thread per conversation or task, and the graph is mostly model and tool calls;
+- you accept that resuming re-runs the interrupted node from its first line.
+
+**DBOS** when you already run Postgres and want durable steps in ordinary Python:
+- a function becomes a workflow with a decorator, and no new service is needed: it is a library that writes to your database;
+- it suits an agent loop written in plain code, or a pipeline in which one step calls a model;
+- with several servers, you need DBOS Conductor or your own setup to move a dead server's workflows to another server.
+
+**Temporal** when the workflows are long or critical and span several services or teams:
+- the server detects dead workers through activity timeouts, keeps retry counts, and has a UI to search, inspect and reset workflows;
+- the cost is a cluster to operate, or Temporal Cloud to pay for, plus the discipline of deterministic workflow code;
+- the history limit (51,200 events or 50 MB) means long agent loops must use Continue-As-New.
+
+Other engines solve the same problem: Restate, Inngest, Prefect, Hatchet and AWS Step Functions. Pydantic AI lists ten engines it can run agents on.
+
+The deciding questions:
+- What do you already operate?
+- How long do runs last?
+- How many services take part?
+- Does the team need the agent features or general workflows?
+
+Whichever you pick, side effects still need idempotency keys: every engine runs the interrupted step again ([11.13.7](#11137-the-same-flow-on-dbos-and-temporal)).
+</details>
+
+<details>
+<summary><b>Q29. Temporal and DBOS require deterministic workflow code. What does that mean, and what breaks if it isn't?</b></summary>
+
+**Why the rule exists.** After a crash, both engines run the workflow code again from its first line. Each call to a step or activity is matched to the record of that call, and the recorded result is returned instead of running the step. The matching works only if the code makes the same calls in the same order every time it runs.
+
+**What breaks it:**
+- reading the clock, random numbers, environment variables or a config file in the workflow code itself;
+- calling an API or reading a database outside a step;
+- iterating over something whose order can change, such as a set of strings;
+- deploying a new version of the workflow code while old workflows are still running. Adding, removing or reordering a step changes the sequence for workflows recorded with the old code.
+
+**What happens.** Temporal compares the commands from replay with the history and fails the workflow task with a non-determinism error. The workflow stops making progress until the code is fixed. DBOS checks each step's name against its record and raises `DBOSUnexpectedStepError`, naming the step. Without such a check, a replay could return one step's recorded result to a different step.
+
+**How to follow it:**
+- Put every side effect and every changing value in a step or activity. For time and randomness inside Temporal workflow code, use `workflow.now()` and `workflow.random()`, which replay the same values.
+- For code changes, use the versioning tools. Temporal has `workflow.patched()` and Worker Versioning. DBOS tags each workflow with the application version it started on and recovers it only on processes running that version; `DBOS.patch()` lets one code version take the old path for old workflows and the new path for new ones.
+- Test with replay. Temporal's `Replayer` runs saved histories against new code in CI.
+
+LangGraph's graph API is looser: it restarts the interrupted node, not the whole workflow, so node code does not have to be deterministic. Its functional API has the same rule as DBOS: resume starts at the top of the entrypoint, and side effects and time belong in `@task` functions.
+</details>
+
 ## 11.13 Code
 
-All scripts are in [`code/11_frameworks/`](code/11_frameworks/) and were run on 13 Dec 2026 on an Apple M3 laptop with Python 3.12, using the versions in [`requirements.txt`](code/11_frameworks/requirements.txt) (LangGraph 1.3.3, langchain-core 1.9.4, llama-index-core 0.14.26, openai-agents 0.27.0, DSPy 3.5.0). They were re-run on 20 Dec 2026 in a fresh virtual environment with those versions, and again with the latest releases (LangGraph 1.3.5, langchain-core 1.9.5, openai-agents 0.28.0, DSPy 3.5.1): the outputs of 11.13.2–11.13.4 were identical, and all 4 tests passed in both. No API key was used: the agent demos use scripted models through each framework's model interface, so the frameworks' own runners, state handling and guardrails are exercised, but no real model reasoning is.
+All scripts are in [`code/11_frameworks/`](code/11_frameworks/) and were run on 13 Dec 2026 on an Apple M3 laptop with Python 3.12, using the versions in [`requirements.txt`](code/11_frameworks/requirements.txt) (LangGraph 1.3.3, langchain-core 1.9.4, llama-index-core 0.14.26, openai-agents 0.27.0, DSPy 3.5.0). They were re-run on 20 Dec 2026 in a fresh virtual environment with those versions, and again with the latest releases (LangGraph 1.3.5, langchain-core 1.9.5, openai-agents 0.28.0, DSPy 3.5.1): the outputs of 11.13.2–11.13.4 were identical, and all 4 tests passed in both. [11.13.7](#11137-the-same-flow-on-dbos-and-temporal) was added on 21 Dec 2026 with dbos 3.9.0 and temporalio 1.38.0, and all 6 tests passed then. No API key was used: the agent demos use scripted models through each framework's model interface, so the frameworks' own runners, state handling and guardrails are exercised, but no real model reasoning is.
 
 ### 11.13.1 One retrieval task in three frameworks
 
@@ -762,10 +819,100 @@ def test_agents_sdk_handoff_tool_guardrail_and_turn_limit():
 
 ```text
 $ pytest -q test_frameworks.py
-4 passed in 7.24s
+6 passed in 23.00s
 ```
 
-The tests run the crash-and-resume script in a temporary directory and check from the execution log that finished nodes ran once and the refund node succeeded on its fourth attempt; check the handoff, that the blocking guardrail stops the run before any model call, and the turn limit; check that every question's phrase exists in the corpus and that the corpus holds only explanatory sections of topics 1–10, that sized chunks fit the embedder, and that they beat the defaults at a 400-token budget; and check that DSPy turns the signature's allowed values into the prompt and parses typed outputs.
+The tests run the crash-and-resume script in a temporary directory and check from the execution log that finished nodes ran once and the refund node succeeded on its fourth attempt; check the handoff, that the blocking guardrail stops the run before any model call, and the turn limit; check that every question's phrase exists in the corpus and that the corpus holds only explanatory sections of topics 1–10, that sized chunks fit the embedder, and that they beat the defaults at a 400-token budget; check that DSPy turns the signature's allowed values into the prompt and parses typed outputs; and check, for DBOS and for Temporal, that the plan and searches ran once, the refund call succeeded on attempt 4, and the workflow code ran again after the crash (added 21 Dec 2026; the Temporal case downloads the dev server on its first run).
+
+### 11.13.7 The same flow on DBOS and Temporal
+
+File: [`durable_engines.py`](code/11_frameworks/durable_engines.py)
+
+This is the refund flow from [11.13.2](#11132-langgraph-crash-resume-retry-fork) on two durable-execution engines, with the same test. A process dies with `os._exit` inside `call_refund_api`, a new process takes over, and `executions.log` shows what ran again.
+- **DBOS** is a library. It stores state in a database: SQLite here, and Postgres, which DBOS recommends for production.
+- **Temporal** is a server, here the local dev server that the SDK downloads on first run, plus worker processes that run your code.
+
+The steps are the same functions as in 11.13.2, decorated with `@DBOS.step()` or `@activity.defn`. The workflows:
+
+```python
+@DBOS.workflow()
+def refund(order_id: str) -> str:
+    log("workflow body")                             # not a step: runs again on every recovery and fork
+    evidence = [search(order_id, source) for source in plan()]
+    refund_id = call_refund_api(order_id)
+    decision = DBOS.recv("approval", timeout_seconds=60)        # durable wait for a message; None on timeout
+    log(f"approve:{decision}")
+    return finish(decision)
+
+
+@workflow.defn
+class Refund:
+    ...
+    @workflow.run
+    async def run(self, order_id: str) -> str:
+        log(f"workflow body (replaying={workflow.unsafe.is_replaying()})")
+        timeout = {"start_to_close_timeout": timedelta(seconds=2)}     # how soon the server notices a dead worker
+        sources = await workflow.execute_activity(t_plan, **timeout)
+        evidence = await asyncio.gather(*[workflow.execute_activity(t_search, args=[order_id, s], **timeout)
+                                          for s in sources])
+        refund_id = await workflow.execute_activity(
+            t_call_refund_api, order_id, **timeout,
+            retry_policy=RetryPolicy(maximum_attempts=4, initial_interval=timedelta(milliseconds=10),
+                                     backoff_coefficient=1.0))
+        await workflow.wait_condition(lambda: self.decision is not None)    # durable wait for a signal
+        log(f"approve:{self.decision}")
+        return await workflow.execute_activity(t_finish, self.decision, **timeout)
+```
+
+```text
+DBOS (a library; state in a SQLite file)
+1. child process exited with code 1 inside call_refund_api
+   executions so far: workflow body, plan, search:orders, search:payments, search:tickets, call_refund_api attempt 1
+2. DBOS.launch() recovered the workflow. Executions after recovery: workflow body, call_refund_api attempt 2, call_refund_api attempt 3, call_refund_api attempt 4, approve:approve, finish
+3. sent 'approve' -> refund issued. Recorded steps: 1 plan, 2 search, 3 search, 4 search, 5 call_refund_api, 6 DBOS.recv, 7 DBOS.sleep, 8 finish
+4. fork_workflow from step 6 (DBOS.recv), sent 'reject' -> refund cancelled
+   executions in the fork: workflow body, approve:reject, finish
+   in total: 'workflow body' ran 3 times, 'plan' 1 time, 'finish' 2 times
+
+Temporal (a server that stores the event history, plus worker processes)
+1. worker process exited with code 1 inside call_refund_api
+   executions so far: workflow body (replaying=False), plan, search:orders, search:payments, search:tickets, call_refund_api attempt 1
+2. a new worker took over. Executions after the crash: workflow body (replaying=True), call_refund_api attempt 2, call_refund_api attempt 3, call_refund_api attempt 4, approve:approve, finish
+3. signal 'approve' -> refund issued
+   the server's history for this workflow has 41 events
+```
+
+The run takes about 11 seconds once the dev server is downloaded. Three runs on 21 Dec 2026 gave the same output, with dbos 3.9.0 and temporalio 1.38.0 (Temporal CLI 1.11.0, Server 1.33.0).
+
+**DBOS**
+1. **Finished steps did not run again**, as in LangGraph: the plan and the three searches ran once.
+2. **The workflow function ran again from its first line.** "workflow body" appears again after the crash. On recovery, DBOS calls the workflow function again with its recorded inputs. Each step call first checks the database and, if that step already has a recorded result, returns it without running the step. Code between steps runs again, so the workflow function must be deterministic: on every run it must call the same steps in the same order. Anything that varies, such as the time, random numbers, API calls or database reads, belongs in a step. LangGraph restarts the node that was interrupted, not the whole graph.
+3. **The retry budget started again after the crash.** By default DBOS retries a step in memory and records only its final result. The new process made attempts 2, 3 and 4 under `max_attempts=3`, so the attempt that died was not counted. With `durable_retries=True`, every attempt is recorded as its own step; in a test run the attempt that was running when the process died was still not counted.
+4. **The approval is a message in the database.** `DBOS.send` stores it until the workflow's `DBOS.recv` reads it, so the demo sends "approve" before the workflow reaches `recv`. A reviewer can answer while no process is running. Step 7, `DBOS.sleep`, is the durable timer behind `recv`'s 60-second timeout.
+5. **A fork re-runs everything from its start step.** `fork_workflow(id, 6)` created a new workflow with a new id. It copied steps 1–5 and ran from step 6, so the refund API was not called again, but the workflow body, the approval and `finish` ran again. This is the DBOS version of LangGraph's `update_state` fork, and the same warning applies: a side effect in a step after the fork point happens twice.
+
+**Temporal**
+1. **The server noticed the crash through a timeout.** Temporal can't see a worker die. It retries the activity when `start_to_close_timeout` (2 s here) runs out. A long activity should send heartbeats, with a heartbeat timeout, so a crash is noticed sooner.
+2. **The server counts the attempts.** `activity.info().attempt` came from the server, so the attempt that died was attempt 1, and `maximum_attempts=4` covered the crash, two failures and the success. In LangGraph and DBOS the count restarts in the new process. Temporal's default retry policy has no maximum, so set `maximum_attempts` or a `schedule_to_close_timeout` on calls that can fail for good.
+3. **The new worker replayed the history.** It had no state in memory, so it ran the workflow code from the start (`replaying=True`). Each `execute_activity` call whose result was already in the history returned that result without running the activity. This is the same idea as in DBOS, with a stricter check. If replayed code issues different commands from the history (for example after a code change or a call to `datetime.now()`), the workflow fails with a non-determinism error. The Python SDK runs workflow code in a sandbox that blocks common sources of non-determinism. The demo turns the sandbox off only so the workflow body can write to the log file.
+4. **The approval is a signal.** The demo sends it as soon as the new worker starts. The server records it in the history, and `wait_condition` sees it when the workflow gets there.
+5. **The history grows with every event.** This short run recorded 41 events. Temporal warns at 10,240 events or 10 MB and stops a workflow at 51,200 events or 50 MB, so a long agent loop uses Continue-As-New to start a fresh history.
+
+The demo sets `sticky_queue_schedule_to_start_timeout` to 1 s. After a crash, the server keeps offering the workflow to the dead worker until this timeout passes. The default is 10 s, and in a first version of the demo it delayed the approval by 10 s.
+
+| | LangGraph checkpointer ([11.13.2](#11132-langgraph-crash-resume-retry-fork)) | DBOS | Temporal |
+| --- | --- | --- | --- |
+| What you run | A library and a database (Postgres, SQLite) | A library and a database (Postgres, SQLite) | A server cluster or Temporal Cloud, plus your workers |
+| What is recorded | Graph state after each step | Each step's result | Every event: activities scheduled and completed, signals, timers |
+| After a crash | The interrupted node runs again from its first line | The workflow function runs again; recorded steps return their results | Workers replay the history; completed activities return their results |
+| Rules for your code | Nodes safe to run again | Workflow function deterministic; steps safe to run again | Workflow code deterministic (checked on replay); activities safe to run again |
+| Who restarts the work | Your code resumes the thread | `DBOS.launch()` on restart; DBOS Conductor or your own setup with several servers | The server, through activity timeouts |
+| Retry count after a crash | Starts again | Starts again | Kept by the server |
+| Waiting for a person | `interrupt`, `Command(resume=...)` | `DBOS.recv`, `DBOS.send` | Signal, `wait_condition` |
+| Going back | `get_state_history`, `update_state` fork | `fork_workflow`, `rewind_workflow` | Reset |
+| Agent features | Message state, token streaming, prebuilt agents, LangSmith | None: general Python | None: general code; integrations for the OpenAI Agents SDK and Pydantic AI |
+
+None of the three makes a side effect happen exactly once. Each runs the interrupted step again, so the refund call still needs an idempotency key ([topic 10](10-backend.md#107-queues-background-jobs-and-webhooks)). How to choose is in Q28.
 
 ## 11.14 Build project
 
@@ -813,6 +960,7 @@ For a lead teaching this topic to analysts and data scientists who have used pan
 | A framework is required to build an LLM application | Most patterns in this guide take 100–200 lines without one. Use a framework where it removes real work: durable state, ingestion, tracing | [11.1](#111-do-you-need-a-framework) |
 | The framework's defaults are reasonable starting points | 85–90% of default chunks were longer than the embedder reads; within 400 tokens of context they found the answer for 50–59% of questions against 78–88% for sized chunks | [11.13.1](#11131-one-retrieval-task-in-three-frameworks) |
 | Higher top-k hit rate means better retrieval | Bigger chunks cover more text per hit. Compare at a fixed token budget | Q13 |
+| A durable-execution engine resumes at the line where the process died | DBOS and Temporal run the workflow code again from its first line and return recorded results for finished steps; LangGraph runs the interrupted node again from its start | [11.13.7](#11137-the-same-flow-on-dbos-and-temporal), Q29 |
 | A checkpointer means each step runs exactly once | Steps after the last saved checkpoint run again after a crash, and resuming an interrupt re-runs its node from the start | [11.4](#114-langchain-and-langgraph), Q7, Q8 |
 | A guardrail keeps data away from the model | In the OpenAI Agents SDK's default parallel mode, the model had already received the card number when the guardrail blocked the run | [11.13.3](#11133-openai-agents-sdk-with-a-scripted-model) |
 | Framework overhead makes applications slow | 0.15–0.9 ms per call against hundreds of milliseconds for a model call. Import time (0.3–0.5 s) matters only for cold starts and CLIs | [11.13.5](#11135-import-time-and-per-call-overhead) |

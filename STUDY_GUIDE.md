@@ -28,8 +28,8 @@ This file is the plan for working through the repository. It says what order to 
 | --- | --- | --- |
 | Topics | 12 | `01-llm-basics.md` to `12-interpretability.md` |
 | Key concepts | 303 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 343 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 86, with 139 tests | `code/`, explained in each topic's "Code" section |
+| Interview questions with model answers | 345 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 87, with 141 tests | `code/`, explained in each topic's "Code" section |
 | Videos | 110, about 82 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 12 | the last section of each topic |
@@ -164,7 +164,7 @@ The seven sessions from [How to study one topic](#how-to-study-one-topic), with 
 | 8 | 1–7 Mar | [8. Deployment](08-deployment.md#teaching-notes) | Q32 serving many fine-tuned variants; Q33 choosing GPUs | Self-host or API for a classification job | **Mini mock** covering topics 1–8. The build project needs a rented GPU for a few hours |
 | 9 | 8–14 Mar | [9. Fine-tuning](09-fine-tuning.md#teaching-notes) | Q41 hosted fine-tuning options; Q42 notebook works, production doesn't | Weekly KPI commentary in the house style | The longest topic (42 questions): split session 5 over two days. The build project needs a rented GPU |
 | 10 | 15–21 Mar | [10. Backend](10-backend.md#teaching-notes) | Q26 exporting 10 million rows as CSV; Q27 schema changes without downtime | Put the churn model behind an API | |
-| 11 | 22–28 Mar | [11. Frameworks](11-frameworks.md#teaching-notes) | Q26 reliable JSON output; Q27 classifying 2,000 survey answers | Pick the stack for an analytics assistant | Install `code/11_frameworks/requirements.txt` in a separate virtual environment |
+| 11 | 22–28 Mar | [11. Frameworks](11-frameworks.md#teaching-notes) | Q26 reliable JSON output; Q27 classifying 2,000 survey answers; Q28–Q29 durable execution engines, with [11.13.7](11-frameworks.md#11137-the-same-flow-on-dbos-and-temporal) | Pick the stack for an analytics assistant | Install `code/11_frameworks/requirements.txt` in a separate virtual environment |
 | 12 | 29 Mar–4 Apr | [12. Interpretability](12-interpretability.md#teaching-notes) | Q29 a top SHAP feature is not a lever; Q30 explaining a closed-API LLM classifier | Is the screening model using a protected attribute? | **Mini mock** covering topics 5–12. The code downloads GPT-2 small (500 MB) on first run |
 | 13 | 5–11 Apr | [Revision and mock interviews](#revision-and-mock-interviews) | All questions still marked "partly" or "not at all" | Three questions from the design list | Three full mock interviews; the week 3 build project; one [AI trends](#talking-about-ai-trends) answer; plan the [full course](#after-the-13-weeks-one-full-course) to take next |
 
@@ -418,7 +418,7 @@ Topic 11 pins framework versions in its own `code/11_frameworks/requirements.txt
 | Postgres, Redis or Docker | 2.7.7 (pgvector), the Dockerfile in topic 10, and build projects 2, 6, 10 and 11 |
 | A 500 MB model download | 12.11.4–12.11.7, which use GPT-2 small; `transformers` downloads it on first run |
 
-Each topic's Code section states which samples were run and which need a key or a GPU. On 20 Dec 2026, 134 of the 139 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 4 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 they passed there and with the latest releases.
+Each topic's Code section states which samples were run and which need a key or a GPU. On 20 Dec 2026, 134 of the 141 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 6 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 the first 4 passed there and with the latest releases, and on 21 Dec 2026 all 6 passed, including the DBOS and Temporal crash tests (the Temporal test downloads the Temporal dev server on its first run).
 
 ## Progress checklist
 
@@ -436,5 +436,5 @@ Copy this list into your notes and tick items as you finish them.
 | 8. Deployment | ☐ | ☐ | ☐ | ☐ 3 | ☐ 33 | ☐ | ☐ |
 | 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 3 | ☐ 42 | ☐ | ☐ |
 | 10. Backend | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
-| 11. Frameworks | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
+| 11. Frameworks | ☐ | ☐ | ☐ | ☐ 3 | ☐ 29 | ☐ | ☐ |
 | 12. Interpretability | ☐ | ☐ | ☐ | ☐ 3 | ☐ 30 | ☐ | ☐ |

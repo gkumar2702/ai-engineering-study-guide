@@ -4,7 +4,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, a [dated 13-week plan](STUDY_GUIDE.md#dated-plan-11-january-to-11-april-2027) from 11 January to 11 April 2027, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
 
-In total: 12 topics, 303 key concepts, 343 interview questions with answers, 86 code samples with 139 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
+In total: 12 topics, 303 key concepts, 345 interview questions with answers, 87 code samples with 141 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
 
 The topics come from a list of 160+ concepts across 8 areas (20 per area, each area ending in a build project), plus 7 design patterns and a 12-stage roadmap. Each topic's build project starts from that list's project for its area.
 
@@ -22,7 +22,7 @@ The topics come from a list of 160+ concepts across 8 areas (20 per area, each a
 | 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching, model pinning | 27 concepts, 33 Q&A, 10 code samples | 6 (1.8 h) |
 | 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback, RL environments | 26 concepts, 42 Q&A, 15 code samples | 13 (6.4 h) |
 | 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 27 Q&A, 6 code samples | 12 (4.3 h) |
-| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 27 Q&A, 6 code samples | 8 (11.4 h) |
+| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 29 Q&A, 7 code samples | 8 (11.4 h) |
 | 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 30 Q&A, 9 code samples | 11 (8.2 h) |
 
 ### Topic 1: LLM basics
@@ -89,11 +89,11 @@ cd ../08_deployment && pytest -q    # deployment calculators, simulations, energ
 cd ../09_finetuning && pytest -q    # LoRA, NF4, data, DPO, distillation detection, self-improvement loops
 cd ../10_backend && pytest -q       # notes API, queue, webhooks, load balancing
 pip install -r ../11_frameworks/requirements.txt   # pinned framework versions (use a separate venv)
-cd ../11_frameworks && pytest -q   # LangGraph crash/resume, Agents SDK, chunking vs embedder, DSPy
+cd ../11_frameworks && pytest -q   # LangGraph, DBOS and Temporal crash/resume, Agents SDK, chunking vs embedder, DSPy
 cd ../12_interpretability && pytest -q   # Shapley, superposition, SAEs, GPT-2 lens, patching, induction heads
 ```
 
-Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 20 Dec 2026, 134 of the 139 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 4 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 they passed there and with the latest releases. The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
+Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 20 Dec 2026, 134 of the 141 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 6 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 the first 4 passed there and with the latest releases, and on 21 Dec 2026 all 6 passed, including the DBOS and Temporal crash tests (the Temporal test downloads the Temporal dev server on its first run). The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
 
 ## Repository layout
 
@@ -124,7 +124,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 │   ├── 08_deployment/                 GPU memory, batching, quantization, speculative decoding, cost, canary, energy, model pinning
 │   ├── 09_finetuning/                 synthetic data, LoRA and QLoRA from scratch, DPO, memory, distillation detection, AI-builds-AI loops, RL environment and GRPO, tests
 │   ├── 10_backend/                    notes API (JWT, cache, idempotency, SSE), SQL demo, job queue, webhooks, load balancing, Dockerfile, CI
-│   ├── 11_frameworks/                 RAG in 3 frameworks, LangGraph crash/resume, Agents SDK, DSPy, overhead
+│   ├── 11_frameworks/                 RAG in 3 frameworks, LangGraph/DBOS/Temporal crash and resume, Agents SDK, DSPy, overhead
 │   └── 12_interpretability/           exact Shapley, superposition, SAEs, GPT-2 logit lens, IG, patching, induction heads, probes, steering, CoT test
 └── requirements.txt
 ```

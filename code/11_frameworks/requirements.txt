@@ -7,5 +7,7 @@ langchain-text-splitters==1.2.0
 llama-index-core==0.14.26
 openai-agents==0.27.0
 dspy==3.5.0
+dbos==3.9.0                  # added 21 Dec 2026 for durable_engines.py
+temporalio==1.38.0           # the first run downloads the Temporal dev server
 sentence-transformers>=3.0
 pytest>=8.0

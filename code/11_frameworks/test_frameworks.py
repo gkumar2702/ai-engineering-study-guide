@@ -56,3 +56,17 @@ def test_dspy_signature_becomes_a_prompt_with_typed_outputs():
     assert (pred.intent, pred.order_id) == ("track", "B2002")
     system = dspy.settings.lm.history[-1]["messages"][0]["content"]
     assert "refund; track; cancel; other" in system
+
+
+@pytest.mark.parametrize("engine", ["dbos", "temporal"])
+def test_durable_engines_skip_finished_steps_and_replay_the_workflow_code(engine, tmp_path):
+    out = subprocess.run([sys.executable, "-W", "ignore", os.path.join(HERE, "durable_engines.py"), engine],
+                         env={**os.environ, "WORK_DIR": str(tmp_path)}, capture_output=True, text=True, check=True)
+    log = (tmp_path / "executions.log").read_text().splitlines()
+    assert log.count("plan") == 1 and log.count("search:tickets") == 1         # recorded results, not re-run
+    assert [l for l in log if l.startswith("call_refund_api")][-1] == "call_refund_api attempt 4"
+    assert "refund issued" in out.stdout
+    if engine == "dbos":                             # the workflow function re-ran on recovery and on the fork
+        assert log.count("workflow body") == 3 and "-> refund cancelled" in out.stdout
+    else:                                            # the new worker replayed the history
+        assert log[0] == "workflow body (replaying=False)" and "workflow body (replaying=True)" in log
