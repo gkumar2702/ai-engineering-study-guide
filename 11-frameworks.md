@@ -183,7 +183,7 @@ Pin versions: these libraries release often (LangGraph, LangChain, CrewAI, Pydan
 | --- | --- |
 | [Anthropic: Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) | Workflow and agent patterns, and when not to use a framework |
 | [LangChain docs](https://docs.langchain.com/oss/python/langchain/overview) and [LangGraph docs](https://docs.langchain.com/oss/python/langgraph/overview) | `create_agent`, middleware, graphs, persistence, interrupts, durable execution |
-| [LangGraph: persistence](https://docs.langchain.com/oss/python/langgraph/persistence), [interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts), [durable execution](https://docs.langchain.com/oss/python/langgraph/durable-execution) | The features used in 11.13.2 |
+| [LangGraph: persistence](https://docs.langchain.com/oss/python/langgraph/persistence), [interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) | The features used in 11.13.2 |
 | [LlamaIndex docs](https://developers.llamaindex.ai/python/framework/) and [Workflows](https://developers.llamaindex.ai/python/framework/understanding/workflows/) | Loading, indexing, querying, event-driven workflows |
 | [Haystack docs](https://docs.haystack.deepset.ai/docs/intro) | Component pipelines for search and RAG |
 | [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) ([guardrails](https://openai.github.io/openai-agents-python/guardrails/), [handoffs](https://openai.github.io/openai-agents-python/handoffs/)) | Agents, handoffs, guardrails, sessions, tracing |
