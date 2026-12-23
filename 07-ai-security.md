@@ -2,7 +2,7 @@
 
 LLM applications add attack surfaces that ordinary web applications don't have. The model treats every piece of text in its context as possible instructions, so an attacker who can get text into that context (a chat message, an email, a web page, a retrieved document, a tool description) can try to steer it. Agents make the consequences larger, because a steered model can call tools. This topic covers the OWASP Top 10 for LLM applications, prompt injection and jailbreaks, protecting data, securing agents and MCP servers, poisoning, and red teaming. The working rule: assume the model can be manipulated, and design the system so that a manipulated model can't do much damage.
 
-[← Back to contents](README.md) · Previous: [← 6. AI system design](06-ai-system-design.md) · Next: [8. Deployment →](08-deployment.md)
+**[Study guide for this topic](study-guides/07-ai-security.md)** · [← Back to contents](README.md) · Previous: [← 6. AI system design](06-ai-system-design.md) · Next: [8. Deployment →](08-deployment.md)
 
 ## Contents
 
@@ -925,6 +925,8 @@ For a lead teaching this topic to analysts and data scientists who know Python, 
 | Keeping the system prompt secret is a security control | Assume users can read it. Keep secrets and access rules out of it | Q10 |
 | Filtering retrieved documents after ranking is as good as filtering before | Both avoid leaks, but post-filtering returns fewer results (1.67 against 2.21 per query), and a cache keyed only by the query leaks anyway | [7.12.2](#7122-access-control-in-retrieval) |
 | If the demo table looks right, the defence is correct | A lookalike-domain bug leaves the lab table unchanged; only the regression tests catch it | Exercise 2 |
+| Checking the user's identity is enough to authorize an agent's action | Injected text can steer the agent while it uses that user's permissions. Limit each task to a narrow grant | Q28 |
+| A new session starts clean | Not if it loads memory that an attacker wrote to earlier. Never take permissions or approvals from memory | [7.8](#78-poisoning-and-supply-chain), Q29 |
 
 ### The hardest idea, explained
 

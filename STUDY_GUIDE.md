@@ -30,6 +30,7 @@ This file is the plan for working through the repository. It says what order to 
 | Key concepts | 314 | the "Key concepts" table in each topic |
 | Interview questions with model answers | 356 | the "Interview Q&A" section; click a question to show its answer |
 | Code samples | 90, with 176 tests | `code/`, explained in each topic's "Code" section |
+| Weekly study guides | 12 | [study-guides/](study-guides/README.md): one page per topic, with tick boxes for each session |
 | Case studies | 12 | [case-studies.md](case-studies.md): published AI systems, with 60-second answers |
 | Videos | 110, about 82 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
@@ -134,7 +135,7 @@ For dates, see the [dated plan](#dated-plan-11-january-to-11-april-2027) below, 
 
 ## Dated plan: 11 January to 11 April 2027
 
-The [13-week plan](#13-week-plan) with dates, for interview preparation, starting on Monday 11 January 2027. Each topic now ends with a Teaching notes section and two questions added in the 20 Dec 2026 review; this plan builds both into the week.
+The [13-week plan](#13-week-plan) with dates, for interview preparation, starting on Monday 11 January 2027. Each topic now ends with a Teaching notes section and two questions added in the 20 Dec 2026 review; this plan builds both into the week. For a page of tick boxes for each week, use the [weekly study guides](study-guides/README.md).
 
 ### Weekly routine
 

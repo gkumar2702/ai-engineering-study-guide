@@ -2,7 +2,7 @@
 
 An AI feature runs inside an ordinary web service. Users log in, call an API, wait for a slow model call or a streamed answer, and expect retries not to charge them twice. Interviews for AI engineering roles test this layer as much as the model layer: API design, authentication, databases and indexes, caching, queues and background jobs, webhooks, rate limits, retries and timeouts, streaming, load balancing, and how the service is built, deployed and monitored. This topic covers each one and builds a small notes API that uses all of them.
 
-[← Back to contents](README.md) · Previous: [← 9. Fine-tuning](09-fine-tuning.md) · Next: [11. Frameworks →](11-frameworks.md)
+**[Study guide for this topic](study-guides/10-backend.md)** · [← Back to contents](README.md) · Previous: [← 9. Fine-tuning](09-fine-tuning.md) · Next: [11. Frameworks →](11-frameworks.md)
 
 ## Contents
 

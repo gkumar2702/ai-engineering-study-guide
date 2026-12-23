@@ -2,7 +2,7 @@
 
 Deployment questions cover two paths: calling a hosted model through an API, or running an open model on your own GPUs. Self-hosting interviews go into how inference works on a GPU: why decoding is limited by memory bandwidth, what fills GPU memory (weights and the KV cache), and the techniques serving engines use to get more out of each GPU (continuous batching, PagedAttention, prefix caching, quantization, speculative decoding). Both paths share the operational questions: autoscaling and cold starts, versioning, shadow and canary releases, latency SLOs, drift and cost monitoring.
 
-[← Back to contents](README.md) · Previous: [← 7. AI security](07-ai-security.md) · Next: [9. Fine-tuning →](09-fine-tuning.md)
+**[Study guide for this topic](study-guides/08-deployment.md)** · [← Back to contents](README.md) · Previous: [← 7. AI security](07-ai-security.md) · Next: [9. Fine-tuning →](09-fine-tuning.md)
 
 ## Contents
 

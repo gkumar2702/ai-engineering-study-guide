@@ -2,7 +2,7 @@
 
 Retrieval-augmented generation (RAG) fetches relevant text at request time and puts it in the prompt, so the model answers from your documents instead of from memory. Most RAG failures are retrieval failures, so interviews focus on chunking, hybrid search, reranking and the metrics that show whether the right chunk was found.
 
-[← Back to contents](README.md) · Previous: [← 1. LLM basics](01-llm-basics.md) · Next: [3. AI agents, memory and MCP →](03-ai-agents-memory-and-mcp.md)
+**[Study guide for this topic](study-guides/02-rag-and-retrieval-metrics.md)** · [← Back to contents](README.md) · Previous: [← 1. LLM basics](01-llm-basics.md) · Next: [3. AI agents, memory and MCP →](03-ai-agents-memory-and-mcp.md)
 
 ## Contents
 

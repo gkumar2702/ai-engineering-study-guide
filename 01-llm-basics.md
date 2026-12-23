@@ -2,7 +2,7 @@
 
 An LLM predicts the next token from the tokens before it, one token at a time. Every topic in this file (tokenization, attention, sampling, the KV cache, prompting, structured output, training stages) is either a step in that loop or a way to control it.
 
-[← Back to contents](README.md) · Next: [2. RAG and retrieval metrics →](02-rag-and-retrieval-metrics.md)
+**[Study guide for this topic](study-guides/01-llm-basics.md)** · [← Back to contents](README.md) · Next: [2. RAG and retrieval metrics →](02-rag-and-retrieval-metrics.md)
 
 ## Contents
 

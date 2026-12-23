@@ -2,7 +2,7 @@
 
 An eval is a repeatable test of an LLM system: fixed inputs, a way to grade the outputs, and a score you track across versions. Interviewers test whether you can build evals from real failures instead of generic metrics, grade outputs with code, LLM judges and people, check that an LLM judge agrees with human labels before you rely on it, read eval results with the right statistics, and run evals in CI and production.
 
-[← Back to contents](README.md) · Previous: [← 3. AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) · Next: [5. Seven design patterns →](05-design-patterns.md)
+**[Study guide for this topic](study-guides/04-evals.md)** · [← Back to contents](README.md) · Previous: [← 3. AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) · Next: [5. Seven design patterns →](05-design-patterns.md)
 
 ## Contents
 
@@ -987,6 +987,7 @@ For a lead teaching this topic to analysts and data scientists who know Python, 
 | A 1–5 score carries more information than pass/fail | Raters disagree on what separates a 3 from a 4. Several binary checks are easier to act on and to validate | Q10 |
 | Reading the agent's final message tells you whether it succeeded | In 4.8.4 the agent twice claimed a refund it never made. Check the end state | Q15, [4.8.4](#484-grading-an-agent-over-repeated-trials) |
 | Start with a framework's built-in metrics, such as "helpfulness" | Read traces first and build graders for the failures you find | Q3 |
+| The average outcome in the logs shows how a new policy would do | The old policy chose who got which action. In 4.8.5 the plain average reverses the decision; reweight by the logged probabilities, or run an A/B test | Q28, [4.8.5](#485-estimating-a-new-policy-from-logs) |
 
 ### The hardest idea, explained
 

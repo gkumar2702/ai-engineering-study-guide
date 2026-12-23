@@ -2,7 +2,7 @@
 
 These seven patterns come up again and again in LLM products: RAG, fine-tuning, caching, guardrails with defensive UX, user feedback, agentic evals and LLM observability. The list follows Eugene Yan's [Patterns for building LLM-based systems and products](https://eugeneyan.com/writing/llm-patterns/), with agentic evals and observability added. Interviewers ask which pattern solves which problem, what each costs, and how they fit together in one request path. RAG, evals and fine-tuning have their own topics; this one covers all seven briefly and goes deeper into caching, guardrails and defensive UX, feedback loops and observability.
 
-[← Back to contents](README.md) · Previous: [← 4. Evals](04-evals.md) · Next: [6. AI system design →](06-ai-system-design.md)
+**[Study guide for this topic](study-guides/05-design-patterns.md)** · [← Back to contents](README.md) · Previous: [← 4. Evals](04-evals.md) · Next: [6. AI system design →](06-ai-system-design.md)
 
 ## Contents
 

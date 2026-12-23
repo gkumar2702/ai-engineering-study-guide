@@ -2,7 +2,7 @@
 
 Interpretability is the study of why a model produced an output: which inputs mattered, what the model represents internally, and which internal computations led to the answer. In interviews it comes up in two forms. Data science and applied ML roles ask about explaining tabular models to stakeholders and regulators (SHAP, permutation importance, their failure modes). AI engineering and research roles ask about language models: probes and steering vectors, attention and attribution, mechanistic interpretability (features, superposition, sparse autoencoders, circuits), and whether a model's written reasoning reflects what it computed. This topic covers both, with code that runs on a laptop CPU, including experiments on the real GPT-2 small that reproduce published results.
 
-[← Back to contents](README.md) · Previous: [← 11. Frameworks](11-frameworks.md) · Last topic
+**[Study guide for this topic](study-guides/12-interpretability.md)** · [← Back to contents](README.md) · Previous: [← 11. Frameworks](11-frameworks.md) · Last topic
 
 ## Contents
 

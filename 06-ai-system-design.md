@@ -2,7 +2,7 @@
 
 AI system design interviews ask you to design a product around LLM calls: a support assistant, a document pipeline, an agent platform. The model is one component. The interview tests the rest: estimating cost, latency and rate-limit headroom; routing between models; caching; streaming; surviving provider errors with retries, circuit breakers and fallbacks; choosing batch or real-time; isolating tenants; and keeping context within token budgets.
 
-[← Back to contents](README.md) · Previous: [← 5. Seven design patterns](05-design-patterns.md) · Next: [7. AI security →](07-ai-security.md)
+**[Study guide for this topic](study-guides/06-ai-system-design.md)** · [← Back to contents](README.md) · Previous: [← 5. Seven design patterns](05-design-patterns.md) · Next: [7. AI security →](07-ai-security.md)
 
 ## Contents
 
@@ -958,6 +958,7 @@ For a lead teaching this topic to analysts and data scientists who know Python, 
 | Streaming makes responses faster | Total time is the same. The first words appear sooner, which is what users notice in chat | Q15 |
 | A model-based router beats a simple rule | In 6.10.4 the length rule made fewer mistakes than the embedding router. Always compare with simple baselines | [6.10.4](#6104-evaluating-routing-policies) |
 | Rate limits are a monthly quota | They are per-minute token buckets per model, with ramp limits on sudden increases | [6.5](#65-reliability-errors-retries-fallbacks), Q3 |
+| A generated SQL query that runs is correct | It can join or filter wrongly and still return rows. Compare result sets with reviewed answers | Q28 |
 
 ### The hardest idea, explained
 

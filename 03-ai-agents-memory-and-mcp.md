@@ -2,7 +2,7 @@
 
 An agent is an LLM running in a loop: it picks a tool, reads the result, and decides the next step until it reaches an answer or a stop condition. Interviews test four things: when an agent is the right design instead of a fixed workflow, how the loop is controlled (tools, stop conditions, approvals, state), how context and memory are managed, and how MCP connects agents to tools. Section 3.6 covers how agents and crawlers should behave on the open web: robots.txt, usage signals, llms.txt and bot verification.
 
-[← Back to contents](README.md) · Previous: [← 2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) · Next: [4. Evals →](04-evals.md)
+**[Study guide for this topic](study-guides/03-ai-agents-memory-and-mcp.md)** · [← Back to contents](README.md) · Previous: [← 2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) · Next: [4. Evals →](04-evals.md)
 
 ## Contents
 
@@ -1573,6 +1573,9 @@ For a lead teaching this topic to analysts and data scientists who know Python, 
 | Long-term memory means storing every message in a vector database | Decide what is worth writing, replace contradicted facts, and rewrite the task into a memory query before recall | [3.5](#35-memory-and-state), [3.9.3](#393-short-term-compaction-and-long-term-memory) |
 | MCP is an agent framework | MCP is a protocol for connecting a host to tools and data. It doesn't run the loop, choose tools or keep memory | [3.4](#34-mcp-on-one-page), Q10 |
 | robots.txt protects private pages | It's a request that well-behaved bots follow, and it tells everyone where the private paths are. Use authentication | [3.6](#robotstxt-rules-rfc-9309) |
+| Once a person approves an action, it is safe to run later | The facts can change between the approval and the action. Re-check them, then make the write conditional on what you read | [3.2](#when-a-tool-call-changes-something), Q32 |
+| A rule the user states once holds for the whole run | Compaction can drop it. Pin the rule outside the summary, and have the tool enforce the ones that matter | [3.5](#what-compaction-and-old-memories-get-wrong), Q35 |
+| The task is done when the agent says so | That is a claim. Code should check the real system against a condition set before the run | Q37 |
 
 ### The hardest idea, explained
 

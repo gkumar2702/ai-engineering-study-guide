@@ -25,6 +25,8 @@ The topics come from a list of 160+ concepts across 8 areas (20 per area, each a
 | 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 29 Q&A, 7 code samples | 8 (11.4 h) |
 | 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 30 Q&A, 9 code samples | 11 (8.2 h) |
 
+**[Weekly study guides](study-guides/README.md):** one page per topic with tick boxes for each session, every interview question, and the week's case study.
+
 **[Case studies](case-studies.md):** 12 published AI systems (Uber, DoorDash, GitHub, Notion, Stripe and others), with what each company claims, what it leaves out, and 60-second interview answers.
 
 ### Topic 1: LLM basics
@@ -115,6 +117,7 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 10-backend.md
 ├── 11-frameworks.md
 ├── 12-interpretability.md
+├── study-guides/                      one page per topic: what to do in each session, with tick boxes
 ├── case-studies.md                    12 published AI systems, with claims and gaps
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
