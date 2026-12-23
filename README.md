@@ -4,7 +4,7 @@ Study notes for AI engineer, applied scientist and senior data scientist intervi
 
 **Start with the [study guide](STUDY_GUIDE.md).** It has 13-week, 6-week and 2-week plans, a [dated 13-week plan](STUDY_GUIDE.md#dated-plan-11-january-to-11-april-2027) from 11 January to 11 April 2027, the order to take the topics in, which videos to watch first, which MOOC part to take each week and which full course to take afterwards, how the build projects connect, how to revise and run mock interviews, and how to answer questions about AI trends.
 
-In total: 12 topics, 303 key concepts, 345 interview questions with answers, 87 code samples with 141 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
+In total: 12 topics, 314 key concepts, 356 interview questions with answers, 90 code samples with 176 tests, 110 free videos (about 82 hours), 50 MOOC entries and 12 build projects.
 
 The topics come from a list of 160+ concepts across 8 areas (20 per area, each area ending in a build project), plus 7 design patterns and a 12-stage roadmap. Each topic's build project starts from that list's project for its area.
 
@@ -14,16 +14,18 @@ The topics come from a list of 160+ concepts across 8 areas (20 per area, each a
 | --- | --- | --- | --- | --- |
 | 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 26 concepts, 23 Q&A, 5 code samples | 12 (16.5 h) |
 | 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 24 Q&A, 8 code samples | 8 (10.4 h) |
-| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct, AI crawlers and llms.txt | 23 concepts, 30 Q&A, 8 code samples | 8 (5.6 h) |
-| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 28 concepts, 27 Q&A, 4 code samples | 8 (5.1 h) |
+| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct, AI crawlers and llms.txt | 30 concepts, 37 Q&A, 10 code samples | 8 (5.6 h) |
+| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 29 concepts, 28 Q&A, 5 code samples | 8 (5.1 h) |
 | 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 25 concepts, 26 Q&A, 5 code samples | 7 (2.3 h) |
-| 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 27 Q&A, 6 code samples | 10 (6.3 h) |
-| 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 24 concepts, 27 Q&A, 4 code samples | 7 (3.9 h) |
+| 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 28 Q&A, 6 code samples | 10 (6.3 h) |
+| 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 27 concepts, 29 Q&A, 4 code samples | 7 (3.9 h) |
 | 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching, model pinning | 27 concepts, 33 Q&A, 10 code samples | 6 (1.8 h) |
 | 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback, RL environments | 26 concepts, 42 Q&A, 15 code samples | 13 (6.4 h) |
 | 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 27 Q&A, 6 code samples | 12 (4.3 h) |
 | 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 29 Q&A, 7 code samples | 8 (11.4 h) |
 | 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 30 Q&A, 9 code samples | 11 (8.2 h) |
+
+**[Case studies](case-studies.md):** 12 published AI systems (Uber, DoorDash, GitHub, Notion, Stripe and others), with what each company claims, what it leaves out, and 60-second interview answers.
 
 ### Topic 1: LLM basics
 [1.1 Request flow](01-llm-basics.md#11-how-one-request-flows-through-the-model) · [1.2 Key concepts](01-llm-basics.md#12-key-concepts) · [1.3 Formulas](01-llm-basics.md#13-core-formulas) · [1.4 Read and watch](01-llm-basics.md#14-read-and-watch) · [1.5 Interview Q&A](01-llm-basics.md#15-interview-qa) · [1.6 Code](01-llm-basics.md#16-code) · [1.7 Build project](01-llm-basics.md#17-build-project) · [Teaching notes](01-llm-basics.md#teaching-notes)
@@ -81,8 +83,8 @@ Every topic's "Read and watch" section has four parts after the papers and docs:
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cd code/02_rag && python hybrid_eval.py && pytest -q   # chunking tests
-cd ../03_agents && pytest -q test_web.py test_mcp_client.py   # robots.txt, llms.txt agent, bot verification, MCP server (needs mcp)
-cd ../04_evals && pytest -q          # regression gate on the topic 2 retriever
+cd ../03_agents && pytest -q         # side effects, compaction and memory, robots.txt, bot verification, MCP server (needs mcp)
+cd ../04_evals && pytest -q          # regression gate on the topic 2 retriever, estimating a policy from logs
 cd ../06_system_design && pytest -q # gateway tests
 cd ../07_security && pytest -q      # security regression tests
 cd ../08_deployment && pytest -q    # deployment calculators, simulations, energy and pinning (the GPT-2 test is skipped if GPT-2 is not cached)
@@ -93,7 +95,7 @@ cd ../11_frameworks && pytest -q   # LangGraph, DBOS and Temporal crash/resume, 
 cd ../12_interpretability && pytest -q   # Shapley, superposition, SAEs, GPT-2 lens, patching, induction heads
 ```
 
-Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 20 Dec 2026, 134 of the 141 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 6 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 the first 4 passed there and with the latest releases, and on 21 Dec 2026 all 6 passed, including the DBOS and Temporal crash tests (the Temporal test downloads the Temporal dev server on its first run). The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
+Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set. Each topic file says which samples were run and which were only syntax-checked. On 23 Dec 2026, 165 of the 176 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12); 4 more need GPT-2 small, which was not cached that day, and last passed on 20 Dec. The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 6 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 the first 4 passed there and with the latest releases, and on 23 Dec 2026 they passed again after the guide's text changed; on 21 Dec 2026 all 6 passed, including the DBOS and Temporal crash tests (the Temporal test downloads the Temporal dev server on its first run). The [study guide](STUDY_GUIDE.md#setup-and-costs) lists which samples need an API key, a GPU, Postgres, Redis or Docker.
 
 ## Repository layout
 
@@ -113,11 +115,12 @@ Scripts that call a model use the Anthropic SDK and need `ANTHROPIC_API_KEY` set
 ├── 10-backend.md
 ├── 11-frameworks.md
 ├── 12-interpretability.md
+├── case-studies.md                    12 published AI systems, with claims and gaps
 ├── code/
 │   ├── 01_llm_basics/                 BPE, attention, sampling, KV cache, structured output
 │   ├── 02_rag/                        chunking (incl. heading-aware), BM25, HNSW, hybrid + rerank eval, citations, pgvector
-│   ├── 03_agents/                     agent loop with guards, MCP server + client, memory, LangGraph approval, robots.txt, web agent, bot verification, idempotent retries
-│   ├── 04_evals/                      eval statistics, LLM judge + calibration, pytest regression gate, agent eval
+│   ├── 03_agents/                     agent loop with guards, MCP server + client, memory, LangGraph approval, robots.txt, web agent, bot verification, idempotent retries, sagas and stale approvals, compaction and stale memory
+│   ├── 04_evals/                      eval statistics, LLM judge + calibration, pytest regression gate, agent eval, estimating a policy from logs
 │   ├── 05_patterns/                   semantic cache, guardrails, OpenTelemetry tracing, feedback loop
 │   ├── 06_system_design/              capacity and cost calculator, LLM gateway + tests, router evaluation
 │   ├── 07_security/                   prompt-injection lab, RAG access control, security tests

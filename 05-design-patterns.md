@@ -309,6 +309,8 @@ Embed each query, look up the nearest cached query, and return its answer if the
 
 The provider stores the model's processed state (the KV cache) for a prompt prefix. A later request with an identical prefix, within the TTL, starts from that state instead of reprocessing it. On the Claude API you mark the end of the cacheable prefix with `cache_control`; the prefix covers tools, then system, then messages. Writes cost 1.25× base input (5-minute TTL) or 2× (1 hour), and reads cost 0.1× on most models (0.05× on Opus 5.5 and Sonnet 5.5, 0.025× on Fable 5.1 and 5.2), so a prefix used twice already saves money. A single top-level `cache_control` (automatic caching) does this for a growing conversation without placing breakpoints by hand. Structure: tools and system prompt first, then long static documents, then the conversation, with the user's new message last. Keep timestamps, request ids and per-user data out of the prefix: one changed token invalidates everything after it. Check `cache_read_input_tokens` in the usage to confirm hits.
 
+Company example: [Manus](case-studies.md#manus-keep-the-prompt-prefix-stable) keeps the prefix stable and the context append-only, and blocks tools instead of removing their definitions.
+
 </details>
 
 <details>
@@ -332,6 +334,8 @@ For response caches: hit rate, wrong-hit rate (sample hits and have people or a 
 
 In layers ([5.5](#55-guardrails-and-defensive-ux)). Input: length limits, PII redaction, prompt-injection detection, topic scope. Retrieval: access control so users only retrieve documents they may see, and retrieved text treated as data. Output: schema validation, citations checked against retrieved documents, grounding checks, safety classifiers, PII and secret leak checks, a canary token for system-prompt leaks. Actions: tool allowlists, limits and human approval in code. Each check needs a defined failure action: redact, retry with the error message, fall back to a safe reply, or route to a person. [5.10.2](#5102-input-and-output-guardrails-with-retry-and-fallback) implements these.
 
+Company example: [DoorDash](case-studies.md#doordash-guardrails-for-a-support-chatbot) checks every support reply against the help article before the user sees it.
+
 </details>
 
 <details>
@@ -345,6 +349,8 @@ Write the product-specific checks yourself: schema validation, citation checks, 
 <summary><b>Q11. Guardrails add latency. How do you keep it low?</b></summary>
 
 Run fast deterministic checks (regex, schema, length) first and call model-based checks only when needed. Run input checks in parallel with retrieval, and cancel the request if a check fails. Use small classifiers instead of a large LLM for classification. For streaming output, check chunks as they arrive and stop the stream on a violation, or buffer only the parts that need checking (for example, hold back a reply until its citations are verified). Cache classifier results for repeated inputs. Measure guardrail latency per span in traces ([5.10.3](#5103-tracing-a-rag-request-with-opentelemetry)) so you can see what each check costs.
+
+Company example: [DoorDash](case-studies.md#doordash-guardrails-for-a-support-chatbot) runs a cheap similarity check on every reply and calls an LLM only when that check fails.
 
 </details>
 

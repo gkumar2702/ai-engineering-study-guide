@@ -121,7 +121,7 @@ In [11.13.2](#11132-langgraph-crash-resume-retry-fork) a child process is killed
 
 **LlamaIndex** focuses on connecting models to data: loaders (LlamaHub), parsers (LlamaParse for complex PDFs), node parsers (chunkers), indexes (`VectorStoreIndex`, summary, keyword, property graph), retrievers, rerankers, query engines (retrieve then synthesise) and chat engines, plus **Workflows**, an event-driven way to write multi-step applications: each step receives an event and returns another event, which triggers the next step.
 
-Know the defaults, because they decide quality before any tuning: `SentenceSplitter` makes 1,024-token chunks with 200 tokens of overlap, and retrievers return the top 2. LangChain's `RecursiveCharacterTextSplitter` defaults to 4,000 characters with 200 overlap. Common embedding models read 256–512 tokens and silently cut the rest. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), with all-MiniLM-L6-v2 (256 tokens), 85–90% of default-size chunks were longer than the embedder reads. Hit rates at top-3 looked similar (84% for the defaults, 78–88% for sized chunks), but only because each default chunk is about 560–670 tokens: within a budget of 400 tokens of retrieved context, default chunks found the answer for 50–59% of questions and chunks sized to the embedder for 78–88%.
+Know the defaults, because they decide quality before any tuning: `SentenceSplitter` makes 1,024-token chunks with 200 tokens of overlap, and retrievers return the top 2. LangChain's `RecursiveCharacterTextSplitter` defaults to 4,000 characters with 200 overlap. Common embedding models read 256–512 tokens and silently cut the rest. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), with all-MiniLM-L6-v2 (256 tokens), 87–91% of default-size chunks were longer than the embedder reads. Hit rates at top-3 looked similar (84% for the defaults, 78–88% for sized chunks), but only because each default chunk is about 600–725 tokens: within a budget of 400 tokens of retrieved context, default chunks found the answer for 53–62% of questions and chunks sized to the embedder for 78–88%.
 
 LlamaIndex also embeds each node's metadata with its text by default (`file: …`, `section: …` in the demo), and counts it toward the chunk size; LangChain embeds only `page_content`. Metadata such as titles and section headings can help retrieval, but it also uses part of the embedder's input, and fields such as ids or dates can add noise. Control it per document with `excluded_embed_metadata_keys`.
 
@@ -324,13 +324,13 @@ Loaders and connectors for many sources, parsers for PDFs and tables (LlamaParse
 <details>
 <summary><b>Q12. Your RAG system built with framework defaults retrieves poorly. Where do you look first?</b></summary>
 
-At chunk size against the embedding model's input limit: many embedders read 256 or 512 tokens and silently truncate, while LlamaIndex defaults to 1,024-token chunks and LangChain's recursive splitter to 4,000 characters. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), 85–90% of default chunks exceeded MiniLM's 256 tokens, and within a 400-token context budget the defaults found the answer for 50–59% of questions against 78–88% for chunks sized to the embedder. Then top-k (LlamaIndex returns 2 by default), missing hybrid search for exact terms such as ids, missing reranking, and lost metadata such as section headings. I would measure each change with a retrieval evaluation set rather than by looking at answers.
+At chunk size against the embedding model's input limit: many embedders read 256 or 512 tokens and silently truncate, while LlamaIndex defaults to 1,024-token chunks and LangChain's recursive splitter to 4,000 characters. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), 87–91% of default chunks exceeded MiniLM's 256 tokens, and within a 400-token context budget the defaults found the answer for 53–62% of questions against 78–88% for chunks sized to the embedder. Then top-k (LlamaIndex returns 2 by default), missing hybrid search for exact terms such as ids, missing reranking, and lost metadata such as section headings. I would measure each change with a retrieval evaluation set rather than by looking at answers.
 </details>
 
 <details>
 <summary><b>Q13. Why can a top-k hit rate be misleading when comparing chunking strategies?</b></summary>
 
-Because larger chunks contain more text, so top-3 with 500-token chunks covers about three times as much of the corpus as top-3 with 150-token chunks. In the demo all pipelines scored 69–88% at top-3, but the default-chunk pipelines sent about 1,660–1,750 tokens of context per question against about 385–425 for small chunks. A fair comparison fixes the context budget (tokens passed to the model), since that is what costs money, adds latency and dilutes the model's attention. At a fixed 400-token budget, sized chunks scored 28–29 points higher within each framework.
+Because larger chunks contain more text, so top-3 with 500-token chunks covers about three times as much of the corpus as top-3 with 150-token chunks. In the demo all pipelines scored 69–88% at top-3, but the default-chunk pipelines sent about 1,710–1,720 tokens of context per question against about 385–425 for small chunks. A fair comparison fixes the context budget (tokens passed to the model), since that is what costs money, adds latency and dilutes the model's attention. At a fixed 400-token budget, sized chunks scored 25 points higher within each framework.
 </details>
 
 <details>
@@ -519,7 +519,7 @@ All scripts are in [`code/11_frameworks/`](code/11_frameworks/) and were run on 
 
 ### 11.13.1 One retrieval task in three frameworks
 
-File: [`rag_frameworks.py`](code/11_frameworks/rag_frameworks.py). The corpus is the explanatory sections of topics 1–10 of this guide (Q&A, code, link tables and teaching notes removed). Because the corpus is the guide itself, the figures change when topics 1–10 are edited: on 13 Dec 2026 it was 66 sections and 22,079 words, and the output below is from 20 Dec 2026, after the review of topics 1–10 added material. One question's answer phrase was a perplexity figure that changed when topic 8 was re-run; it now matches wording instead of a measured number. Each of the 32 questions is paraphrased and has a phrase that the answer contains; a question is a hit if a retrieved chunk contains it. All pipelines use the same embedding model and cosine similarity; only chunking differs.
+File: [`rag_frameworks.py`](code/11_frameworks/rag_frameworks.py). The corpus is the explanatory sections of topics 1–10 of this guide (Q&A, code, link tables and teaching notes removed). Because the corpus is the guide itself, the figures change when topics 1–10 are edited: on 13 Dec 2026 it was 66 sections and 22,079 words, and the output below is from 23 Dec 2026, after new material was added to topics 3, 4, 7 and 9 (on 20 Dec it was 69 sections and 30,959 words, and the ranking of the pipelines was the same). One question's answer phrase was a perplexity figure that changed when topic 8 was re-run; it now matches wording instead of a measured number. Each of the 32 questions is paraphrased and has a phrase that the answer contains; a question is a hit if a retrieved chunk contains it. All pipelines use the same embedding model and cosine similarity; only chunking differs.
 
 ```python
 def langchain_retriever(sections, chunk_size: int | None = None, chunk_overlap: int | None = None):
@@ -576,22 +576,22 @@ def llamaindex_retriever(sections, chunk_size: int | None = None, chunk_overlap:
 ```
 
 ```text
-Corpus: 69 sections, 30,959 words; 32 questions (1 question = 3.1 points); embedder reads 256 tokens
+Corpus: 69 sections, 32,467 words; 32 questions (1 question = 3.1 points); embedder reads 256 tokens
 
 pipeline                                      chunks med tok   >256  hit@3  ctx@3 hit<=400 hit<=1200 build s query ms
-plain: 120 words + section heading               353     201    14%    78%    575      56%       88%     1.1      4.1
-plain: 120 words, no heading                     353     188    10%    69%    531      56%       88%     1.0      3.5
-LangChain defaults (4,000 chars)                  86     561    85%    84%   1659      50%       59%     0.7      4.3
-LangChain, 700 chars, 100 overlap                412     141     0%    78%    424      78%       84%     0.9      6.5
-LlamaIndex defaults (1,024 tokens)                83     668    90%    84%   1754      59%       62%     1.1      4.7
-LlamaIndex, 160 tokens, 30 overlap               451     157     0%    88%    384      88%       94%     1.3     10.6
+plain: 120 words + section heading               370     200    13%    78%    579      56%       88%     1.2      4.6
+plain: 120 words, no heading                     370     188     9%    69%    539      56%       88%     1.1      4.3
+LangChain defaults (4,000 chars)                  89     603    87%    84%   1706      53%       62%     1.1      5.2
+LangChain, 700 chars, 100 overlap                429     141     0%    78%    426      78%       84%     1.0      7.6
+LlamaIndex defaults (1,024 tokens)                86     725    91%    84%   1720      62%       66%     3.8      5.4
+LlamaIndex, 160 tokens, 30 overlap               471     157     0%    88%    385      88%       94%     1.4      8.8
 Some nodes are missing content, skipping them...
-LlamaIndex, 160 tokens, metadata not embedded    450     137     0%    81%    385      81%       97%     1.1      8.0
+LlamaIndex, 160 tokens, metadata not embedded    470     136     0%    81%    385      81%       97%     1.2      8.6
 ```
 
-`med tok` and `>256` describe the text each embedder receives (for LlamaIndex, the chunk plus its metadata); `>256` is the share longer than the 256 tokens all-MiniLM-L6-v2 reads, and the rest of those chunks is never embedded. `ctx@3` is the average number of tokens in the top 3 chunks. `hit<=400` and `hit<=1200` take chunks in rank order until the next one would exceed that many tokens, always keeping the first, so a single default chunk of about 500 tokens still counts at the 400 budget. LlamaIndex's message about missing content refers to one empty node it skipped.
+`med tok` and `>256` describe the text each embedder receives (for LlamaIndex, the chunk plus its metadata); `>256` is the share longer than the 256 tokens all-MiniLM-L6-v2 reads, and the rest of those chunks is never embedded. `ctx@3` is the average number of tokens in the top 3 chunks. `hit<=400` and `hit<=1200` take chunks in rank order until the next one would exceed that many tokens, always keeping the first, so a single default chunk of about 600 tokens still counts at the 400 budget. LlamaIndex's message about missing content refers to one empty node it skipped.
 
-At top-3 the pipelines look similar (69–88%), because default chunks are about 4 times longer and so cover more text. With the context capped, chunks sized to the embedder win clearly: at 400 tokens, 78–88% against 50–59%; at 1,200 tokens, 84–97% against 59–62%. The default pipelines need about 1,700 tokens of context to reach the hit rate the small chunks reach with about 400. Adding the section heading to plain chunks raised top-3 from 69% to 78% but made no difference at a fixed budget, because the headings use tokens. Turning off LlamaIndex's metadata embedding lowered its sized-chunk result at 400 tokens from 88% to 81%, so most of its lead over LangChain's sized chunks (78%) came from embedding the section headings rather than from the framework; the remaining difference is 1 question. With 32 questions, one question is 3.1 points, so differences under about 10 points between rows are not reliable; the default-versus-sized gap at a fixed budget is larger than that in all four comparisons. Build times are about 1 s for all pipelines, and query times (3–11 ms) are mostly the time to embed the question on this laptop.
+At top-3 the pipelines look similar (69–88%), because default chunks are more than 4 times longer and so cover more text. With the context capped, chunks sized to the embedder win clearly: at 400 tokens, 78–88% against 53–62%; at 1,200 tokens, 84–97% against 62–66%. The default pipelines need about 1,700 tokens of context to reach the hit rate the small chunks reach with about 400. Adding the section heading to plain chunks raised top-3 from 69% to 78% but made no difference at a fixed budget, because the headings use tokens. Turning off LlamaIndex's metadata embedding lowered its sized-chunk result at 400 tokens from 88% to 81%, so most of its lead over LangChain's sized chunks (78%) came from embedding the section headings rather than from the framework; the remaining difference is 1 question. With 32 questions, one question is 3.1 points, so differences under about 10 points between rows are not reliable; the default-versus-sized gap at a fixed budget is larger than that in all four comparisons. Build times are about 1 s (the 3.8 s above was 1.2 s in a second run), and query times (4–9 ms) are mostly the time to embed the question on this laptop.
 
 ### 11.13.2 LangGraph: crash, resume, retry, fork
 
@@ -958,7 +958,7 @@ For a lead teaching this topic to analysts and data scientists who have used pan
 | Belief | What is true | Where |
 | --- | --- | --- |
 | A framework is required to build an LLM application | Most patterns in this guide take 100–200 lines without one. Use a framework where it removes real work: durable state, ingestion, tracing | [11.1](#111-do-you-need-a-framework) |
-| The framework's defaults are reasonable starting points | 85–90% of default chunks were longer than the embedder reads; within 400 tokens of context they found the answer for 50–59% of questions against 78–88% for sized chunks | [11.13.1](#11131-one-retrieval-task-in-three-frameworks) |
+| The framework's defaults are reasonable starting points | 87–91% of default chunks were longer than the embedder reads; within 400 tokens of context they found the answer for 53–62% of questions against 78–88% for sized chunks | [11.13.1](#11131-one-retrieval-task-in-three-frameworks) |
 | Higher top-k hit rate means better retrieval | Bigger chunks cover more text per hit. Compare at a fixed token budget | Q13 |
 | A durable-execution engine resumes at the line where the process died | DBOS and Temporal run the workflow code again from its first line and return recorded results for finished steps; LangGraph runs the interrupted node again from its start | [11.13.7](#11137-the-same-flow-on-dbos-and-temporal), Q29 |
 | A checkpointer means each step runs exactly once | Steps after the last saved checkpoint run again after a crash, and resuming an interrupt re-runs its node from the start | [11.4](#114-langchain-and-langgraph), Q7, Q8 |
@@ -991,7 +991,7 @@ The rule is the same as for an Airflow task: a checkpointer decides where a run 
 
 - **(a)** 1 − 256/668 = **62%** of the chunk is cut off before embedding. Its vector describes only the first 256 tokens, so a question about the rest of the chunk has to match on unrelated text.
 - **(b) Default chunks:** **1** chunk, which already exceeds the budget; the rule keeps it anyway. **Sized chunks:** **2** (314 tokens). A third would bring it to 471.
-- **(c)** Three default chunks average about 1,750 tokens, more than 4 times the text of three sized chunks (about 385). A chunk can contain the answer phrase even when its embedding matched something else in it. That is why the comparison uses a fixed budget: the budget is what you pay for and what the model has to read.
+- **(c)** Three default chunks average about 1,720 tokens, more than 4 times the text of three sized chunks (about 385). A chunk can contain the answer phrase even when its embedding matched something else in it. That is why the comparison uses a fixed budget: the budget is what you pay for and what the model has to read.
 
 </details>
 

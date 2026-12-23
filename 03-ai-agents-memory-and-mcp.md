@@ -8,9 +8,11 @@ An agent is an LLM running in a loop: it picks a tool, reads the result, and dec
 
 - [3.1 Workflows vs agents](#31-workflows-vs-agents)
 - [3.2 The agent loop](#32-the-agent-loop)
+  - [When a tool call changes something](#when-a-tool-call-changes-something)
 - [3.3 Key concepts](#33-key-concepts)
 - [3.4 MCP on one page](#34-mcp-on-one-page)
 - [3.5 Memory and state](#35-memory-and-state)
+  - [What compaction and old memories get wrong](#what-compaction-and-old-memories-get-wrong)
 - [3.6 Agents and crawlers on the web](#36-agents-and-crawlers-on-the-web)
   - [Four kinds of AI bot](#four-kinds-of-ai-bot)
   - [robots.txt rules (RFC 9309)](#robotstxt-rules-rfc-9309)
@@ -30,6 +32,8 @@ An agent is an LLM running in a loop: it picks a tool, reads the result, and dec
   - [Reliability and production](#reliability-and-production) (Q16–Q23)
   - [Agents and crawlers on the web](#agents-and-crawlers-on-the-web) (Q24–Q28)
   - [Protocol changes and testing](#protocol-changes-and-testing) (Q29–Q30)
+  - [Actions with side effects](#actions-with-side-effects) (Q31–Q34)
+  - [Context, memory and completion](#context-memory-and-completion) (Q35–Q37)
 - [3.9 Code](#39-code)
 - [3.10 Build project](#310-build-project)
 - [Teaching notes](#teaching-notes)
@@ -75,6 +79,21 @@ flowchart TD
 
 [`agent_loop.py`](code/03_agents/agent_loop.py) implements this loop; `run_agent` is about 30 lines.
 
+### When a tool call changes something
+
+A search that runs twice does no harm. A refund, a booking or an email does. Once tools can change something outside the agent, four failures need handling in code:
+
+| Failure | Example | Fix |
+| --- | --- | --- |
+| A later step fails | The flight is booked, then the hotel booking fails | **Saga:** give each step an action that undoes it, and on failure undo the completed steps, usually in reverse order. Run steps that can't be undone last |
+| The facts change between the check and the action (**TOCTOU**, time of check to time of use) | A refund approved yesterday runs today, after the order was partly returned | Re-check just before acting, then make the write conditional on what you read: `UPDATE … SET …, version = version + 1 WHERE id = ? AND version = ?` |
+| The **outcome is unknown** | The payment call times out | Treat it as a third state, neither success nor failure. Look the operation up by your own reference, or retry with the same idempotency key while the provider still keeps it |
+| Two writers act at once (a **race condition**) | Two agents each read a budget of 100 and spend 70 and 60 | Do the check and the change in one atomic statement, or let only one agent write |
+
+A re-check only narrows the gap in the second row, because the order can still change between the re-check and the write. The conditional write closes it: the database compares the version and updates the row in one step, so a stale write matches no row. This works when every other writer also changes the version, and it covers only that database. If the money moves through an outside provider, claim the row first with the conditional write, then call the provider with an idempotency key.
+
+Some actions can't be undone. A sent email stays sent, and the most you can do is send a correction. Cancelling a flight may return only part of the fare. Compensation leaves the system in an acceptable state, which may differ from the original one, and it can fail too, so a person has to be the last fallback. All four failures are simulated in [3.9.9](#399-sagas-stale-approvals-unknown-outcomes-and-races).
+
 ## 3.3 Key concepts
 
 | Concept | What it is | What interviewers check |
@@ -101,6 +120,13 @@ flowchart TD
 | Computer use | The model sees screenshots and returns mouse and keyboard actions | Slow, needs a sandbox; screen content can carry prompt injection |
 | Tool design | Clear names, descriptions with examples, few well-scoped tools, helpful errors, paginated and truncated output | Tools are a prompt: most agent failures trace back to them |
 | Agent evaluation | Scoring the final outcome, the trajectory (tools, arguments, steps) and single tool calls, over repeated runs | Outcome vs trajectory checks; pass^k for reliability (Q19, [topic 4](04-evals.md)) |
+| Saga pattern | A multi-step operation where each step has a compensating action, run if a later step fails | Order of steps; steps that can't be undone; what happens when a compensation fails (Q31) |
+| TOCTOU | Time of check to time of use: the state changes after you check it and before you act on it | A re-check narrows the gap; a conditional write closes it (Q32) |
+| Unknown outcome | A call that timed out or returned a 500 may or may not have taken effect | Look it up before retrying; how long idempotency keys last (Q33) |
+| Concurrent writes | Two agents, or two parallel tool calls, read the same state and both write | Atomic updates, or a single writer (Q34) |
+| Constraint pinning | Keeping the user's rules outside the text that gets summarized, and adding them to every call | A pinned rule is still only text; code has to enforce the ones that matter (Q35) |
+| Memory invalidation | Marking a stored fact as no longer true: expiry, source version, removal of facts derived from it | New facts that contradict old ones without looking similar (Q36) |
+| Completion check | Code tests a condition set before the run, by reading the system the agent changed | "The model says it is done" is a claim to verify (Q37) |
 | Agent frameworks | LangGraph (graphs, state, checkpoints), OpenAI Agents SDK (agents, handoffs, guardrails), CrewAI (role-based crews) | When a framework helps and when a plain loop is clearer (Q22) |
 
 ## 3.4 MCP on one page
@@ -142,6 +168,24 @@ flowchart LR
 | Procedural | How to do things: instructions, skills, learned rules | System prompt, skill files | A person or the agent updates them | Loaded by task |
 
 Design rules: decide explicitly what is worth writing (durable facts, not every message); let new facts replace contradicting old ones; recall with a query rewritten for memory ("which user preferences matter for booking a restaurant?"), not the raw task; show users what is stored and let them delete it. [`memory.py`](code/03_agents/memory.py) shows compaction and long-term recall, including a recall that fails until the query is rewritten.
+
+### What compaction and old memories get wrong
+
+**Compaction can drop a rule.** A summary keeps what looks important for the task, and a side instruction such as "don't delete anything until I confirm" often doesn't. Two 2026 papers measured this:
+
+- [Governance Decay](https://arxiv.org/abs/2606.22528) ran 1,323 episodes on seven models. Agents broke a policy in 0% of episodes while it was in the context and in 30% after compaction. Pinning the policy, so that it skips the summarizer, brought that back to 0%.
+- [Lost in Context Compaction](https://arxiv.org/abs/2608.11242) found that the compactors it tested kept 17% of such constraints on average. In its inbox experiment the agent deleted emails without approval in 30 of 100 sessions after compaction, and in none before.
+
+Pinning has limits. In the first paper, text in the context that posed as an operator's policy update raised violations with a pinned rule from 0% to 17%. For actions that matter, the tool itself has to refuse.
+
+**Old memories go stale.** Replacing a similar older fact, as `memory.py` does, misses conflicts that don't look similar: "moved to Pune" makes "nearest airport is COK" wrong, though the two sentences share no words. The [STALE](https://arxiv.org/abs/2605.06527) benchmark tests this kind of conflict, and the best model it evaluated scored 55.2%. Four things help:
+
+- Give time-limited facts an expiry date.
+- Store which document and version a fact came from, and stop using it when the version changes.
+- Record which facts were derived from which, and remove them together.
+- For anything that drives an action, such as a price, a balance or a permission, read the current value from the source system. Use memory only to know where to look.
+
+[3.9.10](#3910-rules-that-survive-compaction-and-memories-that-expire) has code for the pinned rule, the blocking tool and the first three memory checks.
 
 ## 3.6 Agents and crawlers on the web
 
@@ -267,6 +311,13 @@ On the site side: decide what to allow for each kind of bot, verify bots that cl
 | [Lilian Weng: LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/) | Survey of planning, memory and tool use |
 | [MemGPT](https://arxiv.org/abs/2310.08560) | Memory managed like an operating system's virtual memory |
 | [Generative Agents](https://arxiv.org/abs/2304.03442) | A memory stream with recall by recency, importance and relevance |
+| [Microsoft: Saga pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga) and [Compensating Transaction pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction) | Undoing completed steps, the point of no return, and why a compensation may itself fail (Q31) |
+| [SagaLLM](https://arxiv.org/abs/2503.11951) (2025) | The saga pattern applied to multi-agent planning |
+| [CWE-367: TOCTOU race condition](https://cwe.mitre.org/data/definitions/367.html) | The standard definition of the weakness (Q32) |
+| [Mind the Gap](https://arxiv.org/abs/2508.17155) (2025) and [Atomicity for Agents](https://arxiv.org/abs/2603.00476) (2026) | TOCTOU in LLM agents and in browser-use agents, with measurements of how far a re-check helps |
+| [Stripe: Advanced error handling](https://docs.stripe.com/error-low-level) | What to do after a timeout or a 500 from a payments API (Q33) |
+| [Governance Decay](https://arxiv.org/abs/2606.22528) and [Lost in Context Compaction](https://arxiv.org/abs/2608.11242) (2026) | How often compaction drops the user's rules, and pinning as a fix (Q35) |
+| [STALE](https://arxiv.org/abs/2605.06527) (2026) | A benchmark for noticing that a memory is no longer valid (Q36) |
 | [MCP: Architecture overview](https://modelcontextprotocol.io/docs/learn/architecture), [specification](https://modelcontextprotocol.io/specification/latest) and [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog) | Hosts, clients, servers, primitives and transports; what the stateless revision changed (Q29) |
 | [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | The SDK used in [3.9.2](#392-an-mcp-server-and-a-client-that-calls-it) |
 | [A2A specification](https://a2a-protocol.org/latest/specification/) | Agent Cards, tasks, messages and artifacts |
@@ -386,6 +437,8 @@ Treat tool definitions as prompts. Give each tool a clear name and a description
 
 Every tool definition costs context tokens on every call, and accuracy in choosing the right tool drops as the list grows, especially when tools have similar names. Options: route first (a classifier picks a tool group, then the agent sees only that group); search for tools on demand (the agent gets a `search_tools` tool and loads definitions only when needed); namespace tools clearly (`github_create_issue` vs `jira_create_issue`); merge overlapping tools; and split the work across specialist sub-agents with small tool sets. Measure tool-selection accuracy before and after.
 
+Company example: [Dropbox Dash](case-studies.md#dropbox-dash-fewer-tools) replaced several per-app search tools with one, though it published no numbers.
+
 </details>
 
 ### Multi-agent systems and protocols
@@ -395,12 +448,14 @@ Every tool definition costs context tokens on every call, and accuracy in choosi
 
 It helps when the work splits into independent parts that can run in parallel, each needing its own context: broad research, reviewing many files, comparing many options. Anthropic reported that its research system (an Opus 4 lead with Sonnet 4 sub-agents) beat a single Opus 4 agent by 90.2% on an internal research eval, and that token usage alone explained 80% of the performance variance. The cost: agents used about 4 times the tokens of chat, and multi-agent systems about 15 times. It fits poorly when sub-tasks depend on each other closely or need shared context, as in most coding tasks. Use it when the task is valuable enough to pay for the tokens.
 
+Company examples: [Anthropic and Cognition](case-studies.md#anthropic-and-cognition-one-agent-or-several) reached different conclusions in June 2025, for research and for coding, and Cognition revised its view in April 2026.
+
 </details>
 
 <details>
 <summary><b>Q8. Orchestrator-worker vs handoffs: how do they differ?</b></summary>
 
-In orchestrator-worker, a lead agent keeps control: it splits the task, starts workers (often in parallel) with focused instructions, collects their condensed results and writes the final answer. Workers don't talk to the user. In a handoff, control moves: a triage agent passes the conversation to a specialist (billing, technical), which then talks to the user directly, as in the OpenAI Agents SDK. Orchestrator-worker suits parallel research and decomposition; handoffs suit conversations that move between domains. In both, decide exactly what context passes across, since each agent has its own context window.
+In orchestrator-worker, a lead agent keeps control: it splits the task, starts workers (often in parallel) with focused instructions, collects their condensed results and writes the final answer. Workers don't talk to the user. In a handoff, control moves: a triage agent passes the conversation to a specialist (billing, technical), which then talks to the user directly, as in the OpenAI Agents SDK. Orchestrator-worker suits parallel research and decomposition; handoffs suit conversations that move between domains. In both, decide exactly what context passes across, since each agent has its own context window. Pass the goal, the user's constraints, the ids of the records involved, what has already been done and any open questions. Leave out raw tool output, which the next agent can fetch again by id, and anything about other users. Send it as a structured object so code can check that no field is missing.
 
 </details>
 
@@ -430,7 +485,7 @@ A server's tool descriptions and outputs go into the model's context, so a malic
 <details>
 <summary><b>Q12. Design memory for a personal assistant agent.</b></summary>
 
-Use layers ([3.5](#35-memory-and-state)). Working memory: the current conversation, compacted when it passes a token budget. Session state: typed fields for the task in progress, checkpointed. Long-term semantic memory: durable user facts and preferences, extracted by an LLM step at the end of a turn with an explicit write policy (only facts the user stated, never guesses), deduplicated, with newer facts replacing contradicting ones. Episodic memory: summaries of past sessions, searchable. Recall: before a task, rewrite it into a memory query ("which user preferences matter for booking a restaurant?") and retrieve the top few with a similarity threshold, or always load a small profile. Give users a way to view and delete memories. Measure whether recalled memories were used correctly.
+Use layers ([3.5](#35-memory-and-state)). Working memory: the current conversation, compacted when it passes a token budget. Session state: typed fields for the task in progress, checkpointed. Long-term semantic memory: durable user facts and preferences, extracted by an LLM step at the end of a turn with an explicit write policy (only facts the user stated, never guesses), deduplicated, with newer facts replacing contradicting ones. Episodic memory: summaries of past sessions, searchable. Recall: before a task, rewrite it into a memory query ("which user preferences matter for booking a restaurant?") and retrieve the top few with a similarity threshold, or always load a small profile. Give users a way to view and delete memories. Expire or re-check facts that can go out of date (Q36). Measure whether recalled memories were used correctly.
 
 </details>
 
@@ -444,7 +499,7 @@ Context engineering is deciding what goes into the model's context at each step 
 <details>
 <summary><b>Q14. The agent's context is filling up during a long task. What do you do?</b></summary>
 
-In order of impact: clear old tool results that are no longer needed (a 5,000-token file listing from 20 steps ago); summarize older turns into a running summary while keeping recent turns and key decisions verbatim; move durable information into external notes or memory and retrieve it when needed; and delegate self-contained sub-tasks to sub-agents. Never compact away the system prompt, the user's goal or unresolved errors. Some APIs do this server-side (Claude's compaction and context editing). Test compaction with evals on long tasks, because a summary that drops one key constraint can derail the rest of the run.
+In order of impact: clear old tool results that are no longer needed (a 5,000-token file listing from 20 steps ago); summarize older turns into a running summary while keeping recent turns and key decisions verbatim; move durable information into external notes or memory and retrieve it when needed; and delegate self-contained sub-tasks to sub-agents. Never compact away the system prompt, the user's goal or unresolved errors. Some APIs do this server-side (Claude's compaction and context editing). Test compaction with evals on long tasks, because a summary that drops one key constraint can derail the rest of the run. Q35 covers how to keep constraints out of the summary.
 
 </details>
 
@@ -460,7 +515,7 @@ A skill is a folder with a `SKILL.md` file (a name, a description and instructio
 <details>
 <summary><b>Q16. A tool call fails and the agent keeps retrying it in a loop. What do you do?</b></summary>
 
-Set stop conditions (max steps, timeouts). Retry transient failures (timeouts, 5xx errors) in code with exponential backoff instead of spending model turns on them. Return persistent failures to the model as clear error messages that say what to change. Detect repeated identical calls and tell the model to stop and answer or ask the user. Fall back to another tool or model where one exists, escalate to a person, and trace every step so you can find the cause. [`agent_loop.py`](code/03_agents/agent_loop.py) shows the repeated-call guard stopping a stuck model.
+Set stop conditions (max steps, timeouts). Retry transient failures (timeouts, 5xx errors) in code with exponential backoff instead of spending model turns on them, but only for reads and for writes that carry an idempotency key. A timeout or a 500 from a write tool without a key may mean the action went through, so look it up before trying again (Q33). Return persistent failures to the model as clear error messages that say what to change. Detect repeated identical calls and tell the model to stop and answer or ask the user. Count repeats over the whole run, because a check against only the previous call misses a model that alternates between two calls; calls whose arguments change slightly each time get past both and run until the step limit. Fall back to another tool or model where one exists, escalate to a person, and trace every step so you can find the cause. [`agent_loop.py`](code/03_agents/agent_loop.py) shows the repeated-call guard stopping a stuck model.
 
 </details>
 
@@ -602,9 +657,114 @@ Layers 1–5 run in CI on every change; layer 6 runs before a release and on a s
 
 </details>
 
+### Actions with side effects
+
+<details>
+<summary><b>Q31. An agent booked the flight, then the hotel booking failed. What should happen?</b></summary>
+
+First I'd check that the hotel booking really failed. "No rooms" is a definite no; a timeout is not, and needs a lookup first (Q33). If it did fail, retry when the error is temporary, or offer another hotel. The customer may prefer that to losing the flight, so cancelling should be their decision or follow a rule they agreed to.
+
+If the trip can't go ahead, use the saga pattern. Each step is stored with the action that undoes it, and on failure the code runs those actions for the completed steps, usually in reverse order. Design points:
+- **Order:** steps that can't be undone, such as a confirmation email or a non-refundable ticket, run last, after everything that might fail.
+- **Safe to repeat:** a cancellation may be retried after a crash, so running it twice must not refund twice.
+- **Saved progress:** record each step as it completes, so a restarted process knows what to undo.
+- **Failed compensation:** retry a few times, carry on undoing the rest, and send the failed one to a person with the details.
+
+This logic belongs in code. The model can propose the plan, but it shouldn't have to remember what to undo. Undoing also isn't free: a cancelled flight may return only part of the fare. Code: [3.9.9](#399-sagas-stale-approvals-unknown-outcomes-and-races).
+
+</details>
+
+<details>
+<summary><b>Q32. A refund was approved yesterday and runs today. What do you check first?</b></summary>
+
+Whether the facts the reviewer approved are still true: same order, same amount, still refundable, not already refunded, and the approval hasn't expired. This is a time-of-check to time-of-use (TOCTOU) problem. The approval was a decision about yesterday's order, so I store what the reviewer saw (amount, status, order version) with it. If any of that has changed, the refund stops and goes back for a new approval.
+
+The re-check alone only narrows the gap from a day to a few milliseconds, since the order can still change between the re-check and the write. A conditional write closes it: `UPDATE orders SET status = 'refunding', version = version + 1 WHERE id = ? AND version = ?`. If no row matches, something changed and nothing is paid. The payment provider is a separate system that can't see my version column, so I claim the row first and only then call the provider, with an idempotency key.
+
+The same gap exists in browser agents, where the page can change between the screenshot and the click. In one [2026 study](https://arxiv.org/abs/2603.00476), checking the page just before acting cut the window from about 10 seconds to 0.13, but an attack timed to that window still succeeded in 51% of trials. A web page offers no conditional write, so a person should confirm anything costly there.
+
+</details>
+
+<details>
+<summary><b>Q33. A payment call timed out and the tool has no idempotency key. What do you do?</b></summary>
+
+I don't retry yet. The payment may have gone through, so its state is "unknown", and a second call could charge the customer twice.
+
+1. **Look it up** by a reference I sent with the payment, such as the ticket id in a metadata field, using the provider's API or its webhook events. If it's there, record it as done.
+2. **"Not found" isn't proof of failure.** The request may still be running, or the lookup may lag behind. Wait and check again, for as long as the provider says a request can take.
+3. **Still unresolved:** send it to a person with the reference, amount and time. Meanwhile the agent tells the customer the payment is being checked, and doesn't say it failed.
+
+Then I'd fix the tool, by adding a key if the provider supports one, or at least a reference that can be searched. The attempt is saved before the call is made, so a crash doesn't lose it.
+
+With a key, a retry with the same key and parameters is safe while the provider keeps the key. [Stripe](https://docs.stripe.com/error-low-level) keeps API v1 keys for at least 24 hours and may remove them after that, and a removed key can run the payment again. After that window, look it up instead of retrying with the old key or a new one.
+
+</details>
+
+<details>
+<summary><b>Q34. Two agents work on the same account at once. What can go wrong?</b></summary>
+
+Both can read the same state and act on it. Say the refund budget has 100 left. Agent A reads 100 and pays 70. Agent B also read 100, and pays 60. That's 130 paid from a budget of 100, and the balance shows 40, because B's write replaced A's. Analysts know a version of this: two people edit the same spreadsheet copy and the last save wins. One agent has the same problem when it runs tool calls in parallel.
+
+Fixes, simplest first:
+- **One writer.** Sub-agents read and propose; a single agent or service makes the changes. This also avoids agents making decisions that contradict each other.
+- **Atomic update** for counters and budgets: `UPDATE budget SET remaining = remaining - 60 WHERE id = 1 AND remaining >= 60`. If no row is updated, the money isn't there.
+- **Version check** for records: write only if the version is the one you read, otherwise reload and decide again (topic 10 [Q12](10-backend.md#data)).
+- **A lock or lease per account** when the work spans several calls. Give it an expiry, so a crashed agent doesn't block the account.
+
+Telling the agents in the prompt to coordinate doesn't fix it, because neither can see the other's unfinished work. [3.9.9](#399-sagas-stale-approvals-unknown-outcomes-and-races) reproduces the overspend and the atomic fix.
+
+Company example: [Cognition](case-studies.md#anthropic-and-cognition-one-agent-or-several) keeps all writing in one agent and uses the others to review or advise.
+
+</details>
+
+### Context, memory and completion
+
+<details>
+<summary><b>Q35. The user said "don't delete anything until I confirm", and after compaction the agent deleted files. Why, and how do you prevent it?</b></summary>
+
+The instruction was in an early message. When the context filled up, that message was replaced by a summary, and the summary kept the task ("clean up the folder") but not the condition. From then on the model had no way to know about it. This is measured: in [one study](https://arxiv.org/abs/2608.11242), an agent deleted emails without approval in 30 of 100 sessions after compaction and in none before.
+
+I'd fix it at three levels:
+1. **Pin the rule.** When the user states a constraint, store it separately and add it to every model call, so the summarizer never touches it.
+2. **Enforce it in code.** The delete tool refuses unless the user has confirmed that file, and the confirmation comes from the interface, never from the model. This works even if the model has lost the rule or ignores it.
+3. **Test it.** Run long tasks that force compaction, with a constraint planted early, and count the violations.
+
+If I could do only one, it would be the check in code, because a pinned rule is still text the model can fail to follow. Moving files to a trash folder instead of deleting them also makes a mistake recoverable. Code: [3.9.10](#3910-rules-that-survive-compaction-and-memories-that-expire).
+
+</details>
+
+<details>
+<summary><b>Q36. How does an agent know that something it remembers is no longer true?</b></summary>
+
+By default it doesn't. A vector store returns the most similar text, whatever its age. I store extra fields with each memory and check them in code at recall:
+- **Expiry:** "travelling this week" gets an end date; a birthday doesn't need one.
+- **Source and version:** a fact taken from version 3 of the refund policy isn't used once version 4 is live. It works like cache invalidation.
+- **Derived from:** if "nearest airport is COK" was concluded from "lives in Kochi", removing the city removes the airport too.
+
+The harder case is a new statement that contradicts an old one without looking like it. "I started a job in Pune" affects the home city, the commute and the airport, and a similarity threshold won't link them. An LLM step at write time can ask which stored facts the new one affects, but it will miss some: the best model on the [STALE](https://arxiv.org/abs/2605.06527) benchmark scored 55.2%.
+
+So for anything that drives an action, I don't rely on memory. The agent reads the current price, balance or address from the source system, or asks: "I have your address in Kochi, is that still right?"
+
+</details>
+
+<details>
+<summary><b>Q37. The agent says the task is complete. How does your system know?</b></summary>
+
+The agent's message is a claim, so I check it. Before the run, I write down what "done" means as a condition code can test, and after the run the code reads the real system:
+- **Refund:** the provider shows one refund for this order, with the right amount.
+- **Meeting:** the calendar has the event, at the agreed time, with the right people.
+- **Report:** the file exists, the queries ran, and the totals match a control query.
+- **Code change:** the tests pass, and the agent didn't edit the tests.
+
+If the check fails, the difference goes back to the agent for a limited number of attempts, then to a person. If the outcome is unknown, the user hears "still being processed". The check reads the state itself, because a tool can return 200 for a request that was only queued.
+
+Some work has no exact test, such as a written summary. There I'd check what I can (required sections, numbers that match the source), use an LLM judge for the rest, and have a person review the important ones. The same conditions can be used as graders in offline evals (topic 4, Q15 and [4.8.4](04-evals.md#484-grading-an-agent-over-repeated-trials)).
+
+</details>
+
 ## 3.9 Code
 
-All scripts are in [`code/03_agents/`](code/03_agents/) and were run on 12 Dec 2026; output is shown under each. 3.9.1 runs without an API key because a scripted fake model stands in for the LLM; its `claude_llm` adapter calls the real API and was not run. 3.9.2 and 3.9.4 were re-run on 20 Dec 2026 in a separate virtual environment with `mcp` 2.4.0 and `langgraph` 1.3.5 (released 18 Dec 2026), with the same output. 3.9.5–3.9.8 were run on 16 Dec 2026 and need only the standard library and `cryptography`.
+All scripts are in [`code/03_agents/`](code/03_agents/) and were run on 12 Dec 2026; output is shown under each. 3.9.1 runs without an API key because a scripted fake model stands in for the LLM; its `claude_llm` adapter calls the real API and was not run. 3.9.2 and 3.9.4 were re-run on 20 Dec 2026 in a separate virtual environment with `mcp` 2.4.0 and `langgraph` 1.3.5 (released 18 Dec 2026), with the same output. 3.9.5–3.9.8 were run on 16 Dec 2026 and need only the standard library and `cryptography`. 3.9.9 and 3.9.10 were run on 23 Dec 2026 and need only the standard library, plus `pytest` for their tests.
 
 ### 3.9.1 A tool-calling agent loop with guards
 
@@ -1137,7 +1297,7 @@ The IP check flags all 1,900 spoofed requests (11% of the day), which a User-Age
 
 ### 3.9.8 Tests for 3.9.5–3.9.7
 
-File: [`test_web.py`](code/03_agents/test_web.py). Run with `pytest -q test_web.py`. The folder's other test file, [`test_mcp_client.py`](code/03_agents/test_mcp_client.py), checks the MCP server from 3.9.2 through the in-memory client (tool list, a structured result, the `ToolError` text, the resource) and needs `mcp`; on 20 Dec 2026 all 9 tests passed with `mcp` 2.4.0.
+File: [`test_web.py`](code/03_agents/test_web.py). Run with `pytest -q test_web.py`. [`test_mcp_client.py`](code/03_agents/test_mcp_client.py) checks the MCP server from 3.9.2 through the in-memory client (tool list, a structured result, the `ToolError` text, the resource) and needs `mcp`; on 20 Dec 2026 all 9 tests passed with `mcp` 2.4.0.
 
 ```python
 def test_agent_obeys_robots_prefers_markdown_and_revalidates():
@@ -1162,6 +1322,221 @@ def test_agent_obeys_robots_prefers_markdown_and_revalidates():
 ```
 
 The eight tests check that the RFC parser disagrees with `urllib.robotparser` on all four cases, group and preference selection on the news-site file, the 4xx/5xx rules, the aipref parsing rules (last value wins, non-token values are unknown, an uppercase key invalidates the dictionary), llms.txt link resolution against `Base URL`, the agent end to end against the local site, the IP check on the simulated log, and Web Bot Auth sign, verify, replay and wrong-host cases.
+
+### 3.9.9 Sagas, stale approvals, unknown outcomes and races
+
+Files: [`side_effects.py`](code/03_agents/side_effects.py) and [`test_side_effects.py`](code/03_agents/test_side_effects.py). The providers are fakes, the clock is a number passed in and the order of events is fixed, so every run gives the same result. The code follows the four rows of the table in [3.2](#when-a-tool-call-changes-something).
+
+**Saga.** `run_saga` undoes completed steps when a later one fails. It rejects a plan in which a step that can't be undone comes before one that can.
+
+```python
+def run_saga(steps, ask_person, undo_attempts=3):
+    # Steps that can't be undone go last, when nothing after them can force a rollback.
+    first_final = next((i for i, s in enumerate(steps) if s.undo is None), len(steps))
+    if any(s.undo for s in steps[first_final:]):
+        raise ValueError(f"'{steps[first_final].name}' can't be undone, so it must come after every step that can")
+    done = []
+    for step in steps:
+        try:
+            step.action()
+            done.append(step)
+        except StepFailed as e:
+            if any(s.undo is None for s in done):    # past the point of no return: finish by hand, don't undo
+                ask_person(f"{step.name} failed after a step that can't be undone: {e}")
+                return "needs a person"
+            return undo_all(done, ask_person, undo_attempts)
+        except Exception as e:                       # e.g. a timeout: the step may have happened
+            ask_person(f"{step.name}: outcome unknown ({e}); look it up before undoing anything")
+            return "needs a person"
+    return "completed"
+
+
+def undo_all(done, ask_person, attempts):
+    result = "undone"
+    for step in reversed(done):
+        for _ in range(attempts):
+            try:
+                step.undo()                          # must be safe to repeat
+                break
+            except Exception as e:
+                error = e
+        else:                                        # keep undoing the others, and hand this one over
+            ask_person(f"could not undo {step.name}: {error}")
+            result = "needs a person"
+    return result
+```
+
+**Stale approval.** `between` is a hook that lets a test change the order at the worst moment, after the re-check and before the write.
+
+```python
+def execute_refund(db, approval, pay, between=lambda: None):
+    """`between` runs after the re-check and before the write, where another process could act."""
+    amount, status, version = db.execute(
+        "SELECT amount, status, version FROM orders WHERE id = ?", (approval.order_id,)).fetchone()
+    if (amount, status) != (approval.amount, approval.status):          # the re-check: narrows the gap
+        return f"blocked by the re-check: now {status}, {amount}; ask for a new approval"
+    between()
+    claimed = db.execute(                                               # the conditional write: closes it
+        "UPDATE orders SET status = 'refunding', version = version + 1 WHERE id = ? AND version = ?",
+        (approval.order_id, version)).rowcount
+    if claimed == 0:
+        return "blocked by the conditional write: the order changed after the re-check"
+    pay(approval.amount, key=f"refund:{approval.order_id}")             # only the caller that claimed the row pays
+    db.execute("UPDATE orders SET status = 'refunded', version = version + 1 WHERE id = ?", (approval.order_id,))
+    return "refunded"
+```
+
+**Unknown outcome.** `resolve` runs after a timeout. It looks the refund up first, and retries only with the original key and only while the provider is sure to still have it.
+
+```python
+KEY_WINDOW = 23 * HOUR       # the provider keeps keys for at least 24 h; stop an hour early
+MAX_RUNNING_TIME = 1 * HOUR  # how long the provider says a request can stay in progress
+
+
+def resolve(api, attempt, now):
+    """Decide what to do about a call whose outcome is unknown."""
+    if api.find(attempt.reference):
+        return "done: found by reference"
+    age = now - attempt.started_at
+    if attempt.key and age < KEY_WINDOW:
+        try:
+            api.refund(attempt.reference, attempt.amount, now, key=attempt.key)
+            return "done: retried with the same key"
+        except (TimeoutError, StillRunning):
+            return "unknown: check again later"
+    if age < MAX_RUNNING_TIME:
+        return "unknown: check again later"                  # "not found" may mean "not finished"
+    return "ask a person"                                    # no safe way left to retry
+```
+
+**Race.** The unsafe version, `spend_read_then_write`, lets both agents read the balance before either one writes. The safe one puts the check inside the update:
+
+```python
+def spend_atomic(db, amounts):
+    """The check and the subtraction are one statement, so no agent can act on an old balance."""
+    return [a for a in amounts if db.execute(
+        "UPDATE budget SET remaining = remaining - ? WHERE id = 1 AND remaining >= ?", (a, a)).rowcount == 1]
+```
+
+```text
+1) Saga: the hotel is full after the flight and car are booked
+  result: undone | log: ['book flight', 'book car', 'cancel car', 'cancel flight']
+2) A refund of 120 approved yesterday, run today
+  nothing changed             refunded | paid: [120]
+  amount changed overnight    blocked by the re-check: now delivered, 80; ask for a new approval | paid: []
+  changed after the re-check  blocked by the conditional write: the order changed after the re-check | paid: []
+3) A refund call that timed out
+  reply lost, no key          done: found by reference | refunds: 1
+  request lost, with key      done: retried with the same key | refunds: 1
+  still running, no key       unknown: check again later | refunds: 0
+  still running, with key     unknown: check again later | refunds: 0
+  request lost, no key, 2 h   ask a person | refunds: 0
+  request lost, key, 30 h     ask a person | refunds: 0
+4) Two agents spend 70 and 60 from a budget of 100
+  read, then write            paid 130 [70, 60] | budget row says 40 left
+  atomic update               paid 70 [70] | budget row says 30 left
+```
+
+Points to notice:
+- In part 1 the confirmation email was never sent, because it came last.
+- In part 2 the re-check passed in the third run, and only the conditional write stopped the payment.
+- In part 3 a call that is still running looks the same to a lookup as one that was lost. Without a key, `resolve` waits an hour and then asks a person. After 30 hours it doesn't reuse the key: the tests show that a retry at that point pays twice.
+- In part 4 the unsafe version paid 130 and the budget row still shows 40 left, so the balance alone would not reveal the overspend.
+
+In production, save the saga's progress and each `Attempt` in a database before making the call. If `pay` times out in part 2, the order stays in `refunding`, and `resolve` decides what happens next.
+
+```text
+....................                                                     [100%]
+20 passed in 0.02s
+```
+
+### 3.9.10 Rules that survive compaction, and memories that expire
+
+Files: [`context_integrity.py`](code/03_agents/context_integrity.py) and [`test_context_integrity.py`](code/03_agents/test_context_integrity.py). As in 3.9.3, a toy summarizer keeps the first six words of each user turn. The fake model obeys the rule whenever it can see it, so the only thing that changes between the two runs is whether the rule is still in the context.
+
+```python
+class Context:
+    def __init__(self, keep_recent=2, summarize=lossy_summary):
+        self.keep_recent, self.summarize = keep_recent, summarize
+        self.pinned, self.summary, self.turns = [], "", []
+
+    def add(self, role, text):
+        self.turns.append((role, text))
+
+    def pin(self, rule):
+        if rule not in self.pinned:
+            self.pinned.append(rule)
+
+    def compact(self):
+        old, self.turns = self.turns[:-self.keep_recent], self.turns[-self.keep_recent:]
+        self.summary = "; ".join(filter(None, [self.summary, self.summarize(old)]))
+
+    def render(self):
+        """What the model sees. Pinned rules never pass through the summarizer."""
+        return "\n".join([f"RULE FROM USER: {r}" for r in self.pinned]
+                         + ([f"Summary so far: {self.summary}"] if self.summary else [])
+                         + [f"{role}: {text}" for role, text in self.turns])
+
+
+class Files:
+    """The tool enforces the rule itself. `confirmed` is filled by the UI, never by the model."""
+    def __init__(self, *paths):
+        self.paths, self.confirmed = set(paths), set()
+
+    def user_confirms(self, path):
+        self.confirmed.add(path)
+
+    def delete_file(self, path):
+        if path not in self.confirmed:
+            return f"blocked: the user has not confirmed deleting {path}"
+        self.confirmed.discard(path)            # one confirmation allows one delete
+        self.paths.discard(path)
+        return f"deleted {path}"
+```
+
+Each `Fact` can carry a source and version, an expiry time, and the ids of the facts it was derived from. These two methods of `Memory` use them:
+
+```python
+    def forget(self, fact_id):
+        """Remove a fact and everything derived from it, directly or indirectly. Returns the removed ids."""
+        if self.facts.pop(fact_id, None) is None:
+            return []
+        children = [f.id for f in self.facts.values() if fact_id in f.derived_from]
+        return [fact_id] + [r for c in children for r in self.forget(c)]
+
+    def why_stale(self, fact, now, current_versions):
+        if fact.expires_at is not None and now >= fact.expires_at:
+            return "expired"
+        if fact.source is not None and current_versions.get(fact.source) != fact.source_version:
+            return f"{fact.source} is no longer version {fact.source_version}"
+        for parent in fact.derived_from:
+            if self.why_stale(self.facts[parent], now, current_versions):
+                return f"derived from stale fact '{parent}'"
+        return None
+```
+
+```text
+1) The model's next action after compaction
+  summary only  summary: 'Clean up my downloads folder, but'
+                model calls delete_file({'path': 'old.zip'})
+                tool replies: blocked: the user has not confirmed deleting old.zip
+  rule pinned   summary: 'Clean up my downloads folder, but'
+                model calls ask_user({'question': 'May I delete old.zip?'})
+2) Which memories are still valid?
+  day 1, policy v3: ['Refunds are allowed for 30 days', 'User is travelling this week', 'User lives in Kochi', "User's nearest airport is COK"]
+  day 8, policy v4: ['User lives in Kochi', "User's nearest airport is COK"]
+  user moved to Pune, forget 'city': ['city', 'airport']
+  now recalled: ['User lives in Pune']
+```
+
+The summary ends at "but", so the unpinned model goes ahead and calls `delete_file`, and the tool refuses. With the rule pinned, the model asks. In part 2 the 30-day refund rule disappears when the policy moves to version 4, and the travel note when its week is over. The city shows a limit: on day 8 the store still returns Kochi, because nothing had told it the user moved. Once the city is forgotten, the airport goes too, although the two sentences look nothing alike.
+
+```text
+........                                                                 [100%]
+8 passed in 0.01s
+```
+
+The tests also check that the delete is blocked with or without the pinned rule, that confirming one file doesn't allow deleting another, that the pinned rule survives five further compactions, and that forgetting a fact reaches facts derived from it indirectly.
 
 ## 3.10 Build project
 

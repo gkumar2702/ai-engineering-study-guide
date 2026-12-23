@@ -27,6 +27,7 @@ AI system design interviews ask you to design a product around LLM calls: a supp
   - [Context and budgets](#context-and-budgets) (Q21–Q22)
   - [Full designs](#full-designs) (Q23–Q25)
   - [Load testing and forecasting](#load-testing-and-forecasting) (Q26–Q27)
+  - [Analytics designs](#analytics-designs) (Q28)
 - [6.10 Code](#610-code)
 - [6.11 Build project](#611-build-project)
 - [Teaching notes](#teaching-notes)
@@ -279,7 +280,7 @@ Answer each question out loud before reading the answer, then compare it with [6
 
 ## 6.9 Interview Q&A
 
-Answer each question out loud before opening it.
+Answer each question out loud before opening it. For published company examples to support an answer, see [case studies](case-studies.md).
 
 ### Process and sizing
 
@@ -426,6 +427,8 @@ When nobody waits for the answer within seconds: nightly document processing, ev
 
 Producers put jobs (a document id, a task) on a queue; workers pull jobs, call the model, validate the output and write results. Queues usually deliver at least once, so make processing idempotent: use the job id as the key for results. Retry failed jobs with backoff a fixed number of times, then move them to a dead-letter queue for inspection. Control concurrency per worker pool to stay within provider rate limits. Track queue depth, job age, failure rate and cost per job, and alert when the oldest job is older than the deadline. For large volumes, workers can group jobs into Batch API submissions.
 
+Company example: [Airbnb's test migration](case-studies.md#airbnb-a-test-migration-with-llms) validated every file at each step and retried with the errors.
+
 </details>
 
 <details>
@@ -505,6 +508,43 @@ Model each term separately:
 - **Prices:** list prices fall for older models but new models can cost more, so state which models the forecast assumes.
 
 Give a range from scenarios (low, expected, high) rather than one number. Track actual against forecast each week, broken down by the same terms, so a miss can be traced to its cause: more requests, longer outputs, or a lower cache hit rate. Report unit economics alongside the total, such as cost per resolved ticket or per processed document, since total spend rising with usage is expected.
+
+</details>
+
+### Analytics designs
+
+<details>
+<summary><b>Q28. Design a text-to-SQL assistant for a company's analysts.</b></summary>
+
+**Requirements to ask about.** Who uses it: analysts who can read SQL, or managers who can't? How many tables are there, and how well are they documented? Do agreed metric definitions exist? The costly mistake is a wrong number that looks right, so assume analysts first and always show the SQL.
+
+**Request path**
+1. **Check for a defined metric.** If the question asks for one the company already defines, such as weekly active users, use that definition instead of letting the model write its own.
+2. **Narrow the scope.** Pick the business area, then the tables, then the columns. Search only tables this user may read. Let the user correct the chosen tables, and ask a question back when "revenue" or "last week" could mean two things.
+3. **Write the SQL** from the reduced schema, metric definitions, join keys and a few reviewed example queries.
+4. **Check it in code:** parse it, allow one `SELECT` on approved tables, require a date or partition filter on large tables, and estimate the bytes scanned with a dry run.
+5. **Run it** with the user's own permissions, a timeout and a row limit. Send database errors back to the model for at most two repairs.
+6. **Check the result.** Zero rows often means an invented filter value, so look up the column's real values. Then show the answer, the SQL, the tables and the assumptions.
+
+This is a fixed workflow. Use an agent loop only if evals show that multi-step questions fail ([topic 3, exercise 3](03-ai-agents-memory-and-mcp.md#exercises)).
+
+**Offline path.** Index table and column descriptions, sample values, metric definitions and reviewed queries. Update them when schemas change, and give each business area an owner.
+
+**Estimate, with assumed volumes.** 2,000 questions a day. Narrowing uses 20,000 input and 600 output tokens on Haiku 5.5 ($0.0023). Writing SQL uses 10,000 input and 1,500 output tokens, including thinking, on Sonnet 5.5 ($0.035). That is about $0.037 a question, or $75 a day before retries and caching. A few full scans of a large table can cost more than that, so limit bytes scanned as well as tokens.
+
+**Evaluation**
+- Start with 50 to 100 real questions with reviewed answers. Compare **result sets**, not SQL text, on more than one copy of the data so a wrong query can't match by luck ([topic 9 Q39](09-fine-tuning.md#rl-environments)).
+- Score each stage: right area, right tables, valid SQL, correct result. Also run SQL generation with the correct tables supplied, to separate retrieval errors from generation errors.
+- Include questions the data can't answer, and score whether it says so.
+- In production, track edits to the SQL, repeated questions and thumbs-down, and have an analyst review a weekly sample.
+
+**Security.** Database permissions, SQL checks, and query results treated as untrusted text: see [topic 7 Q27](07-ai-security.md#measuring-defences-and-analytics-agents).
+
+**Rollout.** Start with one team and one well-documented area. Add an area when its own question set passes the threshold you agreed on.
+
+**Trade-offs to name.** Asking the user to confirm tables adds a click and catches an early error. Strict table lists reduce wrong answers and also reduce what can be asked. Defined metrics are reliable, but someone has to maintain them.
+
+Company example: [Uber's QueryGPT](case-studies.md#uber-querygpt-text-to-sql) narrows the domain, tables and columns before writing SQL, and scores the stages separately.
 
 </details>
 

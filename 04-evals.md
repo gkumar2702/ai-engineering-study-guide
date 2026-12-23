@@ -23,6 +23,7 @@ An eval is a repeatable test of an LLM system: fixed inputs, a way to grade the 
   - [Test data and statistics](#test-data-and-statistics) (Q18–Q20)
   - [Evals in production](#evals-in-production) (Q21–Q25)
   - [Sample size and structured outputs](#sample-size-and-structured-outputs) (Q26–Q27)
+  - [Learning from logs](#learning-from-logs) (Q28)
 - [4.8 Code](#48-code)
 - [4.9 Build project](#49-build-project)
 - [Teaching notes](#teaching-notes)
@@ -98,6 +99,7 @@ Anthropic's advice: "deterministic graders where possible, LLM graders where nec
 | Statistical significance | Confidence intervals, paired comparisons, enough cases to detect the change you care about | Whether a 3-point gain is real ([4.4](#44-core-formulas)) |
 | Regression tests in CI | Evals that run on every change and block a merge below a threshold | Fast code checks on each PR, full suite nightly or before release |
 | Prompt and model versioning | Prompts, model ids and parameters stored and versioned with the code, linked to eval results | Reproducing any past result; rolling back |
+| Counterfactual (off-policy) evaluation | Estimating from the old policy's logs what a new policy would have scored, by reweighting logged outcomes (IPS). A different idea from the counterfactual explanations in [topic 12](12-interpretability.md#123-explaining-tabular-models), which ask what change to one input would flip one decision | Logged probabilities, overlap between the policies, variance; when an A/B test is still needed (Q28) |
 | Online evals and monitoring | Judges run on sampled production traces, user feedback, A/B tests, alerts on drops | Offline sets miss new failure types |
 | Cost and latency evals | Tokens, cost per successful task, time to first token, p50 and p95 latency | A better prompt that doubles cost may not be worth it |
 | Red-team and safety evals | Adversarial inputs: jailbreaks, prompt injection, harmful requests, data leaks | Attack success rate; topic 7 |
@@ -180,6 +182,7 @@ RAG answer metrics as defined in [Ragas](https://docs.ragas.io/en/stable/concept
 | [Who Validates the Validators?](https://arxiv.org/abs/2404.12272) (Shankar et al.) | Aligning LLM graders with human grades; "criteria drift": grading outputs changes the criteria |
 | [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640) and [Anthropic's summary](https://www.anthropic.com/research/statistical-approach-to-model-evals) | Standard errors, clustered errors, paired comparisons and power analysis for evals |
 | [Codex paper](https://arxiv.org/abs/2107.03374) and [τ-bench](https://arxiv.org/abs/2406.12045) | The unbiased pass@k estimator; pass^k for agent reliability |
+| [Eugene Yan: Counterfactual evaluation for recommendation systems](https://eugeneyan.com/writing/counterfactual-evaluation) | Published Apr 2022. Why logged data misleads when the system chose what users saw; IPS, clipped IPS and self-normalised IPS, and what goes wrong with each |
 | [Ragas paper](https://arxiv.org/abs/2309.15217) and [Ragas metrics](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/) | Faithfulness, answer relevance, context precision and recall |
 | [Chatbot Arena paper](https://arxiv.org/abs/2403.04132) | Pairwise human votes turned into model rankings with a Bradley-Terry model |
 | [Red Teaming Language Models with Language Models](https://arxiv.org/abs/2202.03286) | Using one LLM to generate test cases that make another fail |
@@ -327,7 +330,7 @@ From the MT-Bench paper and later work:
 <details>
 <summary><b>Q9. How do you know your LLM judge can be trusted?</b></summary>
 
-Compare it with human labels. Have a domain expert label 100 to 200 outputs per failure type, with both passes and failures represented. Split the labels: a few examples go into the prompt as few-shot examples, a dev set for improving the prompt, and a test set you use once after the prompt is frozen. Report TPR (how many human passes the judge passes) and TNR (how many human failures it catches) separately. Raw agreement misleads: if 5% of outputs fail, a judge that always says PASS agrees 95% of the time and catches nothing. Cohen's kappa summarizes agreement beyond chance. Re-check the judge when the prompt, the judge model or the product changes. In [4.8.2](#482-an-llm-judge-validated-against-human-labels) a code-based stand-in reaches only TPR 0.67 and TNR 0.57, kappa 0.24, so it is not fit to use.
+Compare it with human labels. Have a domain expert label 100 to 200 outputs per failure type, with both passes and failures represented. Split the labels: a few examples go into the prompt as few-shot examples, a dev set for improving the prompt, and a test set you use once after the prompt is frozen. Report TPR (how many human passes the judge passes) and TNR (how many human failures it catches) separately. Raw agreement misleads: if 5% of outputs fail, a judge that always says PASS agrees 95% of the time and catches nothing. Cohen's kappa summarizes agreement beyond chance. Re-check the judge when the prompt, the judge model or the product changes. If the judge reports a confidence you have validated, you can accept its confident verdicts and send the rest to a stronger judge: [JEV-as-a-Judge](https://arxiv.org/abs/2609.26550) (Sep 2026) did this with a threshold fixed in advance and was 0.9 points more accurate than GPT-6 alone on 1,610 held-out pairs, at 41% of its fee. The cheap judge was weaker on maths, code and logic, so check the threshold on your own labels. In [4.8.2](#482-an-llm-judge-validated-against-human-labels) a code-based stand-in reaches only TPR 0.67 and TNR 0.57, kappa 0.24, so it is not fit to use.
 
 </details>
 
@@ -438,6 +441,8 @@ Contamination: benchmark questions or answers appear in a model's training data,
 
 Use tiers. On every pull request: code checks and a small smoke set (20 to 50 cases) that runs in a few minutes, with cached model responses where inputs haven't changed. Nightly or before a release: the full suite with LLM judges, several trials per case and confidence intervals. Gate on thresholds set slightly below the current baseline (Recall@3 ≥ 0.90 when the baseline is 0.917), plus a list of must-pass cases that block on any failure. Store results per commit so you can see trends, and print the failing cases in the CI log. [4.8.3](#483-a-regression-gate-in-pytest) is a pytest gate that passes on the current retriever and fails on two weaker ones.
 
+Company example: [GitHub Copilot](case-studies.md#github-copilot-testing-models-before-release) runs more than 4,000 offline tests before any production change, and tests its production models daily.
+
 </details>
 
 <details>
@@ -512,9 +517,31 @@ What follows in practice:
 
 </details>
 
+### Learning from logs
+
+<details>
+<summary><b>Q28. Can you estimate from logs how a new routing or refund policy would have performed, without an A/B test?</b></summary>
+
+Yes, if the old policy sometimes took the actions the new one would take, and you know how likely it was to take them. This is off-policy evaluation, and it uses the same inverse-probability weighting as observational causal inference: context is the confounder, the action is the treatment, and the logged probability is the propensity score.
+
+- **Why a plain average misleads:** the old router sends hard tickets to the large model, so the large model's average looks poor. In [4.8.5](#485-estimating-a-new-policy-from-logs) the naive average scores "always use the large model" at 0.711, below the old policy's 0.798, although its true value (0.824) is higher.
+- **IPS:** weight each logged outcome by P(action | context) under the new policy divided by the same probability under the old one, then average. Self-normalised IPS divides by the sum of the weights instead of n; it has a small bias that shrinks with more data, and usually less variance.
+
+What has to hold:
+- **Known propensities.** Log the probability when the decision is made. If you have to estimate it afterwards, every factor that influenced both the action and the outcome must be in the logs.
+- **Overlap.** Any action the new policy can take in a context needs a non-zero probability under the old one. A fixed rule such as "refund automatically under $50" has none, and neither does a model you have never deployed. Randomizing a small, safe share of decisions creates overlap for next time.
+- **No interference.** One ticket's route must not change another's outcome. Sending every hard ticket to people would lengthen their queue, and the logs can't show that.
+- **Stability.** Traffic and the actions themselves behave as they did in the logs.
+
+Rare actions get large weights, so a few rows can decide the answer. Report an interval and the effective sample size. Clipping the weights lowers the variance but adds bias, downward when rewards can't be negative.
+
+Run an A/B test when overlap is poor, the interval is too wide to decide, interference or long-term effects matter, or a wrong decision is costly. For multi-step agents the weights multiply across steps, so variance grows quickly. Replaying a trace with one step changed helps with debugging, but the recorded tool results and user replies after that step no longer apply. Use logs to choose which policies are worth testing.
+
+</details>
+
 ## 4.8 Code
 
-All scripts are in [`code/04_evals/`](code/04_evals/) and were run on 12 Dec 2026, then re-run on 20 Dec 2026 with the same output; output is shown under each. None needs an API key: 4.8.2 uses a code-based stand-in for the LLM judge and 4.8.4 uses a seeded fake model. The `claude_judge` function in 4.8.2 calls the real API and was not run. 4.8.3 needs `pytest` and the topic 2 models.
+All scripts are in [`code/04_evals/`](code/04_evals/) and were run on 12 Dec 2026, then re-run on 20 Dec 2026 with the same output; output is shown under each. None needs an API key: 4.8.2 uses a code-based stand-in for the LLM judge and 4.8.4 uses a seeded fake model. The `claude_judge` function in 4.8.2 calls the real API and was not run. 4.8.3 needs `pytest` and the topic 2 models. 4.8.5 was added and run on 23 Dec 2026.
 
 ### 4.8.1 Statistics for eval results
 
@@ -826,6 +853,98 @@ What the graders caught:
 - **A recovery.** On order status, one trial used a wrong id, got an error and recovered. It took more steps but passed, because the graders check the outcome and the rules, not a fixed path.
 
 pass^3 for the refund task is 0.18: a customer who asks three times would see at least one failure most of the time.
+
+### 4.8.5 Estimating a new policy from logs
+
+Files: [`counterfactual.py`](code/04_evals/counterfactual.py) and [`test_counterfactual.py`](code/04_evals/test_counterfactual.py). A support router sends each ticket to a small model, a large model or a person, and logs the probability of the route it took. The question is how many tickets a different router would have resolved. The tickets are simulated, so the true answer is known and each estimator can be checked against it.
+
+For n logged tickets with context x, action a, reward r, old policy π₀ and new policy π:
+
+```math
+w_i = \frac{\pi(a_i \mid x_i)}{\pi_0(a_i \mid x_i)}, \qquad \hat V_{\text{IPS}} = \frac{1}{n}\sum_i w_i r_i, \qquad \hat V_{\text{SNIPS}} = \frac{\sum_i w_i r_i}{\sum_i w_i}
+```
+
+```python
+# The policy that produced the logs. It picks at random with these probabilities (the propensities).
+OLD = {"simple": {"small": 0.80, "large": 0.20, "human": 0.00},
+       "hard":   {"small": 0.18, "large": 0.80, "human": 0.02}}
+
+
+def check_support(new, old) -> None:
+    """Every route the new policy can take must have had some chance under the old one.
+    The rows can't show this: a route that was never taken leaves no row behind."""
+    for t in new:
+        for a, p in new[t].items():
+            if p > 0 and old[t].get(a, 0) == 0:
+                raise ValueError(f"no support: the old policy never sends {t} tickets to {a}")
+
+
+def importance_weights(logs, new):
+    """P(route | ticket) under the new policy, divided by the logged propensity."""
+    return np.array([new[t][a] / p for t, a, p, _ in logs])
+
+
+def naive_average(logs, new) -> float:
+    """Mean outcome of the rows where the old policy did what the new one would do."""
+    match = np.array([new[t][a] for t, a, *_ in logs])
+    return float((match * rewards(logs)).sum() / match.sum())
+
+
+def ips(logs, new, old, clip: float = math.inf):
+    """Mean of weight x reward, with its standard error. A finite clip caps the weights."""
+    check_support(new, old)
+    x = np.minimum(importance_weights(logs, new), clip) * rewards(logs)
+    return float(x.mean()), float(x.std(ddof=1) / math.sqrt(len(x)))
+
+
+def snips(logs, new, old):
+    """Weighted mean: divide by the sum of the weights instead of n. Delta-method standard error."""
+    check_support(new, old)
+    w, r = importance_weights(logs, new), rewards(logs)
+    v = (w * r).sum() / w.sum()
+    return float(v), float(math.sqrt((w ** 2 * (r - v) ** 2).sum()) / w.sum())
+```
+
+```text
+20,000 logged tickets, old policy resolved 0.798 (true value 0.801)
+
+New policy: always large
+  true value      0.824
+  naive average   0.711
+  IPS             0.824  95% CI [0.800, 0.847]
+  SNIPS           0.819  95% CI [0.810, 0.828]
+  IPS, clip 10    0.824  95% CI [0.800, 0.847]
+  weights: mean 1.006, max 5.00, effective sample size 5,183
+
+New policy: hard tickets to a human
+  true value      0.885
+  naive average   0.901
+  IPS             0.890  95% CI [0.840, 0.940]
+  SNIPS           0.898  95% CI [0.881, 0.915]
+  IPS, clip 10    0.680  95% CI [0.667, 0.693]
+  weights: mean 0.991, max 50.00, effective sample size 1,257
+
+New policy: every ticket to a human
+  ValueError: no support: the old policy never sends simple tickets to human
+  without the check: IPS 0.263, true value 0.920, mean weight 0.295
+```
+
+What the numbers show:
+
+- **The naive average reverses the decision.** It puts "always large" at 0.711, below the old policy's 0.798. Hard tickets are 30% of traffic but about 63% of the rows that went to the large model. IPS and SNIPS correct for that mix, and both intervals contain the true 0.824.
+- **SNIPS has the narrower intervals here.** Most tickets are resolved, so random variation in the sum of the weights adds a lot of noise to IPS. Dividing by that sum removes much of it. IPS's interval for "always large" still includes the old policy's 0.801; the SNIPS interval doesn't.
+- **Rare actions are expensive to evaluate.** The old router sent 2% of hard tickets to a person, so each of those rows gets a weight of 50, and 20,000 tickets carry the information of about 1,257.
+- **Clipping trades variance for bias.** Capping weights at 10 gives a narrow interval around 0.680 when the truth is 0.885. The interval measures sampling noise only and says nothing about the bias. For "always large" no weight exceeds 5, so clipping at 10 changes nothing.
+- **Missing overlap doesn't announce itself.** Without the check, IPS returns 0.263 for a policy whose true value is 0.920, because simple tickets sent to a person never appear in the logs. The mean weight should be close to 1; here it is 0.295, which is about the share of tickets that has overlap.
+
+The effective sample size, (Σw)² / Σw², is a rough guide to how much information is left after weighting. The self-normalised estimator comes from [Swaminathan and Joachims (2015)](https://papers.nips.cc/paper_files/paper/2015/hash/39027dfad5138c9ca0c474d71db915c3-Abstract.html). [Doubly robust estimators](https://arxiv.org/abs/1103.4601) add a model of the reward to reduce the variance further.
+
+```text
+$ pytest -q test_counterfactual.py
+7 passed in 5.01s
+```
+
+The tests check that IPS and SNIPS land within four standard errors of the truth over 20 seeds, that the naive average gives the wrong decision on all 20, that an action the old policy never took raises an error, and that clipping biases the estimate downward. The variance test compares exact variances computed from the known probabilities, so its result doesn't depend on a seed: logging the rare route at 2% instead of 20% makes the standard deviation more than three times as large. A simulation then confirms the direction.
 
 ## 4.9 Build project
 

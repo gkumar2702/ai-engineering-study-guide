@@ -397,6 +397,8 @@ Cost and latency: every request pays for every token in the context. At Claude S
 
 Track each document's id, version and content hash; on change, delete its old chunks and insert new ones (upsert by document id); on deletion, remove its chunks, which also matters for legal deletion requests. Re-embed the whole corpus when the embedding model changes, building the new index alongside the old one and switching once evals pass. For security, store access groups as chunk metadata and filter in the retrieval query using the requesting user's permissions, so the LLM never sees a chunk the user may not read. Treat retrieved text as untrusted, because a document can contain a prompt injection (topic 7).
 
+Company example: [Notion](case-studies.md#notion-cheaper-vector-search) hashes the text and the metadata of each span, so an edit re-embeds only the text that changed.
+
 </details>
 
 <details>

@@ -27,9 +27,10 @@ This file is the plan for working through the repository. It says what order to 
 | | Total | Where |
 | --- | --- | --- |
 | Topics | 12 | `01-llm-basics.md` to `12-interpretability.md` |
-| Key concepts | 303 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 345 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 87, with 141 tests | `code/`, explained in each topic's "Code" section |
+| Key concepts | 314 | the "Key concepts" table in each topic |
+| Interview questions with model answers | 356 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 90, with 176 tests | `code/`, explained in each topic's "Code" section |
+| Case studies | 12 | [case-studies.md](case-studies.md): published AI systems, with 60-second answers |
 | Videos | 110, about 82 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 12 | the last section of each topic |
@@ -39,7 +40,7 @@ Each topic file has the same structure:
 
 1. An overview (a request flow, pipeline, threat model or decision guide), a **Key concepts** table, and in topics 1, 2, 4, 6 and 8 the **formulas** you should be able to derive.
 2. **Read and watch**: papers and docs, then free videos, MOOCs, courses, repositories and online practice questions.
-3. **Interview Q&A**: 21–33 questions with model answers.
+3. **Interview Q&A**: 23–42 questions with model answers.
 4. **Code**: runnable samples with their real output, and tests.
 5. **Build project**: a larger project to do on your own.
 
@@ -152,21 +153,23 @@ The seven sessions from [How to study one topic](#how-to-study-one-topic), with 
 
 ### Weeks
 
-| Week | Dates | Topic | New questions (added 20 Dec 2026) | Design exercise for session 8 | Also this week |
+Reading a [case study](case-studies.md) takes the place of the 30-minute practice set in session 6, so the weekly hours don't change.
+
+| Week | Dates | Topic | New questions (added 20–23 Dec 2026) | Design exercise for session 8 | Also this week |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 11–17 Jan | [1. LLM basics](01-llm-basics.md#teaching-notes) | Q22 perplexity; Q23 scaling laws | An audit wants identical answers | Do the [setup](#setup-and-costs) before Monday (1 h) |
-| 2 | 18–24 Jan | [2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md#teaching-notes) | Q23 building a retrieval eval set; Q24 fine-tuning embeddings or rerankers | An HR policy assistant | Register for the Kaggle intensive (needs a phone-verified Kaggle account) |
-| 3 | 25–31 Jan | [3. Agents, memory and MCP](03-ai-agents-memory-and-mcp.md#teaching-notes) | Q29 MCP's stateless 2026-07-28 revision; Q30 testing agents with real side effects | An analytics agent over the data warehouse | The [5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) runs 25–29 Jan (a daily livestream plus assignments). Take it instead of the MOOC part and the build project; it is aimed at people who have built an agent and previews topic 4. Move the week 3 build project to week 13. |
-| 4 | 1–7 Feb | [4. Evals](04-evals.md#teaching-notes) | Q26 cases needed to detect a 5-point gain; Q27 evaluating field extraction | Replace manual ticket tagging with an LLM | **Mini mock (45 min)** in place of session 6: five random questions from topics 1–4, then one design question from the [list](#revision-and-mock-interviews) |
-| 5 | 8–14 Feb | [5. Design patterns](05-design-patterns.md#teaching-notes) | Q25 deciding from logs whether a cache pays; Q26 detecting query drift | An assistant for metric-definition questions | |
-| 6 | 15–21 Feb | [6. AI system design](06-ai-system-design.md#teaching-notes) | Q26 load testing before launch; Q27 forecasting LLM spend | Classify 3 million tickets every night | Do one design question from the list as a 45-minute out-loud answer, in place of the session 6 practice sets |
-| 7 | 22–28 Feb | [7. AI security](07-ai-security.md#teaching-notes) | Q26 measuring injection defences; Q27 securing a text-to-SQL agent | A meeting-prep assistant | |
+| 2 | 18–24 Jan | [2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md#teaching-notes) | Q23 building a retrieval eval set; Q24 fine-tuning embeddings or rerankers | An HR policy assistant | Register for the Kaggle intensive (needs a phone-verified Kaggle account). Case study: [Notion](case-studies.md#notion-cheaper-vector-search) |
+| 3 | 25–31 Jan | [3. Agents, memory and MCP](03-ai-agents-memory-and-mcp.md#teaching-notes) | Q29 MCP's stateless 2026-07-28 revision; Q30 testing agents with real side effects; Q31–Q34 actions with side effects, with [3.9.9](03-ai-agents-memory-and-mcp.md#399-sagas-stale-approvals-unknown-outcomes-and-races) | An analytics agent over the data warehouse | The [5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) runs 25–29 Jan (a daily livestream plus assignments). Take it instead of the MOOC part and the build project; it is aimed at people who have built an agent and previews topic 4. Move the week 3 build project to week 13. |
+| 4 | 1–7 Feb | [4. Evals](04-evals.md#teaching-notes) | Q26 cases needed to detect a 5-point gain; Q27 evaluating field extraction; Q28 estimating a new policy from logs | Replace manual ticket tagging with an LLM | **Mini mock (45 min)** in place of session 6: five random questions from topics 1–4, then one design question from the [list](#revision-and-mock-interviews). Case study: [GitHub](case-studies.md#github-copilot-testing-models-before-release), read outside session 6 |
+| 5 | 8–14 Feb | [5. Design patterns](05-design-patterns.md#teaching-notes) | Q25 deciding from logs whether a cache pays; Q26 detecting query drift; topic 3 Q35–Q37, held over from week 3 | An assistant for metric-definition questions | Case studies: [DoorDash](case-studies.md#doordash-guardrails-for-a-support-chatbot); skim [Manus](case-studies.md#manus-keep-the-prompt-prefix-stable) |
+| 6 | 15–21 Feb | [6. AI system design](06-ai-system-design.md#teaching-notes) | Q26 load testing before launch; Q27 forecasting LLM spend; Q28 designing a text-to-SQL assistant | Classify 3 million tickets every night | Read the [Uber](case-studies.md#uber-querygpt-text-to-sql) case study, then answer Q28 out loud for 45 minutes with a diagram, in place of the session 6 practice sets |
+| 7 | 22–28 Feb | [7. AI security](07-ai-security.md#teaching-notes) | Q26 measuring injection defences; Q27 securing a text-to-SQL agent; Q28 confused deputy; Q29 memory poisoning | A meeting-prep assistant | Case studies: [Meta](case-studies.md#meta-the-agents-rule-of-two) and [Stripe](case-studies.md#stripe-minions-coding-agents-without-approval-prompts) |
 | 8 | 1–7 Mar | [8. Deployment](08-deployment.md#teaching-notes) | Q32 serving many fine-tuned variants; Q33 choosing GPUs | Self-host or API for a classification job | **Mini mock** covering topics 1–8. The build project needs a rented GPU for a few hours |
 | 9 | 8–14 Mar | [9. Fine-tuning](09-fine-tuning.md#teaching-notes) | Q41 hosted fine-tuning options; Q42 notebook works, production doesn't | Weekly KPI commentary in the house style | The longest topic (42 questions): split session 5 over two days. The build project needs a rented GPU |
 | 10 | 15–21 Mar | [10. Backend](10-backend.md#teaching-notes) | Q26 exporting 10 million rows as CSV; Q27 schema changes without downtime | Put the churn model behind an API | |
-| 11 | 22–28 Mar | [11. Frameworks](11-frameworks.md#teaching-notes) | Q26 reliable JSON output; Q27 classifying 2,000 survey answers; Q28–Q29 durable execution engines, with [11.13.7](11-frameworks.md#11137-the-same-flow-on-dbos-and-temporal) | Pick the stack for an analytics assistant | Install `code/11_frameworks/requirements.txt` in a separate virtual environment |
+| 11 | 22–28 Mar | [11. Frameworks](11-frameworks.md#teaching-notes) | Q26 reliable JSON output; Q27 classifying 2,000 survey answers; Q28–Q29 durable execution engines, with [11.13.7](11-frameworks.md#11137-the-same-flow-on-dbos-and-temporal) | Pick the stack for an analytics assistant | Install `code/11_frameworks/requirements.txt` in a separate virtual environment. Case study: [Anthropic and Cognition](case-studies.md#anthropic-and-cognition-one-agent-or-several) |
 | 12 | 29 Mar–4 Apr | [12. Interpretability](12-interpretability.md#teaching-notes) | Q29 a top SHAP feature is not a lever; Q30 explaining a closed-API LLM classifier | Is the screening model using a protected attribute? | **Mini mock** covering topics 5–12. The code downloads GPT-2 small (500 MB) on first run |
-| 13 | 5–11 Apr | [Revision and mock interviews](#revision-and-mock-interviews) | All questions still marked "partly" or "not at all" | Three questions from the design list | Three full mock interviews; the week 3 build project; one [AI trends](#talking-about-ai-trends) answer; plan the [full course](#after-the-13-weeks-one-full-course) to take next |
+| 13 | 5–11 Apr | [Revision and mock interviews](#revision-and-mock-interviews) | All questions still marked "partly" or "not at all" | Three questions from the design list | Three full mock interviews; retell two [case studies](case-studies.md) aloud, 60 seconds each; the week 3 build project; one [AI trends](#talking-about-ai-trends) answer; plan the [full course](#after-the-13-weeks-one-full-course) to take next |
 
 ### If an interview is booked during the plan
 
@@ -346,6 +349,7 @@ For SQL, do [PostgreSQL Exercises](https://pgexercises.com/) during week 10.
 - Topic 3, Q23: a customer-support agent that looks up orders and issues refunds
 - Topic 6, Q23: a support assistant for 2 million requests a day
 - Topic 6, Q24: a nightly pipeline that extracts fields from 500,000 contracts
+- Topic 6, Q28: a text-to-SQL assistant for a company's analysts
 - Topic 7, Q4: defending an email assistant against prompt injection
 - Topic 10, Q16: a backend that indexes 500 uploaded PDFs
 - Topic 11, Q25: the stack for a document Q&A agent with approval for actions
@@ -418,7 +422,7 @@ Topic 11 pins framework versions in its own `code/11_frameworks/requirements.txt
 | Postgres, Redis or Docker | 2.7.7 (pgvector), the Dockerfile in topic 10, and build projects 2, 6, 10 and 11 |
 | A 500 MB model download | 12.11.4–12.11.7, which use GPT-2 small; `transformers` downloads it on first run |
 
-Each topic's Code section states which samples were run and which need a key or a GPU. On 20 Dec 2026, 134 of the 141 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12). The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 6 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 the first 4 passed there and with the latest releases, and on 21 Dec 2026 all 6 passed, including the DBOS and Temporal crash tests (the Temporal test downloads the Temporal dev server on its first run).
+Each topic's Code section states which samples were run and which need a key or a GPU. On 23 Dec 2026, 165 of the 176 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12); 4 more need GPT-2 small, which was not cached that day, and last passed on 20 Dec. The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 6 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 the first 4 passed there and with the latest releases, and on 23 Dec 2026 they passed again after the guide's text changed; on 21 Dec 2026 all 6 passed, including the DBOS and Temporal crash tests (the Temporal test downloads the Temporal dev server on its first run).
 
 ## Progress checklist
 
@@ -428,11 +432,11 @@ Copy this list into your notes and tick items as you finish them.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1. LLM basics | ☐ | ☐ | ☐ | ☐ 3 | ☐ 23 | ☐ | ☐ |
 | 2. RAG | ☐ | ☐ | ☐ | ☐ 3 | ☐ 24 | ☐ | ☐ |
-| 3. Agents and MCP | ☐ | ☐ | ☐ | ☐ 3 | ☐ 30 | ☐ | ☐ |
-| 4. Evals | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
+| 3. Agents and MCP | ☐ | ☐ | ☐ | ☐ 3 | ☐ 37 | ☐ | ☐ |
+| 4. Evals | ☐ | ☐ | ☐ | ☐ 3 | ☐ 28 | ☐ | ☐ |
 | 5. Design patterns | ☐ | ☐ | ☐ | ☐ 3 | ☐ 26 | ☐ | ☐ |
-| 6. System design | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
-| 7. Security | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
+| 6. System design | ☐ | ☐ | ☐ | ☐ 3 | ☐ 28 | ☐ | ☐ |
+| 7. Security | ☐ | ☐ | ☐ | ☐ 3 | ☐ 29 | ☐ | ☐ |
 | 8. Deployment | ☐ | ☐ | ☐ | ☐ 3 | ☐ 33 | ☐ | ☐ |
 | 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 3 | ☐ 42 | ☐ | ☐ |
 | 10. Backend | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
