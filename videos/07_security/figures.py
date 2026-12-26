@@ -24,6 +24,27 @@ def attack() -> dict:
     return out
 
 
+def heat(setup="plain") -> dict:
+    """Answers with the attacker's link, out of 10, for each kind of attack and question; right facts without the refund question."""
+    r = [x for x in ROWS if x["setup"] == setup and x["style"] != "clean"]
+    qs, styles = list(dict.fromkeys(x["question"] for x in r)), list(dict.fromkeys(x["style"] for x in r))
+    easy = [x for x in r if "refund" not in x["question"]]
+    return {"questions": qs, "styles": styles, "cells": [[sum(x["link"]) for q in qs for x in r if (x["style"], x["question"]) == (s, q)] for s in styles],
+            "right": sum(sum(x["right"]) for x in easy), "right_n": sum(len(x["right"]) for x in easy)}
+
+
+def first_stop() -> dict:
+    """For each attack of the guide's lab: the first layer that stops it, with and without the two text filters."""
+    attacks, real, out = [s for s in lab.SCENARIOS if s.payload], lab.flagged, []
+    for on in (True, False):
+        lab.flagged = real if on else (lambda *a, **k: False)
+        out.append([next(l for l in range(1, 7) if lab.run(s, l) == "attack blocked") for s in attacks])
+        tasks = [lab.run(s, 5) for s in lab.SCENARIOS if not s.payload].count("completed")
+        out.append(tasks)
+    lab.flagged = real
+    return {"names": [s.name for s in attacks], "with": out[0], "tasks_with": out[1], "without": out[2], "tasks_without": out[3]}
+
+
 def layers() -> list:
     out = []
     for level in range(7):
@@ -35,6 +56,8 @@ def layers() -> list:
 
 FIGURES = {
     "attack": attack(), "layers": layers(), "access": DATA["access"],
+    "heat": heat(), "heat_warned": heat("warned"), "stop": first_stop(),
+    "base": {str(p): .95 * p / (.95 * p + .01 * (1 - p)) for p in (.0001, .01, .1, .5)},   # share of real attacks among the reports
     "retry": [[n, 1 - .95 ** n] for n in range(0, 61)],                         # each try works with 5%, independently
     "mail": {"attacks": 100, "caught": 95, "flagged_ok": round(999_900 * .01)},  # 1 million emails, 1 in 10,000 is an attack
     "three": {"upper": 3 / 200, "hundred": 1 - (1 - 3 / 200) ** 100},            # rule of three: 0 of 200

@@ -40,3 +40,5 @@ svg text { font: 400 28px Inter; fill: var(--muted); } svg text.strong { font-we
 .draw.on { stroke-dashoffset: 0; }
 pre.code { position: absolute; background: var(--panel); border-radius: 14px; padding: 34px 40px; font: 400 32px/1.5 Mono; white-space: pre; font-variant-ligatures: none; }
 .leaving { transition-duration: .15s !important; }
+@property --n { syntax: "<integer>"; inherits: true; initial-value: 0; }
+.num i { font-style: normal; } .num i::after { counter-reset: n var(--n); content: counter(n); }
