@@ -41,6 +41,7 @@ SAY = {
     r"\bE10(4[234])\b": lambda m: "E ten " + {"42": "forty-two", "43": "forty-three", "44": "forty-four"}[m[1]],
     r"\bE2210\b": "E twenty-two ten",
     r"\bMCP\b": "M C P",
+    r"\bRouteLLM\b": "Route L L M",
     r"\bA2A\b": "A to A",
     r"\bHTTP\b": "H T T P",
     r"\bReAct\b": "ree-act",

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../build/theme.css">
+<style>body{width:1280px;height:720px}</style>
+<div class="abs" style="left:70px;top:50px;font-size:104px;font-weight:700;line-height:1">AI system design</div>
+<div class="abs" style="left:76px;top:180px;font-size:52px;color:var(--muted)">10 seconds of outage. Then what?</div>
+<svg class="chart" id="c" style="left:76px;top:300px;width:1128px;height:290px"></svg>
+<div class="abs" style="left:640px;top:215px;width:560px;font-size:40px;font-weight:700;text-align:right;top:318px;color:var(--value)">retry budget + breaker</div>
+<div class="abs" style="left:640px;top:520px;width:560px;font-size:40px;font-weight:700;text-align:right;color:var(--warn)">everyone tries 3 times</div>
+<div class="abs" style="left:76px;top:628px;font-size:42px;font-weight:700">Cost · limits · routing · failures</div>
+<script src="scenes/figures.js"></script><script>
+const s = FIGURES.storm, W = 1128, H = 290, N = 100, path = k => "M" + s[k].ok.slice(0, N + 1).map((v, i) => `${(i / N * W).toFixed(1)},${((1 - v) * (H - 14) + 7).toFixed(1)}`).join("L");
+document.getElementById("c").innerHTML = `<rect x="${W * .2}" y="0" width="${W * .1}" height="${H}" fill="#ff8a8033"/>` + [["jitter", "var(--warn)"], ["breaker", "var(--value)"]].map(([k, c]) => `<path d="${path(k)}" fill="none" stroke="${c}" stroke-width="10" stroke-linejoin="round"/>`).join("");
+</script>
