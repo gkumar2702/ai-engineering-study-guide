@@ -15,8 +15,8 @@ Chapters:
 8:05 Designing tools
 10:43 MCP: a standard for tools
 13:30 Context and memory
-17:38 Actions that change something
-21:21 Agents in production
+17:37 Actions that change something
+21:20 Agents in production
 24:57 Crawlers and robots.txt
 28:35 A well-behaved agent on the web
 32:32 Common mistakes and recap
