@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>11 · Common mistakes and recap</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="cues.js"></script><script src="../../build/kit.js"></script>
+<script>
+const SCENE = "11_recap", F = FIGURES;
+chapter("11 · Common mistakes and recap");
+// n filled boxes out of total, with the count on the right
+const count = (l, n, total, y, sh, d, c, o = {}) => { const w = (o.w || 900) / total; txt(100, y + 14, l, sh, { size: o.size || 42, bold: true, w: o.lw || 560, delay: d }); for (let i = 0; i < total; i++) add(`<div class="abs" ${S(sh, d + i * 45)} style="${px((o.x || 680) + i * w, y, w - 10, 84)}background:${i < n ? c : "var(--panel)"};border:2px solid ${i < n ? c : "var(--line)"};border-radius:8px"></div>`); txt((o.x || 680) + (o.w || 900) + 15, y + 12, `${n} of ${total}`, sh, { size: 46, bold: true, delay: d + 700 }); };
+const three = (items, sh, y, h, o = {}) => { const n = items.length, w = (1720 - 38 * (n - 1)) / n; items.forEach(([a, b, k, hl], i) => card(100 + i * (w + 38), y, w, h, a, b, sh, { size: o.size || 40, delay: o.ds ? o.ds[i] : k ? at(+sh.split("-")[0], k) : 0, hl: hl || "", center: o.center })); };
+const mid = (t, y, sh, d, o = {}) => txt(100, y, t, sh, { size: 46, bold: true, w: 1720, center: true, delay: d, ...o });
+const HEAD = `<marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--muted)" stroke="none"/></marker>`;
+// a chat window: rows [who, html, delay, extra]; who: "c" customer, "a" assistant
+const chat = (x, y, w, rows, sh, o = {}) => { let Y = y; rows.forEach(([who, h, d, H]) => { const bw = w * .82, L = who === "c" ? x + w - bw : x; add(`<div class="abs" ${S(sh, d)} style="${px(L, Y, bw, H)}background:${who === "c" ? "#24405f" : "var(--panel)"};border-radius:18px;padding:22px 30px;font-size:${o.size || 36}px">${h}</div>`); Y += H + 24; }); };
+const btn = (x, y, t, sh, d, c) => add(`<div class="abs" ${S(sh, d)} style="${px(x, y)}border:2px solid ${c || "var(--line)"};color:${c || "var(--text)"};border-radius:12px;padding:12px 28px;font-size:34px">${t}</div>`);
+// one curve of a line chart with its own start time; o is the object given to lines()
+const curve = (x, y, w, h, o, pts, sh, d, c, name, e = {}) => { const q = pts.map(([a, b]) => [(a - o.x0) / (o.x1 - o.x0) * w, h - (b - (o.y0 || 0)) / (o.y1 - (o.y0 || 0)) * h]), z = q[q.length - 1]; add(`<svg class="chart" style="${px(x, y, w, h)}"><path class="draw" pathLength="1" ${S(sh, d)} d="M${q.map(p => p.map(n => n.toFixed(1)).join(",")).join("L")}" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round" ${e.dash ? 'opacity=".9"' : ""}/></svg><svg class="chart" ${S(sh, d + 600)} style="${px(x, y, w, h)}">${(e.dots === false ? [z] : q).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="${c}" stroke="var(--bg)" stroke-width="3"/>`).join("")}<text class="strong" x="${z[0] + (e.dx ?? 24)}" y="${z[1] + (e.dy ?? 10)}">${name}</text></svg>`); };
+const no = '<span style="color:var(--warn)">✗</span>', ok = '<span class="v">✓</span>';
+heads({ 0: "Six common mistakes", 6: "The whole lesson", 7: "Test yourself", 8: "1 · Is the semantic cache good?", 9: "2 · Do you switch the check on?", 10: "3 · Why is nothing read?", 11: "4 · Slow, but the median is stable", 12: "Next: system design" });
+[["The time at the top of the prompt", "Fixed parts first."], ["Similar question, same answer", "Measure the wrong hits."], ["A rule in the prompt as a guardrail", "Check in code."], ["Count only the attacks caught", "Count blocked customers too."], ["Compare versions by a few clicks", "Look at what people do."], ["Traces after the first complaint", "Traces from the first day."]].forEach(([a, b], i) => card(100, 220 + i * 128, 1720, 112, "", `<div style="width:1640px;display:flex"><span style="width:860px">${no}&nbsp; ${a}</span><b>${ok}&nbsp; ${b}</b></div>`, `${i}-5`, { size: 38, delay: 500 }));
+[["1  Start with the problem", 1], ["2  Evals and traces first", 2], ["3  Response cache: only with proof", 3], ["4  Check in code, limit the model", 4], ["5  Design for wrong answers", 5], ["6  Turn failures into tests", 6]].forEach(([t, k], i) => card(100 + (i % 2) * 880, 270 + Math.floor(i / 2) * 200, 840, 165, "", `<b>${t}</b>`, "6-6", { size: 40, delay: at(6, k) }));
+["Your semantic cache answers 30% of the questions. Is it good?", "A new check finds 95% of the attacks. Do you switch it on?", "The prompt cache is on, but almost nothing is read. Why?", "The median is stable, but customers say it’s slow. What now?"].forEach((q, i) => card(100, 240 + i * 175, 1720, 148, "", `<b class="q">${i + 1}.</b>&nbsp; ${q}`, "7-7", { size: 42, delay: at(7, i + 1) }));
+mid("You can’t tell yet", 340, "8-8", 500, { size: 64, color: "var(--query)" }); mid("How many of these answers were wrong?", 500, "8-8", 1700, { size: 50 });
+mid("Not yet", 340, "9-9", 500, { size: 64, color: "var(--query)" }); mid("How many normal customers does it block?", 500, "9-9", 1500, { size: 50 });
+toks(["Time:", "10:01", "Answer", "from", "the", "articles"], 100, 330, "10-10", { size: 40, w: 250, gap: 20, hl: { 1: "10" }, delay: 300 }); mid("The beginning changes in every request", 540, "10-10", 1300, { size: 52, color: "var(--query)" });
+card(100, 330, 840, 260, "p95", "the slow requests", "11-11", { size: 46, center: true, delay: 400 }); card(980, 330, 840, 260, "Traces", "of the slowest ones", "11-11", { size: 46, center: true, delay: 1200, hl: "11" });
+mid("Problem → pattern → measure", 380, "12-12", 500, { size: 58 }); mid("Next: system design, step by step", 540, "12-12", 5500, { size: 48, color: "var(--query)" }); note("Written guide: topic 5, Design patterns", "12-12", { y: 960 });
+</script>
+<script src="../../build/player.js"></script>

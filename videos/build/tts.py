@@ -70,6 +70,13 @@ SAY = {
     r"\bChatGPT\b(?!-)": "Chat G P T",
     r"\bGPT-4\b": "G P T four",
     r"\bA/B\b": "A B",
+    r"\bUX\b": "U X",
+    r"\bID\b": "I D",
+    r"\bp50\b": "P fifty",
+    r"\bp95\b": "P ninety-five",
+    r"\bDoorDash\b": "Door Dash",
+    r"\bOpenTelemetry\b": "Open Telemetry",
+    r"\bManus\b": "Mah-nus",
     r"\bH100\b": "H one hundred",
     r"\b8B\b": "eight B",
 }
