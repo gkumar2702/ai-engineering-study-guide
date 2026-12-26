@@ -925,7 +925,7 @@ Put numbers on it with the rates measured in 5.10.1. Take 1,000 queries: 300 are
 | Threshold 0.80, entity guard | 187.5 | $0.75 | 12.5 | $25.00 | −$24.25 |
 | Threshold 0.90, entity guard | 112.5 | $0.45 | 0 | $0.00 | +$0.45 |
 
-The rates come from only 8 labelled pairs of each kind, so they are illustrative. The shape holds in general: when a model call is cheap and a wrong answer is expensive, a wrong-hit rate of a few percent cancels the savings. Measure the wrong-hit rate on labelled pairs from your own traffic and compute the expected value before building one (Q25). Prompt caching saves money with no such risk. Computed with Python on 20 Dec 2026.
+The rates come from only 8 labelled pairs of each kind, so they are illustrative. In particular, the 0 wrong hits at threshold 0.90 don't show that this setting is safe: on 64 harder pairs (32 of each kind, in [`pattern_figures.py`](videos/05_patterns/pattern_figures.py)), the same setting gave 5 wrong hits and no correct ones. One of them matched "do you ship to Spain" with "do you ship from Spain" at 0.98. The shape holds in general: when a model call is cheap and a wrong answer is expensive, a wrong-hit rate of a few percent cancels the savings. Measure the wrong-hit rate on labelled pairs from your own traffic and compute the expected value before building one (Q25). Prompt caching saves money with no such risk. Computed with Python on 20 Dec 2026.
 
 ### Exercises
 

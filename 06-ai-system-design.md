@@ -186,13 +186,15 @@ The Python SDK retries twice by default (three attempts). It follows the `x-shou
 - Requirements: answers from the help centre and order data; first token under 1 s; escalation to people; personal data protected.
 - Estimates: 3,000 input tokens (2,400 of them a stable system prompt and policy text), 300 output tokens. On Claude Sonnet 5.5: $0.0090 per request without caching, $0.0044 with prompt caching, about $8,900 a day. Peak 4,167 requests a minute.
 - Rate limits (Build tier, per model): input fits only with prompt caching (2.5M of 5M uncached tokens per minute); output needs 1.25M tokens per minute against a 1M limit. Options: a higher tier, routing part of the traffic to another model (each model has its own limits), or shorter outputs.
+- Monthly spend cap (checked 26 Dec 2026): $1,000 at Build and $200,000 at Scale. At $8,880 a day, Build's cap is reached after about 2.7 hours. A 30-day month costs about $266,400, which is over Scale's cap too; with 60% routed to Haiku 5.5 it costs about $115,000 and fits. Check the caps and ask for a higher limit weeks before launch.
 - Routing: send easy questions to Claude Haiku 5.5; at 60% routed, cost drops to about $3,800 a day, if evals show quality holds on the routed share.
 - Path: gateway (auth, quotas, cache, router) → retrieval over the help centre and order lookup tools → model with streaming → output guardrails (citations, PII) → client. Fallback: the same model on another platform.
 - Concurrency: with a 6.6 s full reply, about 460 requests are in flight at peak, which sizes connection pools and worker counts.
 
 **B. Contract-processing pipeline, 500,000 documents a night.**
 
-- No user is waiting, so use a queue and the Batch API (50% cheaper; most batches finish within an hour, results within 24 hours; up to 100,000 requests or 256 MB per batch).
+- No user is waiting, so use a queue and the Batch API (50% cheaper; most batches finish within an hour, results within 24 hours; up to 100,000 requests or 256 MB per batch, whichever comes first).
+- Number of batches: with about 4,000 input tokens per contract (roughly 16 KB of text), 256 MB holds about 16,000 contracts. The size limit is reached long before 100,000 requests, so a night needs about 32 batches, not 5.
 - Steps: upload → OCR and chunking → extraction with structured outputs → validation (schema, cross-field checks) → low-confidence documents to human review → results to the database.
 - Idempotency: each document has an id used as the batch `custom_id` and as the database key, so reprocessing never duplicates records. Results come back in any order; match them by `custom_id`.
 - Failures: failed requests go to a retry queue, then to a dead-letter queue for inspection. Track cost per document and extraction accuracy on a labelled sample each night.
@@ -301,7 +303,7 @@ Ask for or assume the token profile: say 3,000 input tokens, of which 2,400 are 
 <details>
 <summary><b>Q3. Will that traffic fit within the provider's rate limits? What if it doesn't?</b></summary>
 
-Compute peak per minute: 2M ÷ 1,440 × 3 (peak factor) ≈ 4,167 requests per minute. Input: 12.5M tokens per minute without caching, 2.5M with it; Claude counts only uncached input toward ITPM, so caching turns a 250% overrun into 50% of the Build-tier limit (5M). Output: 1.25M tokens per minute against a 1M limit. Options: request a higher tier; split traffic across models, since each model has its own limits; shorten outputs; move non-urgent work to the Batch API, which has separate limits and no ramp limits; and smooth bursts with a queue. Also watch ramp limits: a sudden jump in traffic can return 429s below the rate limit, so increase load gradually.
+Compute peak per minute: 2M ÷ 1,440 × 3 (peak factor) ≈ 4,167 requests per minute. Input: 12.5M tokens per minute without caching, 2.5M with it; Claude counts only uncached input toward ITPM, so caching turns a 250% overrun into 50% of the Build-tier limit (5M). Output: 1.25M tokens per minute against a 1M limit. Options: request a higher tier; split traffic across models, since each model has its own limits; shorten outputs; move non-urgent work to the Batch API, which has separate limits and no ramp limits; and smooth bursts with a queue. Check the monthly spend cap as well: at about $8,900 a day, this traffic passes the $1,000 Build cap within hours and the $200,000 Scale cap within a month. Also watch ramp limits: a sudden jump in traffic can return 429s below the rate limit, so increase load gradually.
 
 </details>
 
@@ -324,7 +326,7 @@ Options, from simplest: rules (by product feature, tenant tier or input length);
 <details>
 <summary><b>Q6. How do you evaluate a router?</b></summary>
 
-Build a labelled set: run the strong and cheap models on real queries and grade both answers, which tells you for each query whether the cheap model was good enough. Then measure, for each router setting, the share of traffic sent to the strong model, how many queries that needed the strong model went to the cheap one, and the cost relative to always using the strong model; plot quality against cost. Compare against simple baselines. In [6.10.4](#6104-evaluating-routing-policies), a keyword rule sent 12 of 16 hard queries to the cheap model, an embedding k-nearest-neighbour router at threshold 0.8 sent 3, and a length rule sent 2, on a small hand-labelled set. Re-check the router when models or traffic change.
+Build a labelled set: run the strong and cheap models on real queries and grade both answers, which tells you for each query whether the cheap model was good enough. Then measure, for each router setting, the share of traffic sent to the strong model, how many queries that needed the strong model went to the cheap one, and the cost relative to always using the strong model; plot quality against cost. Compare against simple baselines. In [6.10.4](#6104-evaluating-routing-policies), a keyword rule sent 12 of 16 hard queries to the cheap model, an embedding k-nearest-neighbour router at threshold 0.8 sent 3, and a length rule sent 2, on a small hand-labelled set. On 40 new questions whose length gives no hint, the length rule sent 10 of 20 hard queries to the cheap model and the embedding router (threshold 0.6) sent 1, so test on data that doesn't share the shortcut. Re-check the router when models or traffic change.
 
 </details>
 
@@ -459,7 +461,7 @@ By requirement: facts that change, are private, or must be cited call for RAG; c
 <details>
 <summary><b>Q23. Design a customer-support assistant for 2 million requests a day.</b></summary>
 
-Use [6.7 A](#67-three-worked-designs) as the outline: requirements; estimates (cost about $8,900 a day on Sonnet 5.5 with caching; peak 4,167 requests a minute; output tokens over the Build-tier limit); architecture (gateway with auth, quotas, cache and router; RAG over the help centre; order tools that take the customer id from the session; streaming; output guardrails; escalation to people); reliability (retries, breaker, fallback to another platform); evals (golden set and CI gate, sampled judges in production, feedback); and cost levers (routing, shorter outputs, caching). End with the risks: prompt injection through order notes, wrong refunds, and how each is limited.
+Use [6.7 A](#67-three-worked-designs) as the outline: requirements; estimates (cost about $8,900 a day on Sonnet 5.5 with caching; peak 4,167 requests a minute; output tokens over the Build-tier limit; monthly spend over the Build and Scale caps); architecture (gateway with auth, quotas, cache and router; RAG over the help centre; order tools that take the customer id from the session; streaming; output guardrails; escalation to people); reliability (retries, breaker, fallback to another platform); evals (golden set and CI gate, sampled judges in production, feedback); and cost levers (routing, shorter outputs, caching). End with the risks: prompt injection through order notes, wrong refunds, and how each is limited.
 
 </details>
 
@@ -854,7 +856,16 @@ Keyword rule mistakes:
   sent to cheap, hard: split delivery across three addresses for two orders with different dates
 ```
 
-The keyword rule from the gateway sends 12 of the 16 hard queries to the cheap model: hard queries rarely contain "why" or "compare". The embedding router, trained on 31 labelled neighbours each time, works better but still makes 6 mistakes at threshold 0.8, because sentence embeddings group queries by topic (refunds, orders) more than by difficulty. The length rule does best here, partly because the hard queries in this hand-written set are longer. The general lessons are to compare any router against simple baselines and to label real traffic by grading both models' answers; RouteLLM trains routers on thousands of preference labels.
+The keyword rule from the gateway sends 12 of the 16 hard queries to the cheap model: hard queries rarely contain "why" or "compare". The embedding router, trained on 31 labelled neighbours each time, works better but still makes 6 mistakes at threshold 0.8, because sentence embeddings group queries by topic (refunds, orders) more than by difficulty. The length rule does best here because the hard queries in this hand-written set are longer.
+
+The order reverses when length gives no hint. A second test uses 40 new hand-written questions, with short and long ones among both the easy and the hard (`router` in [`system_figures.py`](videos/06_system_design/system_figures.py); run on 26 Dec 2026). The embedding router uses the 32 questions above as its labelled neighbours:
+
+| Policy | Right, 32 questions above | Right, 40 new questions |
+| --- | --- | --- |
+| Length rule (> 55 chars) | 30 | 20 |
+| kNN router, threshold 0.6 | 23 | 37 |
+
+Both sets are small, so the exact numbers don't carry over to real traffic. The general lessons are to compare any router against simple baselines, to check whether the test set contains a shortcut such as length, and to label real traffic by grading both models' answers; RouteLLM trains routers on thousands of preference labels.
 
 ### 6.10.5 Measuring time to first token with streaming
 
@@ -956,7 +967,7 @@ For a lead teaching this topic to analysts and data scientists who know Python, 
 | Two providers at 99.5% give 99.9975% availability | Only if their failures are independent. The same model in the same region shares capacity | [6.4](#64-back-of-envelope-formulas) |
 | Average traffic is enough for capacity planning | Peak traffic decides it, and the binding limit is often output tokens per minute, not requests | [6.10.1](#6101-capacity-and-cost-estimates) |
 | Streaming makes responses faster | Total time is the same. The first words appear sooner, which is what users notice in chat | Q15 |
-| A model-based router beats a simple rule | In 6.10.4 the length rule made fewer mistakes than the embedding router. Always compare with simple baselines | [6.10.4](#6104-evaluating-routing-policies) |
+| A model-based router beats a simple rule | It depends on the data. In 6.10.4 the length rule wins on the first 32 questions (30 right against 23), where hard questions are longer, and loses on 40 questions where length gives no hint (20 against 37). Compare with simple baselines, on data without such shortcuts | [6.10.4](#6104-evaluating-routing-policies) |
 | Rate limits are a monthly quota | They are per-minute token buckets per model, with ramp limits on sudden increases | [6.5](#65-reliability-errors-retries-fallbacks), Q3 |
 | A generated SQL query that runs is correct | It can join or filter wrongly and still return rows. Compare result sets with reviewed answers | Q28 |
 
@@ -1004,7 +1015,17 @@ cooldown 10 s: opened 42.3, 2 failed trials, closed at 76.8 s; fallback served 3
 cooldown 30 s: opened 42.3, 0 failed trials, closed at 74.0 s; fallback served 32
 ```
 
-Most people predict that the shortest cooldown recovers fastest and the longest recovers slowest. The 30 s cooldown closed before the 10 s one, because its single trial happened to fall just after the outage ended (72.6 s), while the 10 s breaker's trial at 64.8 s failed and it then waited until 75.7 s. A short cooldown sends more trial calls to a provider that is down; each one costs a failed request's latency and adds load. A long cooldown can leave traffic on the fallback for up to one cooldown after recovery. Choose it from the cost of each: how much load a struggling provider can take, against how much the fallback costs or how much worse it is.
+Most people predict that the shortest cooldown recovers fastest and the longest recovers slowest. The 30 s cooldown closed before the 10 s one, because its single trial happened to fall just after the outage ended (72.6 s), while the 10 s breaker's trial at 64.8 s failed and it then waited until 75.7 s.
+
+That order comes from this one outage length. Over 200 random outages of 15 to 75 s (`breaker` in [`system_figures.py`](videos/06_system_design/system_figures.py); run on 26 Dec 2026), the usual prediction holds on average:
+
+| Cooldown | Closed after the outage ended (mean) | Failed trials (mean) |
+| --- | --- | --- |
+| 3 s | 3.8 s | 9.9 |
+| 10 s | 7.8 s | 3.5 |
+| 30 s | 17.6 s | 1.0 |
+
+One of the 200 runs with a 30 s cooldown had not closed when the simulation ended and is left out of its mean closing time. A short cooldown sends more trial calls to a provider that is down; each one costs a failed request's latency and adds load. A long cooldown can leave traffic on the fallback for up to one cooldown after recovery. Choose it from the cost of each: how much load a struggling provider can take, against how much the fallback costs or how much worse it is.
 
 </details>
 
