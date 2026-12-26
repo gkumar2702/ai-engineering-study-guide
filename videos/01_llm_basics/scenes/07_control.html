@@ -1,0 +1,70 @@
+<!doctype html><meta charset="utf-8"><title>7 · Controlling the output</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="../../build/kit.js"></script>
+<script>
+const M = FIGURES.model;
+chapter("7 · Controlling the output");
+heads({ 0: "Three ways to control the output", 1: "System prompt and user message", 2: "What the model receives: one sequence", 3: "The end-of-turn token", 4: "Roles are only tokens", 5: "Show examples", 6: "Reason first, then answer", 7: "Asking for JSON isn’t enough", 8: "Constrained decoding", 9: "Reliable shape, unchecked content", 10: "Structured output in Python", 12: "Field order matters", 14: "Function calling", 16: "Your code is in control" });
+flow([["Prompt", "what you ask, and how"], ["Output format", "a shape your code can read"], ["Function calls", "let the model use your code"]], 100, 380, 1720, 280, "0-0", { stagger: 200, size: 38, noArrow: true });
+card(100, 260, 1720, 290, "System prompt: applies to every turn", "You sort customer emails.<br>Use only these labels: billing, bug, other.", "1-1", { size: 40, hl: "1" });
+card(100, 600, 1720, 230, "User message: this request", "“I was charged twice for my March invoice.”", "1-1", { size: 40, delay: 250 });
+txt(100, 880, "Priority, not protection: check permissions in your own code", "1-1", { size: 38, color: "var(--muted)", delay: 600 });
+// the rendered prompt, in the Llama 3 format
+const sx = t => `<b class="q">&lt;|${t}|&gt;</b>`, role = r => `${sx("start_header_id")}<b class="k">${r}</b>${sx("end_header_id")}`;
+code(100, 210, 1720, `${sx("begin_of_text")}${role("system")}\n\nYou sort customer emails. Use only these labels: billing, bug, other.${sx("eot_id")}\n${role("user")}\n\nI was charged twice for my March invoice.${sx("eot_id")}\n${role("assistant")}\n`, "2-4", { size: 32 });
+code(100, 640, 1720, `billing${sx("eot_id")}`, "3-4", { size: 32 });
+txt(100, 780, '<b class="q">Special tokens</b> mark where a message starts and ends. <b class="k">Roles</b> say who is speaking.', "2-2", { size: 38, delay: 3300 });
+txt(100, 860, "The prompt ends with the assistant header, so a reply comes next.", "2-2", { size: 38, delay: 10600 });
+txt(100, 780, '<b class="q">&lt;|eot_id|&gt;</b> ends the reply', "3-3", { size: 42, bold: true, delay: 500 });
+txt(100, 860, "Running an open model yourself? Use the template that comes with it.", "3-3", { size: 38, delay: 7100 });
+txt(100, 780, "The model has learned to follow the system prompt. Nothing forces it to.", "4-4", { size: 42, bold: true });
+note("Llama 3 prompt format. Two line breaks follow each header. The break after &lt;|eot_id|&gt; is only for display.", "2-4");
+[["“Charged twice in March”", "billing"], ["“The app closes when I open settings”", "bug"], ["“Where is your office?”", "other"], ["“My invoice page is blank”", "bug"]].forEach(([a, b], i) => { card(100, 240 + i * 150, 1180, 128, "", a, "5-5", { delay: i * 180, size: 38 }); txt(1310, 270 + i * 150, "→", "5-5", { size: 44, color: "var(--muted)", delay: i * 180 }); txt(1400, 270 + i * 150, b, "5-5", { size: 44, cls: "mono", bold: true, delay: i * 180 }); });
+txt(100, 880, "3 to 5 varied examples, including a tricky one", "5-5", { size: 42, bold: true, delay: 700 });
+flow([["Question", "several steps"], ["Reasoning tokens", "each step is written down"], ["Answer", "can use every step above"]], 100, 260, 1720, 250, "6-6", { stagger: 200, size: 36 });
+card(100, 600, 840, 280, "Worth it", "maths, code, planning", "6-6", { size: 42, delay: 600 }); card(980, 600, 840, 280, "Often not needed", "classification, extraction, short replies", "6-6", { size: 42, delay: 750 });
+code(100, 300, 1720, `Sure! Here is the JSON you asked for:\n\n{"category": "billing", "priority": "high"`, "7-7", { size: 44 });
+card(100, 650, 840, 200, "Extra sentence", "The parser fails on the first word.", "7-7", { size: 38, delay: 400 }); card(980, 650, 840, 200, "Missing bracket", "The parser fails at the end.", "7-7", { size: 38, delay: 550 });
+note("Example of a bad reply", "7-7");
+code(100, 230, 1720, `{"priority": <span style="color:var(--query)">▮</span>`, "8-8", { size: 48 });
+[['"high"', .46, 1], ["urgent", .22, 0], ['"low"', .14, 1], ["Sure", .1, 0], ['"medium"', .08, 1]].forEach(([l, v, ok], i) => { const y = 410 + i * 108;
+  txt(100, y, l.replace(/"/g, "&quot;"), "8-8", { w: 280, right: true, size: 40, cls: "mono", delay: i * 80 });
+  add(`<div class="gx" ${S("8-8", i * 80)} style="${px(410, y + 4, v * 1700, 50)}background:${ok ? "var(--c1)" : "var(--line)"}"></div>`);
+  txt(430 + v * 1700, y, ok ? "matches the schema" : "breaks the schema → probability 0", "8-8", { size: 36, color: ok ? "var(--text)" : "var(--warn)", delay: 300 + i * 80 }); });
+note("Simplified: example probabilities before the rule is applied", "8-8");
+[["Wrong value", "“priority”: “low” for an urgent email", "Validate the values"], ["Token limit", "the JSON stops halfway", "Catch the error"], ["Refusal", "the reply isn’t your schema", "Handle it separately"]].forEach(([a, b, c], i) => card(100 + i * 586, 300, 548, 430, a, `${b}<br><br><b class="q">${c}</b>`, "9-9", { delay: i * 250, size: 38 }));
+add(`<style>.code [data-hl] { color: var(--text); } .code [data-hl].hl { color: var(--query); font-weight: 700; }</style>`);
+const kw = t => `<span class="k">${t}</span>`, on = (t, st) => `<span data-hl="${st}">${t}</span>`;
+code(100, 190, 1720, `${kw("class")} Ticket(BaseModel):
+    category: Literal["billing", "bug", "other"]
+    priority: Literal["low", "medium", "high"]
+
+${kw("try")}:
+    resp = client.messages.parse(
+        model="claude-sonnet-5-6", max_tokens=2048,
+        messages=[{"role": "user", "content": email}],
+        ${on("output_format=Ticket", "10")},
+    )
+${on("except ValidationError:", "11")}
+    ...  # cut short or refused: retry, or send to a person
+${kw("else")}:
+    ${on('if resp.stop_reason != "end_turn":', "11")}
+        ${kw("raise")} RuntimeError(resp.stop_reason)
+    ticket = resp.parsed_output`, "10-11", { size: 30 });
+note("Anthropic Python SDK, December 2026. Imports and client setup not shown. max_tokens also covers the model’s thinking.", "10-11", { y: 1012 });
+code(100, 300, 830, `{\n  "answer": ...,\n  "explanation": ...\n}`, "12-13", { size: 46 }); code(990, 300, 830, `{\n  <span class="q">"explanation": ...</span>,\n  "answer": ...\n}`, "12-13", { size: 46, delay: 300 });
+card(100, 920, 1720, 110, "", "Reasoning model: ask for a <b>short</b> explanation, not its full reasoning", "13-13", { size: 38, hl: "13" });
+card(100, 660, 830, 210, "Answer first", "It defends a finished choice.", "12-13", { size: 38 }); card(990, 660, 830, 210, "Explanation first", "The answer can use it.", "12-13", { size: 38, delay: 300, hl: "12" });
+card(100, 260, 840, 520, "You describe", `<span class="mono">get_invoice</span><br><br>“Look up an invoice by its number”<br><br>input: <span class="mono">invoice_id</span>, text`, "14-14", { size: 40 });
+card(980, 260, 840, 520, "The model replies", `<span class="mono">get_invoice</span><br><br><span class="mono">{"invoice_id": "INV-31"}</span><br><br>A request, not an action`, "14-14", { size: 40, delay: 400, hl: "14" });
+const lane = (x, t) => { card(x, 220, 420, 110, "", `<b>${t}</b>`, "15-15", { center: true, size: 38 }); add(`<div class="abs" ${S("15-15")} style="${px(x + 208, 335, 4, 590)}background:var(--line)"></div>`); };
+lane(150, "Model"); lane(750, "Your code"); lane(1350, "Database");
+const msg = (a, b, y, t, d, c = "var(--c1)") => { const x1 = [360, 960, 1560][a], x2 = [360, 960, 1560][b], r = x2 > x1; add(`<svg class="chart" ${S("15-15", d)} style="${px(0, 0, 1920, 1080)}"><line x1="${x1}" x2="${x2 - (r ? 14 : -14)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="5"/><path d="M${x2},${y}l${r ? -20 : 20},-12v24z" fill="${c}"/></svg>`); txt(Math.min(x1, x2), y - 56, t, "15-15", { w: 600, center: true, size: 32, delay: d }); };
+msg(0, 1, 430, "get_invoice(INV-31), then stops", 100); txt(985, 470, "check the arguments and permissions", "15-15", { size: 30, color: "var(--query)", delay: 3800 });
+msg(1, 2, 590, "run the query", 5500, "var(--c2)"); msg(2, 1, 700, "the invoice", 6100, "var(--c2)"); msg(1, 0, 800, "send back the result", 6700); txt(385, 850, "continues, or asks again", "15-15", { size: 32, color: "var(--muted)", delay: 8500 });
+[["Permissions", "May this user see this invoice?"], ["Validation", "Is the invoice number real?"], ["Human approval", "Ask a person before a refund."]].forEach(([a, b], i) => card(100 + i * 586, 260, 548, 300, a, b, "16-16", { delay: [8600, 10000, 11200][i], size: 40 }));
+txt(100, 640, "Functions you define", "16-16", { size: 40, bold: true, delay: 6100 }); txt(760, 640, "run in your code: check them there", "16-16", { size: 40, delay: 6100 });
+txt(100, 730, "Built-in tools (web search, …)", "16-16", { size: 40, bold: true }); txt(760, 730, "run on the provider’s servers", "16-16", { size: 40 });
+</script>
+<script src="../../build/player.js"></script>

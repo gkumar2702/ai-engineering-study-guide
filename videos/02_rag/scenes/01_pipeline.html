@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>1 · What RAG does</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="cues.js"></script><script src="../../build/kit.js"></script>
+<script>
+const SCENE = "01_pipeline", M = FIGURES.model, N = FIGURES.names, D = FIGURES.docs;
+chapter("1 · What RAG does");
+heads({ 0: "Two questions for this lesson", 1: "What you need from lesson 1", 2: "What we’ll cover", 3: "The problem", 4: "Retrieval-augmented generation (RAG)", 5: "What the model receives", 6: "Why not train on the documents?", 7: "Two different jobs", 8: "Part 1: indexing", 9: "Part 2: answering a question", 10: "Our example: a small help centre", 11: "Real scores, small example" });
+card(100, 230, 840, 700, "The answer was wrong", "The right article was in the database.", "0-0", { size: 42 });
+txt(142, 520, "Where do you look first?", "0-0", { size: 50, bold: true, color: "var(--query)", w: 760, delay: at(0, 1) });
+card(980, 230, 840, 700, "“error E1044 at checkout”", "", "0-0", { size: 42, delay: at(0, 2) });
+["E1042", "E2210", "E1043", "E1044"].forEach((t, i) => txt(1022, 360 + i * 90, `${i + 1}. &nbsp;Article on ${i === 3 ? `<b class="q">${t}</b> ← the right one` : t}`, "0-0", { size: 42, delay: at(0, 2) + 400 + i * 300 }));
+txt(1022, 780, "Why is it only fourth?", "0-0", { size: 50, bold: true, color: "var(--query)", delay: at(0, 2) + 2500 });
+[["Tokens", "The pieces of text a model reads. You pay for each one."], ["Embeddings", "Vectors that place similar meanings close together."], ["Context window", "The most tokens a model can handle at once."]].forEach(([a, b], i) => card(100 + i * 586, 330, 548, 330, a, b, "1-1", { size: 40, delay: at(1, i + 1) }));
+[["1–5", "Build the search", "documents, chunks, vectors, keywords, reranking"], ["6", "Measure it", "Recall, Precision, MRR, nDCG"], ["7–8", "Answer and run it", "prompt, citations, permissions, cost"], ["9", "Recap", "common mistakes and three questions"]].forEach(([n, a, b], i) => { const d = i ? at(2, 2) + (i - 1) * 1300 : at(2, 1);
+  card(100, 220 + i * 190, 1720, 165, "", "", "2-2", { delay: d }); txt(140, 268 + i * 190, n, "2-2", { size: 48, bold: true, color: "var(--query)", delay: d }); txt(330, 268 + i * 190, a, "2-2", { size: 46, bold: true, delay: d }); txt(840, 273 + i * 190, b, "2-2", { size: 38, delay: d, color: "var(--muted)" }); });
+card(100, 260, 1100, 150, "", "“How long until I get my money back?”", "3-3", { size: 48, hl: "3" });
+card(100, 520, 840, 300, "It says so", "“I don’t know this shop’s policy.”", "3-3", { size: 42, delay: at(3, 1) }); card(980, 520, 840, 300, "It guesses", "“You’ll get it within 24 hours.”", "3-3", { size: 42, delay: at(3, 1) + 1700 });
+txt(980, 850, "A guess can sound as confident as a fact.", "3-3", { size: 40, color: "var(--query)", delay: at(3, 2) }); note("Example answers", "3-3");
+flow([["Retrieve", "find passages that match the question"], ["Augment", "put them into the prompt"], ["Generate", "write an answer from them"]], 100, 380, 1720, 300, "4-4", { delays: ats(4, 3), size: 42 });
+[["Instructions", "Answer using only the numbered sources.", "var(--muted)"], ["Passages", `[1] ${D.timeline}<br>[2] ${D.refund}`, "var(--query)"], ["Question", "How long until I get my money back?", "var(--key)"]].forEach(([a, b, c], i) => { const y = [220, 420, 680][i], h = [170, 230, 170][i];
+  add(`<div class="abs" ${S("5-5", at(5, i + 1))} style="${px(100, y, 10, h)}background:${c};border-radius:5px"></div>`); card(130, y, 1690, h, "", b, "5-5", { size: 38, delay: at(5, i + 1) }); txt(1560, y + 14, a, "5-5", { w: 240, right: true, size: 28, color: c, delay: at(5, i + 1) }); });
+txt(130, 900, "The model stays the same. Only the prompt changes.", "5-5", { size: 42, bold: true, delay: at(5, 3) + 1200 });
+[["Easy to update", "Index the changed document again."], ["Sources", "The answer can say where a fact comes from."], ["Permissions", "Search only what this user may read."]].forEach(([a, b], i) => card(100 + i * 586, 340, 548, 330, a, b, "6-6", { size: 42, delay: at(6, i + 1) }));
+card(100, 320, 840, 380, "Fine-tuning", "Changes behaviour:<br>style, format, a narrow skill", "7-7", { size: 44, delay: at(7, 1) }); card(980, 320, 840, 380, "Retrieval", "Supplies facts:<br>your documents, up to date", "7-7", { size: 44, delay: at(7, 2), hl: "7" });
+txt(100, 770, "Many systems use both.", "7-7", { size: 44, w: 1720, center: true, delay: at(7, 2) + 1700 });
+flow([["Read", "text, tables, page numbers"], ["Cut", "into passages: chunks"], ["Store", "ready to be searched"]], 100, 260, 1720, 250, "8-9", { delays: ats(8, 3), size: 38 });
+txt(100, 200, "Ahead of time", "8-9", { size: 34, color: "var(--muted)" }); txt(100, 590, "For every question", "9-9", { size: 34, color: "var(--muted)" });
+flow([["Search", "find candidate chunks", "9"], ["Reorder", "best ones first", "9"], ["Prompt", "add the best few", "9"], ["Answer", "with its sources", "9"]], 100, 650, 1720, 250, "9-9", { delays: ats(9, 4), size: 38 });
+Object.entries(N).forEach(([k, t], i) => card(100 + (i % 5) * 348, 220 + Math.floor(i / 5) * 130, 328, 110, "", t, "10-10", { size: 34, center: true, delay: i * 200, hl: "" }));
+txt(100, 640, "Six test questions, with known relevant articles", "10-10", { size: 40, bold: true, delay: at(10, 1) });
+Object.keys(FIGURES.qrels).forEach((q, i) => txt(100 + (i % 2) * 880, 720 + Math.floor(i / 2) * 75, `“${q}”`, "10-10", { size: 38, delay: at(10, 1) + 300 + i * 250 }));
+card(100, 300, 840, 370, "Real output", "Embeddings: all-MiniLM-L6-v2<br>Reranker: ms-marco-MiniLM-L6-v2<br>Both Apache 2.0", "11-11", { size: 40 }); card(980, 300, 840, 370, "But very small", "13 articles, 6 questions<br><br>An illustration, not a benchmark", "11-11", { size: 40, delay: 5000, hl: "11" });
+</script>
+<script src="../../build/player.js"></script>

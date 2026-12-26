@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>2 · Tokens</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="../../build/kit.js"></script>
+<script>
+const M = FIGURES.model;
+chapter("2 · Tokens");
+heads({ 0: "Text becomes integers", 1: "One token per word, space included", 2: "Each token has an ID", 3: "Rare words split into pieces", 4: "Byte pair encoding (BPE)", 5: "BPE on a tiny text", 8: "Ten merges: 600 tokens become 161",
+  9: "Why pieces of words?", 10: "The tokenizer decides the count", 12: "How many r’s in strawberry?", 13: "Why tokens matter in practice" });
+flow([["Text", "“The river …”"], ["Tokenizer", "splits the text"], ["Token IDs", M.ids.slice(0, 2).join(", ") + ", …"], ["Model", "works on numbers"]], 100, 380, 1720, 260, "0-0", { stagger: 400, size: 36 });
+const W0 = M.splits["The river bank was very"], cx = toks(W0, 330, 380, "1-2", { size: 54, h: 120, stagger: 90 });
+txt(330, 590, '<span class="mono" style="color:var(--muted)">␣</span> marks a space. It belongs to the word after it.', "1-1", { size: 42, delay: 400 });
+cx.forEach((x, i) => { txt(x - 100, 505, "↓", "2-2", { w: 200, center: true, size: 44, color: "var(--muted)", delay: i * 120 }); txt(x - 120, 575, M.ids[i], "2-2", { w: 240, center: true, size: 54, bold: true, cls: "mono", color: "var(--query)", delay: i * 120 }); });
+txt(330, 730, "This list of numbers is all the model receives.", "2-2", { size: 42, delay: 10900 });
+note("SmolLM2 tokenizer, 49,152 tokens", "1-2");
+txt(230, 290, "hydroxychloroquine", "3-3", { size: 60, cls: "mono" });
+toks(M.splits[" hydroxychloroquine"], 230, 420, "3-3", { size: 60, h: 130, stagger: 250, delay: 7700, gap: 30 });
+txt(230, 640, "4 tokens. The pieces come from counting, not from grammar.", "3-3", { size: 42, delay: 10300 });
+note("OpenAI tokenizer o200k_base, inside a sentence", "3-3");
+flow([["1. Start", "every byte is a token"], ["2. Count", "all pairs of neighbours"], ["3. Merge", "the most frequent pair"], ["4. Repeat", "from step 2"]], 100, 380, 1720, 260, "4-4", { delay: 5000, stagger: 2200, size: 36 });
+// letters of the training text, redrawn after each merge
+const W5 = ["low", "lower", "lowest", "newer", "newest"], merges = [[["w", "e"]], [["w", "e"], ["l", "o"], [" ", "lo"]]];
+const split = (ms) => { let t = [...(W5.join(" ") + " ")]; ms.forEach(([a, b]) => { const o = []; for (let i = 0; i < t.length; i++) t[i] === a && t[i + 1] === b ? (o.push(a + b), i++) : o.push(t[i]); t = o; }); return t; };
+const draw = (list, show, mark) => { let x = 100, y = 270; list.forEach(t => { const w = 34 + t.length * 32; if (x + w > 1800) { x = 100; y += 130; }
+  add(`<div class="tk" ${S(show)} style="${px(x, y, w, 96)}font-size:46px;${mark.includes(t) ? "border-color:var(--query);color:var(--query)" : ""}">${t.replace(/ /g, '<span class="sp">␣</span>')}</div>`); x += w + 10; }); };
+draw(split([]), "5-5", []); draw(split(merges[0]), "6-6", ["we"]); draw(split(merges[1]), "7-7", ["lo", " lo"]);
+txt(100, 680, "The training text repeats these five words 20 times. One copy is shown.", "5-5", { size: 40 });
+txt(100, 680, 'Merge 1: <b class="mono q">w + e → we</b> &nbsp; (80 times)', "6-6", { size: 46 });
+txt(100, 650, 'Merge 2: <b class="mono q">l + o → lo</b>', "7-7", { size: 46 }); txt(100, 740, 'Merge 3: <b class="mono q">␣ + lo → ␣lo</b>', "7-7", { size: 46, delay: 300 });
+const B = FIGURES.bpe.counts;
+lines(260, 290, 1300, 560, { show: "8-8", x0: 0, x1: 10, y1: 600, xt: [0, 2, 4, 6, 8, 10].map(v => [v, v]), yt: [0, 200, 400, 600].map(v => [v, v]), xl: "merges done", yl: "tokens in the text",
+  series: [{ pts: B.map((v, i) => [i, v]), name: "161 tokens", dots: true }] });
+[["Whole words", "New names, typos and code have no token."], ["Pieces of words", "Any text fits, and the lists stay fairly short."], ["Single bytes", "Any text fits, but the lists get very long."]]
+  .forEach(([t, b], i) => card(100 + i * 586, 340, 548, 330, t, b, "9-9", { delay: i * 200, size: 40, hl: i === 1 ? "9" : "" }));
+const L = Object.keys(M.sentences), old = M.languages.cl100k_base, neu = M.languages.o200k_base;
+txt(100, 200, "Tokens for “Please send me the invoice for last month.”", "10-11", { size: 36, color: "var(--muted)" });
+const rows = (d, c) => L.map(l => ({ l, v: d[l], c }));
+add(`<div class="abs" ${S("10-11")} style="${px(360, 285, 30, 30)}background:var(--c1);border-radius:6px"></div>`); txt(405, 274, "older tokenizer (cl100k_base)", "10-11", { size: 32 });
+add(`<div class="abs" ${S("11-11")} style="${px(960, 285, 30, 30)}background:var(--c2);border-radius:6px"></div>`); txt(1005, 274, "newer tokenizer (o200k_base)", "11-11", { size: 32 });
+L.forEach((l, i) => { const y = 360 + i * 122, f = 1250 / 59;
+  txt(100, y + 18, l, "10-11", { w: 236, right: true, size: 38 });
+  add(`<div class="gx" ${S("10-11", i * 60)} style="${px(360, y, old[l] * f, 40)}background:var(--c1)"></div>`); txt(378 + old[l] * f, y - 5, old[l], "10-11", { size: 34, delay: 300 });
+  add(`<div class="gx" ${S("11-11", i * 60)} style="${px(360, y + 44, neu[l] * f, 40)}background:var(--c2)"></div>`); txt(378 + neu[l] * f, y + 39, neu[l], "11-11", { size: 34, delay: 300 }); });
+txt(330, 270, "What you see: ten letters", "12-12", { size: 42, color: "var(--muted)" });
+toks([..."strawberry"], 330, 340, "12-12", { size: 54, h: 110, w: 92, gap: 12, hl: [0, 0, "12", 0, 0, 0, 0, "12", "12", 0].map(v => v || "") });
+txt(330, 540, "What the model gets: one token", "12-12", { size: 42, color: "var(--muted)", delay: 8000 });
+toks([" strawberry"], 330, 610, "12-12", { size: 54, h: 110, delay: 8200 }); txt(860, 630, `→ &nbsp;<b class="q mono">${M.strawberry_id[0]}</b>`, "12-12", { size: 54, delay: 10300 });
+note("OpenAI tokenizer o200k_base. Without the space before it, the same word is three tokens.", "12-12");
+card(100, 270, 840, 345, "Cost", "You pay for each token, in and out.", "13-14", { size: 42, delay: 3000 }); card(980, 270, 840, 345, "Context window", "The most tokens the model can handle at once, prompt and answer together.", "13-14", { size: 42, delay: 4900 });
+txt(100, 660, "English, roughly: 1 token ≈ 4 characters ≈ ¾ of a word", "14-14", { size: 52, bold: true });
+txt(100, 740, "Current Claude models: 1 token ≈ 2.5 characters ≈ 0.55 of a word", "14-14", { size: 44, delay: 9300 });
+txt(100, 820, "A 1,000 × 1,000 pixel image on Claude: 1,296 tokens", "14-14", { size: 44, delay: 15900 });
+txt(100, 910, "Other languages and code need more. Count, don’t guess.", "14-14", { size: 40, color: "var(--muted)", delay: 16500 });
+</script>
+<script src="../../build/player.js"></script>

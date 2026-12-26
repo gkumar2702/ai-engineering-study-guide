@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>3 · Embeddings and position</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="../../build/kit.js"></script>
+<script>
+const M = FIGURES.model;
+chapter("3 · Embeddings and position");
+heads({ 0: "An ID is only an index", 1: "Each ID selects a row", 2: "The table is large", 3: "Parameters are learned numbers", 4: "Similar use, similar vectors", 7: "Two meanings of “embedding”", 8: "Attention needs to know the order", 9: "RoPE: rotate by position", 10: "Each pair has its own speed", 11: "Position counts only through distance", 13: "Ready for attention" });
+[["500", "one token"], ["501", "another token"]].forEach(([a, b], i) => card(400 + i * 600, 340, 520, 300, a, b, "0-0", { center: true, size: 40, delay: i * 150 }));
+txt(400, 720, "Close IDs don’t mean close meanings", "0-0", { size: 44, w: 1120, center: true, delay: 300 });
+const cell = (r, c) => ((Math.sin((r + 1) * 12.9 + c * 78.2) * 43758.5) % 1);
+txt(100, 250, "token ID", "1-3", { size: 32, color: "var(--muted)" }); txt(420, 250, "embedding table (one row per token)", "1-3", { size: 32, color: "var(--muted)" });
+add(`<div class="tk hl" ${S("1-3")} style="${px(100, 520, 200, 90)}border-color:var(--query);color:var(--query);font-size:46px">${M.ids[2]}</div>`);
+txt(310, 530, "→", "1-3", { size: 50, color: "var(--query)" });
+for (let r = 0; r < 7; r++) for (let c = 0; c < 9; c++) { const v = cell(r, c);
+  add(`<div class="abs" ${S("1-3")} style="${px(420 + c * 86, 310 + r * 74, 80, 68)}border-radius:6px;background:${v > 0 ? "var(--c1)" : "var(--c2)"}"><div style="width:100%;height:100%;background:var(--bg);opacity:${(1 - Math.abs(v) * .85).toFixed(2)}"></div></div>`); }
+add(`<div class="abs" ${S("1-3", 300)} style="${px(412, 524, 786, 84)}border:4px solid var(--query);border-radius:10px"></div>`);
+txt(420, 850, "blue: positive &nbsp; orange: negative &nbsp; (illustration)", "1-3", { size: 28, color: "var(--muted)" });
+card(1290, 400, 530, 330, "Row for “bank”", "This vector is what the model uses from here on.", "1-1", { size: 38, delay: 400 });
+card(1290, 310, 530, 500, "Llama 3 8B", "128,256 tokens<br>× 4,096 numbers<br><br><b>≈ 525 million</b><br>learned numbers", "2-2", { size: 42 });
+card(1290, 310, 530, 500, "Llama 3 8B", "learned numbers =<br><b>parameters = weights</b><br><br>8.03 billion in total<br>0.53 billion in this table", "3-3", { size: 40 });
+const E = M.embeddings, col = { animals: C1, numbers: C2, countries: C3 }, xs = E.xy.map(p => p[0]), ys = E.xy.map(p => p[1]);
+const PX = v => 260 + (v - Math.min(...xs)) / (Math.max(...xs) - Math.min(...xs)) * 850, PY = v => 880 - (v - Math.min(...ys)) / (Math.max(...ys) - Math.min(...ys)) * 580;
+add(`<div class="abs" ${S("4-6")} style="${px(180, 230, 1140, 730)}border:2px solid var(--line);border-radius:14px"></div>`);
+E.names.forEach((n, i) => add(`<div class="abs" ${S("4-6", i * 40)} style="${px(PX(xs[i]) - 9, PY(ys[i]) - 9, 18, 18)}border-radius:50%;background:${col[E.kinds[i]]}"></div>`));
+// labels are spread out next to their group, with a leader line
+Object.keys(col).forEach(g => { const ix = E.names.map((_, i) => i).filter(i => E.kinds[i] === g).sort((a, b) => PY(ys[a]) - PY(ys[b]));
+  const gx = Math.max(...ix.map(i => PX(xs[i]))) + 60, cy = ix.reduce((a, i) => a + PY(ys[i]), 0) / 5, y0 = Math.min(Math.max(cy - 95, 250), 740);
+  ix.forEach((i, k) => { const ly = y0 + k * 42; txt(gx, ly, E.names[i], "4-6", { size: 30, delay: 500 });
+    add(`<svg class="chart" ${S("4-6", 500)} style="left:0;top:0;width:1920px;height:1080px"><line x1="${PX(xs[i]) + 11}" y1="${PY(ys[i])}" x2="${gx - 8}" y2="${ly + 22}" stroke="var(--line)" stroke-width="2"/></svg>`); }); });
+Object.entries(col).forEach(([g, c], i) => { add(`<div class="abs" ${S("4-6")} style="${px(1400, 300 + i * 64, 26, 26)}border-radius:50%;background:${c}"></div>`); txt(1444, 286 + i * 64, g, "4-6", { size: 36 }); });
+card(1400, 560, 420, 330, (E.explained * 100).toFixed(0) + "% kept", "The other 40% of the variation isn’t in this picture.", "6-6", { size: 36 });
+note("Token embeddings of SmolLM2-135M, 576 dimensions reduced to 2 with PCA", "4-6");
+card(100, 290, 840, 560, "Token embedding", "One token → one vector", "7-7", { size: 40 }); card(980, 290, 840, 560, "Text embedding", "One passage → one vector", "7-7", { size: 40, delay: 6900, hl: "7" });
+toks([" bank"], 150, 530, "7-7", { h: 100 }); txt(390, 545, "→", "7-7", { size: 50, color: "var(--muted)" }); txt(150, 730, "inside the model, looked up in a table", "7-7", { size: 34, color: "var(--muted)" });
+card(1030, 500, 330, 190, "", "“The river rose two metres after the storm …”", "7-7", { size: 28, delay: 6900 }); txt(1385, 560, "→", "7-7", { size: 50, color: "var(--muted)", delay: 6900 }); txt(1030, 730, "from a separate embedding model, for search", "7-7", { size: 34, color: "var(--muted)", delay: 6900 });
+[[470, 0], [1460, 6900]].forEach(([x, d]) => [.8, -.5, .3, -.9, .6].forEach((v, i) => add(`<div class="abs" ${S("7-7", d + 200 + i * 60)} style="${px(x + i * 62, 550, 56, 62)}border-radius:6px;background:${v > 0 ? C1 : C2}"><div style="width:100%;height:100%;background:var(--panel);opacity:${1 - Math.abs(v)}"></div></div>`)));
+note("Vectors are drawn, not measured", "7-7");
+[["dog", "bites", "man"], ["man", "bites", "dog"]].forEach((s, i) => toks(s, 330, 320 + i * 190, "8-8", { size: 56, h: 120, w: 300, delay: i * 250, gap: 24 }));
+txt(330, 730, "Same three words. Different meaning.", "8-8", { size: 48, bold: true, delay: 500 });
+const dial = (cx, cy, r, deg, c, show, label, d) => { const a = deg * Math.PI / 180;
+  add(`<svg class="chart" ${S(show, d)} style="${px(cx - r, cy - r, 2 * r, 2 * r)}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}"><circle r="${r - 4}" fill="var(--panel)" stroke="var(--line)" stroke-width="3"/><line x2="${(r - 24) * Math.cos(a)}" y2="${-(r - 24) * Math.sin(a)}" stroke="${c}" stroke-width="9" stroke-linecap="round"/><circle r="9" fill="${c}"/></svg>`);
+  txt(cx - r, cy + r + 14, label, show, { w: 2 * r, center: true, size: 32, delay: d }); };
+["The", "river", "bank", "was", "very"].forEach((t, i) => dial(260 + i * 350, 500, 140, 20 + i * 40, "var(--query)", "9-9", `<b class="mono">${t}</b><br><span style="color:var(--muted)">position ${i}</span>`, i * 160));
+txt(100, 860, "One pair of numbers, drawn as an arrow. Each position turns it a bit further.", "9-9", { w: 1720, center: true, size: 38, color: "var(--muted)" });
+const wave = th => Array.from({ length: 201 }, (_, i) => [i * .3, Math.cos(i * .3 * th)]);
+lines(260, 300, 1200, 560, { show: "10-10", x0: 0, x1: 60, y0: -1, y1: 1, xt: [0, 20, 40, 60].map(v => [v, v]), yt: [[-1, "−1"], [0, "0"], [1, "1"]], xl: "token position", yl: "horizontal part of the arrow",
+  series: [{ pts: wave(1), name: "fast pair", c: C1, dy: 10 }, { pts: wave(.2), name: "medium pair", c: C2, dy: -14 }, { pts: wave(.03), name: "slow pair", c: C3, dy: 40 }] });
+const RP = d => FIGURES.rope.filter(r => r.m - r.n === d).map(r => [r.n, r.dot]);
+const rope = (show, series) => lines(260, 300, 1130, 560, { show, x0: 0, x1: 100, y0: -1, y1: 1, xt: [0, 25, 50, 75, 100].map(v => [v, v]), yt: [[-1, "−1"], [-.5, "−0.5"], [0, "0"], [.5, "0.5"], [1, "1"]], xl: "position of the earlier token", yl: "score (dot product)", series });
+rope("11-12", [{ pts: RP(3), name: "3 positions apart", c: C1, dots: true }, { pts: RP(7), name: "7 positions apart", c: C2, dots: true, show: "12-12" }]);
+note("The same query and key each time, rotated for different positions. The later token holds the query.", "11-12", { y: 1010 });
+flow([["Token", "river"], ["Embedding", "what it means"], ["RoPE", "where it is, used inside attention"], ["Attention", "next chapter"]], 100, 380, 1720, 280, "13-13", { stagger: 150, size: 36 });
+</script>
+<script src="../../build/player.js"></script>

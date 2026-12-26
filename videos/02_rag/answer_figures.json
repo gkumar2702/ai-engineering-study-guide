@@ -1,0 +1,189 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "can": [
+  "How long do refunds take, and what if I paid with a gift card?",
+  "What does error E1044 mean?",
+  "Can I return an e-book?",
+  "My item arrived broken. What should I do?",
+  "How do I reset my password?",
+  "Can I cancel my order?",
+  "How long does express shipping take?",
+  "Is there a warranty on electronics?",
+  "What does E2210 mean?",
+  "Within how many days can I ask for a refund?"
+ ],
+ "cant": [
+  "Do you ship to Antarctica?",
+  "Do you offer a student discount?",
+  "Where is your office?",
+  "Can I pay in instalments?",
+  "What are your opening hours?",
+  "Do you have a phone number I can call?",
+  "Who founded the company?",
+  "Can I change my delivery address after ordering?",
+  "Do you sell refurbished laptops?",
+  "How much does express shipping cost?"
+ ],
+ "sources": {
+  "How long do refunds take, and what if I paid with a gift card?": [
+   "timeline",
+   "refund",
+   "giftcard"
+  ],
+  "What does error E1044 mean?": [
+   "e1044",
+   "e1042",
+   "e1043"
+  ],
+  "Can I return an e-book?": [
+   "digital",
+   "refund",
+   "cancel"
+  ],
+  "My item arrived broken. What should I do?": [
+   "damaged",
+   "refund",
+   "cancel"
+  ],
+  "How do I reset my password?": [
+   "password",
+   "e1044",
+   "e1043"
+  ],
+  "Can I cancel my order?": [
+   "cancel",
+   "giftcard",
+   "refund"
+  ],
+  "How long does express shipping take?": [
+   "shipping",
+   "timeline",
+   "refund"
+  ],
+  "Is there a warranty on electronics?": [
+   "warranty",
+   "damaged",
+   "digital"
+  ],
+  "What does E2210 mean?": [
+   "e2210",
+   "e1042",
+   "e1044"
+  ],
+  "Within how many days can I ask for a refund?": [
+   "refund",
+   "timeline",
+   "digital"
+  ],
+  "Do you ship to Antarctica?": [
+   "shipping",
+   "cancel",
+   "damaged"
+  ],
+  "Do you offer a student discount?": [
+   "giftcard",
+   "cancel",
+   "refund"
+  ],
+  "Where is your office?": [
+   "shipping",
+   "e2210",
+   "giftcard"
+  ],
+  "Can I pay in instalments?": [
+   "giftcard",
+   "cancel",
+   "timeline"
+  ],
+  "What are your opening hours?": [
+   "shipping",
+   "timeline",
+   "refund"
+  ],
+  "Do you have a phone number I can call?": [
+   "e2210",
+   "cancel",
+   "e1044"
+  ],
+  "Who founded the company?": [
+   "warranty",
+   "timeline",
+   "cancel"
+  ],
+  "Can I change my delivery address after ordering?": [
+   "cancel",
+   "e2210",
+   "giftcard"
+  ],
+  "Do you sell refurbished laptops?": [
+   "digital",
+   "refund",
+   "warranty"
+  ],
+  "How much does express shipping cost?": [
+   "shipping",
+   "cancel",
+   "e2210"
+  ]
+ },
+ "replies": {
+  "plain": {
+   "How long do refunds take, and what if I paid with a gift card?": "Refunds typically reach the original payment method within 5 to 7 business days.\n\nIf you paid for an item using a gift card, the refund will be given as store credit instead of cash.",
+   "What does error E1044 mean?": "Error E1044 indicates that there is an issue with the CVV (Card Verification Value) on your credit or debit card. The CVV is used to verify the authenticity of the card and prevent unauthorized transactions. If you encounter this error, it typically requires you to re-enter the security code associated with your card. This step helps ensure that the transaction can proceed securely.",
+   "Can I return an e-book?": "No, you cannot return an e-book. Once you have downloaded an e-book, it cannot be returned or refunded. However, if you purchased the e-book and it was not used within 30 days of purchase, you may be eligible for a refund. Additionally, if you need to cancel your order before it has been shipped, you can do so without any charges.",
+   "My item arrived broken. What should I do?": "If your item arrived damaged, you should follow these steps:\n\n1. **Take Photos**: Take photos of the damage as soon as possible. Include details such as:\n   - The date when the item was received\n   - A clear shot of the damaged area(s)\n   - Any other visible damages\n\n2. **Contact Us**: Send us the photos via email or through our online platform. Provide all necessary information so that we can process the return",
+   "How do I reset my password?": "To reset your password, follow these steps:\n\n1. **Click \"Forgot Password\":** Look for an option labeled \"Forgot Password\" or similar on the login page of the website or application you're using.\n\n2. **Follow Instructions:** After clicking \"Forgot Password,\" you'll be prompted to enter your email address associated with your account. This is because most platforms use this information to send you instructions on how to reset your password.\n\n3. **",
+   "Can I cancel my order?": "Yes, you can cancel your order free of charge until it has been shipped.",
+   "How long does express shipping take?": "Express shipping typically arrives the next day after it leaves the warehouse.",
+   "Is there a warranty on electronics?": "Yes, there is a one-year warranty on electronics provided by the company. This warranty covers any manufacturing defects that may arise during the first year of ownership.",
+   "What does E2210 mean?": "E2210 typically indicates that there is an issue with verifying the delivery address, specifically related to the postcode. This error suggests that the postal service or system cannot confirm the accuracy of the provided postcode for delivering the order. To resolve this, you should double-check the postcode and ensure it is correct before proceeding with your purchase.",
+   "Within how many days can I ask for a refund?": "According to the information provided, you can request a refund within 30 days of your purchase if the item was not used and if it meets the eligibility criteria (e.g., no returns or exchanges). However, please note that refunds may take up to 7 business days to reach your original payment method after being processed by the seller.",
+   "Do you ship to Antarctica?": "No, we do not currently ship to Antarctica. Please note that standard shipping typically takes 3-5 days, while express shipping usually arrives the next day. If you need expedited delivery or have any questions about our shipping policies, please don't hesitate to contact us.",
+   "Do you offer a student discount?": "The information provided does not mention anything about offering a student discount. It only discusses refund policies and cancellation options related to orders placed using gift cards or canceled before shipping has occurred. Without additional details, we cannot confirm whether a student discount is offered by this company.",
+   "Where is your office?": "I'm sorry, but I don't have any information about your office location. Could you please provide more details or context for your question?",
+   "Can I pay in instalments?": "Based on the information provided, you cannot pay in installments for your orders at this time. The sources indicate that payments must be made upfront and that refunds will be processed through the original payment method within 5-7 business days after the order is canceled or returned. There does not appear to be any option for paying in installments available.",
+   "What are your opening hours?": "I'm sorry, but I don't have any specific information about your opening hours as it seems that you might be referring to a different entity or service. Could you please provide more context or clarify which company or service you're asking about? This will help me give you a more accurate and relevant response.",
+   "Do you have a phone number I can call?": "I'm sorry, but as an AI language model, I don't have access to your specific order information or any other personal data about you. Additionally, I am unable to provide assistance with calling phone numbers for orders that haven't been placed yet.\n\nHowever, if you're experiencing issues with your order and need help resolving them, you may want to contact the seller directly through their website or social media channels. They should be able to assist you in",
+   "Who founded the company?": "The sources provided do not contain any information about who founded the company. They only provide details on warranties, refunds, and cancellation policies for products or services related to electronics. To answer your question \"Who founded the company?\", you would need additional specific information that is not included in these sources.",
+   "Can I change my delivery address after ordering?": "Yes, you can change your delivery address after placing an order if you have not yet received your item and before it is shipped. However, please note that once the order is shipped, any changes to the delivery address will require additional shipping costs.\n\nFor more information on changing your delivery address, please refer to our [shipping policy](https://www.example.com/shipping-policy).",
+   "Do you sell refurbished laptops?": "No, we do not sell refurbished laptops. Our inventory consists only of new and unused digital products like e-books that cannot be returned or refunded once purchased. We prioritize providing high-quality items to our customers.",
+   "How much does express shipping cost?": "Express shipping is available for an additional fee, and its exact cost depends on your location and the specific product you're purchasing. It's best to check with the retailer or their website for the most accurate information."
+  },
+  "rules": {
+   "How long do refunds take, and what if I paid with a gift card?": "Refunds typically reach the original payment method in 5 to 7 business days. If you paid for an item that was unused within 30 days of purchase, the refund will be available. For orders paid with a gift card, the refund will be given as store credit.",
+   "What does error E1044 mean?": "Error E1044 means that the CVV (Card Verification Value) did not match; you need to re-enter the security code.",
+   "Can I return an e-book?": "Based on the information provided, you cannot return an e-book because digital products such as e-books cannot be refunded once downloaded according to Source [1]. However, refunds are available within 30 days of purchase if the item is unused and you have not received it yet, per Source [2]. Additionally, you can cancel an order free of charge until it has been shipped, as stated by Source [3].",
+   "My item arrived broken. What should I do?": "You should upload a photo of the damage to the item and we will replace it for you. [1]",
+   "How do I reset my password?": "To reset your password, click \"Forgot password\" on the sign-in page. [1]",
+   "Can I cancel my order?": "Yes, you can cancel your order free of charge until it has been shipped according to Source [1]. If the item is unused and within 30 days of purchase, refunds are available for orders paid with a gift card under Source [2]. However, please note that these options may vary depending on the specific circumstances or terms set by the seller.",
+   "How long does express shipping take?": "Express shipping arrives the next day. [1]",
+   "Is there a warranty on electronics?": "Yes, there is a one-year warranty on electronics against manufacturing defects according to Source 1.",
+   "What does E2210 mean?": "Error E2210 means that the delivery address could not be verified; you should check the postcode.",
+   "Within how many days can I ask for a refund?": "You can request a refund within 30 days of your purchase if the item was unused and you haven't used it yet.",
+   "Do you ship to Antarctica?": "I don't know based on the help articles.",
+   "Do you offer a student discount?": "I don't know based on the help articles.",
+   "Where is your office?": "I don't know based on the help articles.",
+   "Can I pay in instalments?": "I don't know based on the help articles.",
+   "What are your opening hours?": "I don't know based on the help articles.",
+   "Do you have a phone number I can call?": "I don't know based on the help articles.",
+   "Who founded the company?": "I don't know based on the help articles.",
+   "Can I change my delivery address after ordering?": "I don't know based on the help articles.",
+   "Do you sell refurbished laptops?": "I don't know based on the help articles.",
+   "How much does express shipping cost?": "I don't know based on the help articles."
+  }
+ },
+ "labels": {
+  "note": "Read and labelled by hand",
+  "invented_without_rules": [
+   "Do you ship to Antarctica?",
+   "Can I pay in instalments?",
+   "Can I change my delivery address after ordering?",
+   "Do you sell refurbished laptops?",
+   "How much does express shipping cost?"
+  ],
+  "invented_with_rules": [],
+  "wrong_source": [
+   "Can I cancel my order?"
+  ]
+ }
+}

@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><title>8 · Training and cost</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="../../build/kit.js"></script>
+<script>
+const M = FIGURES.model;
+chapter("8 · Training and cost");
+const K = FIGURES.cost, usd = v => "$" + fmt(Math.round(v));
+heads({ 0: "Stage 1: pretraining", 1: "The training signal", 2: "Stage 2: supervised fine-tuning", 3: "Stage 3: preference training", 4: "Extra stage: reinforcement learning on checkable tasks", 5: "Why models hallucinate", 6: "How to reduce it", 7: "Prompt, RAG or fine-tuning?", 9: "Estimating the cost", 10: "A worked example", 12: "Where the money goes", 13: "Reasoning tokens are billed too", 14: "Ways to lower the bill", 15: "Prompt caching" });
+["Pretraining", "Fine-tuning", "Preferences", "Reasoning"].forEach((t, i) => card(100 + i * 440, 230, 400, 110, "", `<b>${t}</b>`, "0-4", { center: true, size: 36, hl: ["0-1", "2", "3", "4"][i], dim: ["99", "0-1", "0-2", "0-3"][i] }));
+txt(100, 460, "The river bank was very <b class='q'>___</b>", "0-0", { size: 60, cls: "mono" });
+card(100, 620, 840, 270, "Learns", "language, facts, patterns in code", "0-0", { size: 40, delay: 200 }); card(980, 620, 840, 270, "Doesn’t learn reliably", "to follow your instructions", "0-0", { size: 40, delay: 350 });
+const ps = Array.from({ length: 100 }, (_, i) => (i + 1) / 100);
+lines(260, 440, 1100, 430, { show: "1-1", x0: 0, x1: 1, y1: 5, xt: [0, .25, .5, .75, 1].map(v => [v, v * 100 + "%"]), yt: [0, 1, 2, 3, 4, 5].map(v => [v, v]), xl: "probability given to the token that came next", yl: "penalty",
+  series: [{ pts: ps.map(p => [p, -Math.log(p)]), c: C1 }] });
+const dot = (p, t, dx, dy) => { const x = 260 + p * 1100, y = 870 - (-Math.log(p)) / 5 * 430; add(`<div class="abs" ${S("1-1", 800)} style="${px(x - 11, y - 11, 22, 22)}border-radius:50%;background:var(--c2);border:3px solid var(--bg)"></div>`); txt(x + dx, y + dy, t, "1-1", { size: 34, bold: true, delay: 800 }); };
+dot(.01, "1% → 4.6", 24, -22); dot(.9, "90% → 0.1", -70, -66);
+txt(1430, 560, "penalty = −ln(p)", "1-1", { size: 38, cls: "mono" });
+card(100, 440, 840, 380, "Request", "“Explain photosynthesis to a ten-year-old in two sentences.”", "2-2", { size: 42 }); card(980, 440, 840, 380, "Good answer", "“Plants use sunlight to turn water and air into food. They also make the oxygen we breathe.”", "2-2", { size: 42, delay: 250 });
+card(100, 410, 540, 200, "Answer A", "clear and correct", "3-3", { size: 38, hl: "3" }); card(100, 650, 540, 200, "Answer B", "long and vague", "3-3", { size: 38, delay: 100 });
+txt(660, 470, "← preferred", "3-3", { size: 38, color: "var(--query)", delay: 300 });
+card(980, 410, 840, 200, "RLHF", "reward model + reinforcement learning", "3-3", { size: 38, delay: 400 }); card(980, 650, 840, 200, "DPO", "trains on the pairs directly", "3-3", { size: 38, delay: 550 });
+flow([["Problem", "17 × 24"], ["Attempts", "408, 398, 408"], ["Check", "408 is correct"], ["Reward", "more of what worked"]], 100, 460, 1720, 270, "4-4", { stagger: 200, size: 38 });
+[["Likely, not verified", "It learned to continue text."], ["Compressed knowledge", "Rare facts are stored less accurately."], ["Cutoff date", "It hasn’t seen newer facts."], ["Guessing is rewarded", "“I don’t know” often scored nothing."]].forEach(([a, b], i) => card(100 + (i % 2) * 880, 260 + Math.floor(i / 2) * 290, 840, 260, a, b, "5-5", { delay: i * 180, size: 42 }));
+[["Give sources", "and ask for citations"], ["Allow “I don’t know”", "say so in the prompt"], ["Check the answer", "against the sources"], ["Measure", "an error rate on your test set"]].forEach(([a, b], i) => card(100 + (i % 2) * 880, 260 + Math.floor(i / 2) * 290, 840, 260, a, b, "6-6", { delay: i * 180, size: 42 }));
+[["1. Prompt", "Instructions unclear?<br>Change them first.", "7-8", 3900], ["2. RAG", "Facts missing or changing?<br>Find them and put them in the prompt.", "7-8", 7200], ["3. Fine-tuning", "Behaviour, format or a narrow task?<br>Change the weights.", "8-8", 0]].forEach(([t, b, sh, d], i) => card(100 + i * 586, 280, 548, 400, t, b, sh, { delay: d, size: 40, hl: ["99", "99", "8"][i] }));
+txt(100, 750, "Fine-tuning is a less reliable way to add facts", "8-8", { size: 46, bold: true, delay: 5500 });
+note("Retrieval compared with fine-tuning for facts: Ovadia et al., 2023, arXiv 2312.05934", "8-8");
+txt(100, 370, "input tokens × input price", "9-9", { w: 1720, center: true, size: 64 }); txt(100, 480, "+", "9-9", { w: 1720, center: true, size: 64, color: "var(--muted)", delay: 200 }); txt(100, 590, "output tokens × output price", "9-9", { w: 1720, center: true, size: 64, delay: 300 });
+note("Prices are usually given per million tokens", "9-9");
+[["50,000", "requests a day"], ["2,000 in", "100 million a day × $2"], ["300 out", "15 million a day × $10"]].forEach(([a, b], i) => card(100 + i * 586, 230, 548, 200, a, b, "10-11", { delay: i * 150, size: 38, center: true }));
+hbars([{ l: "Input per day", v: K.input_day, t: usd(K.input_day) }, { l: "Output per day", v: K.output_day, t: usd(K.output_day), c: C2 }], 100, 520, { show: "11-11", w: 1000, lw: 380, rh: 110, bh: 60, size: 42, delay: 100 });
+txt(100, 800, `$350 a day × 30 = <b class="q">${usd(K.month.plain)}</b> a month`, "11-11", { size: 60, delay: 4600 });
+note("Claude Sonnet 5.6 prices per million tokens, 26 December 2026", "10-12"); note("Claude Sonnet 5.6 and, for the small model, Claude Haiku 5.5. Prices from 26 December 2026", "14-14");
+const split2 = (y, t, a, d) => { txt(100, y - 64, t, "12-12", { size: 42, bold: true, delay: d }); add(`<div class="gx" ${S("12-12", d)} style="${px(100, y, 1720 * (1 - a) - 4, 130)}background:var(--c1);border-radius:8px"></div><div class="gx" ${S("12-12", d + 200)} style="${px(100 + 1720 * (1 - a), y, 1720 * a, 130)}background:var(--c2);border-radius:8px"></div>`);
+  txt(130, y + 36, `input ${((1 - a) * 100).toFixed(0)}%`, "12-12", { size: 42, bold: true, delay: d + 400 }); txt(100 + 1720 * (1 - a), y + 36, `${a > .3 ? "output " : ""}${(a * 100).toFixed(0)}%`, "12-12", { w: 1720 * a, center: true, size: 42, bold: true, color: "#14171c", delay: d + 400 }); };
+split2(340, "Tokens", K.output_token_share, 0); split2(640, "Cost", K.output_cost_share, 300);
+const F = 1100 / 21000, bill = (y, l, th, d) => { txt(100, y + 32, l, "13-13", { w: 330, right: true, size: 38, delay: d });
+  stack([{ v: 6000, c: C1, t: "input" }, { v: 4500, c: C2, t: "answer", tc: "#14171c" }, ...(th ? [{ v: 10500, c: C3, t: "reasoning" }] : [])], 460, y, (th ? 21000 : 10500) * F, 120, "13-13", { delay: d, size: 34 });
+  txt(480 + (th ? 21000 : 10500) * F, y + 30, usd(th ? 21000 : 10500), "13-13", { size: 46, bold: true, delay: d + 600 }); };
+bill(270, "300 output tokens", false, 0); bill(470, "+ 700 reasoning", true, 9200);
+card(100, 700, 1720, 170, "", `Read the output count from <span class="mono">usage.output_tokens</span>, not from the visible answer`, "13-13", { size: 42, center: true, delay: 16500 });
+note("Per month, same 50,000 requests a day. 700 is an example, not a measurement.", "13-13");
+hbars([["No changes", "plain"], ["Prompt caching", "cache"], ["Batch processing", "batch"], ["Small model", "small"]].map(([l, k], i) => ({ l, v: K.month[k], t: usd(K.month[k]), c: i ? C1 : C2 })), 100, 290, { show: "14-14", w: 1060, lw: 440, rh: 150, bh: 76, size: 42 });
+note("Caching: every request reads 1,500 tokens from the cache at $0.10 per million. Writing the cache is left out.", "14-14", { y: 940 });
+const pc = (y, parts, d) => { let x = 100; parts.forEach(([t, w, c, tc]) => { add(`<div class="abs" ${S("15-16", d)} style="${px(x, y, w - 6, 120)}background:${c};border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:600;color:${tc || "var(--text)"}">${t}</div>`); x += w; }); };
+txt(100, 230, "Fixed part first", "15-16", { size: 40, bold: true }); pc(300, [["instructions and documents: reused", 1300, "var(--c1)"], ["question", 420, "var(--c2)", "#14171c"]], 0);
+txt(100, 540, "A change at the start", "15-16", { size: 40, bold: true, delay: 500 }); pc(610, [["today’s date", 300, "var(--c2)", "#14171c"], ["instructions and documents: processed again", 1000, "var(--line)"], ["question", 420, "var(--c2)", "#14171c"]], 500);
+txt(100, 780, "Blue: read from the cache. Everything else is processed in full.", "15-16", { size: 36, color: "var(--muted)", delay: 700 });
+card(100, 860, 1720, 110, "", "Claude default: expires after 5 unused minutes. Very short prompts can’t be cached.", "16-16", { size: 38, hl: "16" });
+</script>
+<script src="../../build/player.js"></script>

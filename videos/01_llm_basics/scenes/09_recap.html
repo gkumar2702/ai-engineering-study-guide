@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>9 · Common mistakes and recap</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="../../build/kit.js"></script>
+<script>
+const M = FIGURES.model;
+chapter("9 · Common mistakes and recap");
+heads({ 0: "Four common mistakes", 4: "The whole path", 5: "Test yourself", 6: "Short answers", 9: "Next topic: retrieval" });
+[["A token is a word", "Often it’s only a piece of one"], ["The model remembers", "The app resends the history"], ["Valid JSON is correct", "Only the shape is checked"], ["The model runs your functions", "It asks. Your code runs them"]].forEach(([a, b], i) => {
+  card(100, 230 + i * 190, 780, 160, "", `<span style="color:var(--warn)">✗</span>&nbsp; ${a}`, `${i}-3`, { size: 44 }); card(940, 230 + i * 190, 880, 160, "", `<span style="color:var(--value)">✓</span>&nbsp; ${b}`, `${i}-3`, { size: 44, delay: 350 }); });
+flow([["Text", "your prompt"], ["Tokens", "pieces with IDs"], ["Vectors", "meaning"], ["Blocks", "attention + feed-forward"], ["Scores", "logits, softmax"], ["Token", "sampling"]], 60, 330, 1800, 270, "4-4", { gap: 40, stagger: 2200, size: 28 });
+add(`<svg class="chart" style="left:0;top:0;width:1920px;height:1080px"><path class="draw" pathLength="1" ${S("4-4", 14200)} d="M1727,606V760H807V622" fill="none" stroke="var(--query)" stroke-width="5"/><path ${S("4-4", 14900)} d="M795,624l12,-18l12,18z" fill="var(--query)"/></svg>`);
+txt(807, 785, "repeat, reusing the KV cache", "4-4", { w: 920, center: true, size: 36, color: "var(--query)", delay: 14400 });
+["Why can reading 5,000 tokens be faster than writing 500?", "A longer system prompt raised your bill. Why, and what can you change?", "What happens to the word “bank”, from your request to the next token?"].forEach((t, i) => { card(100, 230 + i * 235, 1720, 205, "", "", "5-8", { delay: [1500, 6400, 11600][i], hl: String(6 + i) });
+  txt(140, 262 + i * 235, `${i + 1}.`, "5-8", { size: 44, bold: true, color: "var(--query)", delay: [1500, 6400, 11600][i] }); txt(210, 262 + i * 235, t, "5-8", { size: 44, delay: [1500, 6400, 11600][i] }); });
+["One pass for the prompt, but one pass for each answer token", "It’s in every request. Shorten it or cache it.", "ID → vector → context added by the blocks → last vector → probabilities"].forEach((t, i) => txt(210, 345 + i * 235, t, `${6 + i}-8`, { size: 40, bold: true, delay: 300, color: "var(--query)" }));
+flow([["Question", "about your own data"], ["Search", "find the right passages"], ["LLM", "answers from them"]], 100, 380, 1720, 270, "9-9", { stagger: 200, size: 38 });
+</script>
+<script src="../../build/player.js"></script>

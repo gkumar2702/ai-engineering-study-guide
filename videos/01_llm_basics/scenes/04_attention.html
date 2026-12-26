@@ -1,0 +1,142 @@
+<!doctype html><meta charset="utf-8"><title>Attention</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<style>
+.tok { position:absolute; top:236px; width:212px; height:84px; border:2px solid var(--line); border-radius:10px;
+  display:flex; align-items:center; justify-content:center; font:700 42px Mono; background:var(--panel); }
+.tok.hl { border-color:var(--query); color:var(--query); }
+.tok.dim, .cell.dim { opacity:.3; }
+.cell { position:absolute; width:212px; text-align:center; font:400 42px/64px Mono; }
+.label { position:absolute; left:100px; width:330px; line-height:64px; font-size:32px; color:var(--muted); }
+.cell.v { font-size:34px; white-space:nowrap; }
+.bar { position:absolute; background:var(--query); border-radius:4px 4px 0 0; }
+.three { position:absolute; top:400px; width:540px; height:420px; background:var(--panel); border-radius:14px; padding:44px; font-size:40px; }
+.three b { font-size:56px; display:block; margin-bottom:18px; }
+.formula { position:absolute; left:100px; right:100px; top:390px; text-align:center; font:400 76px/1.4 Inter; }
+.formula sub { font-size:.55em; }
+</style>
+<div id="root"></div>
+<script src="figures.js"></script><script src="../../build/kit.js"></script>
+<script>
+chapter("4 · Attention");
+{
+const f = FIGURES.attention;
+const X = i => 440 + i * 228, n = f.tokens.length;
+const heads = ["Which “bank” is this?", "The starting vector ignores the context", "Three vectors per token",
+  "One query, five keys", "Step 1: dot product", "Step 2: divide by √d<sub>k</sub>", "Step 3: hide later tokens",
+  "Step 4: softmax", "Step 5: average the values"];
+heads.forEach((h, i) => add(`<div class="head" data-show="${i}-${i === 8 ? 9 : i}">${h}</div>`));
+
+f.tokens.forEach((t, i) => add(`<div class="tok" data-show="0-11" style="left:${X(i)}px"
+  data-hl="${t === "bank" ? "0-11" : t === "river" ? "0,4" : "99"}" data-dim="${i > f.row ? "6-9" : "99"}">${t}</div>`));
+
+// step 0: two meanings
+[["River bank", "The land beside the water"], ["Savings bank", "A place that keeps money"]].forEach(([a, b], i) =>
+  add(`<div class="three" data-show="0-0" data-delay="${i * 120}" style="left:${440 + i * 576}px;height:290px"><b>${a}</b>${b}</div>`));
+
+// step 1: same starting vector, two contexts
+add(`<div data-show="1-1"><div class="abs" style="left:440px;top:420px;width:1100px">
+  <p class="mono" style="font-size:52px">The river <b class="q">bank</b> was very …</p>
+  <p class="mono" style="font-size:52px;margin-top:26px">The savings <b class="q">bank</b> was very …</p>
+  <p style="margin-top:70px;font-size:42px">Both start from the same learned vector for <b class="q">bank</b>.<br>
+  Attention adds what the earlier tokens say about it.</p></div></div>`);
+
+// step 2: Q, K, V
+[["q", "Query", "What this token is looking for", "x · W<sub>Q</sub>"], ["k", "Key", "What this token can be matched on", "x · W<sub>K</sub>"],
+ ["v", "Value", "The information it passes on", "x · W<sub>V</sub>"]].forEach(([c, name, d, eq], i) =>
+  add(`<div class="three" data-show="2-2" data-delay="${i * 120}" style="left:${100 + i * 590}px"><b class="${c}">${name}</b>${d}<p class="mono ${c}" style="margin-top:28px">${eq}</p></div>`));
+
+// steps 3-8: the worked example, one row per operation
+const rows = [
+  { y: 345, from: 3, label: '<span class="q">query</span> of “bank”', cls: "q", cells: f.tokens.map((_, i) => i === f.row ? f.q.join(" ") : "") },
+  { y: 420, from: 3, label: '<span class="k">key</span>', cls: "k", cells: f.K.map(k => k.join(" ")) },
+  { y: 495, from: 4, label: "query · key", cells: f.scores.map(s => s.toFixed(0)), hl: 1 },
+  { y: 570, from: 5, label: "÷ √4", cells: f.scaled.map(s => s.toFixed(1)), swap: true },
+  { y: 645, from: 7, to: 7, label: "e<sup style='font-size:.7em'>score</sup>", cells: f.exp.map((e, i) => i > f.row ? "0" : e.toFixed(1)) },
+  { y: 790, from: 7, label: "weight", cls: "q", cells: f.weights.map(w => w.toFixed(2)) },
+  { y: 865, from: 8, label: '<span class="v">value</span> (water, money)', cls: "v", cells: f.V.map(v => `(${v.join(", ")})`) },
+];
+rows.forEach(r => {
+  add(`<div class="label" style="top:${r.y}px" data-show="${r.from}-${r.to || 9}">${r.label}</div>`);
+  r.cells.forEach((c, i) => {
+    const masked = i > f.row;
+    if (r.swap && masked) {
+      add(`<div class="cell" style="left:${X(i)}px;top:${r.y}px" data-show="5-5">${c}</div>`);
+      add(`<div class="cell" style="left:${X(i)}px;top:${r.y}px;color:var(--warn)" data-show="6-9" data-delay="250">−∞</div>`);
+    } else add(`<div class="cell ${r.cls || ""}" style="left:${X(i)}px;top:${r.y}px" data-show="${r.from}-${r.to || 9}"
+        >${r.hl === i ? `<b>${c}</b>` : c}</div>`);
+  });
+});
+add(`<div class="abs mono" data-show="4-4" style="left:440px;top:640px;font-size:48px">
+  river: <span class="q">2</span>×<span class="k">2</span> + <span class="q">0</span>×<span class="k">1</span> + <span class="q">1</span>×<span class="k">1</span> + <span class="q">1</span>×<span class="k">1</span> = <b>6</b></div>`);
+f.weights.forEach((w, i) => { const h = Math.round(w * 180);
+  add(`<div class="bar" data-show="8-9" data-delay="${i * 60}" style="left:${X(i) + 56}px;width:100px;height:${h}px;top:${785 - h}px"></div>`); });
+
+const sum = f.exp.slice(0, 3).reduce((a, b) => a + b);
+add(`<div class="abs mono" data-show="7-7" data-delay="8000" style="left:440px;top:890px;font-size:44px">river: ${f.exp[1].toFixed(1)} ÷ (${f.exp.slice(0, 3).map(e => e.toFixed(1)).join(" + ")}) = <b class="q">${(f.exp[1] / sum).toFixed(2)}</b></div>`);
+add(`<div class="abs mono" data-show="8-8" data-delay="6000" style="left:440px;top:945px;font-size:40px">water: <span class="q">0.06</span>×<span class="v">0</span> + <span class="q">0.69</span>×<span class="v">1</span> + <span class="q">0.25</span>×<span class="v">0.5</span> = <b>0.82</b></div>`);
+add(`<div class="abs" data-show="9-9" data-delay="100" style="left:440px;top:935px;font-size:42px">attention output for <b class="q">bank</b> =
+  <b class="mono v">(${f.out.map(o => o.toFixed(2)).join(", ")})</b> → mostly water<br><span style="font-size:36px;color:var(--muted)">new vector = old vector for “bank” + this output</span></div>`);
+add(`<div class="abs note" data-show="3-9" style="left:1590px;top:245px;width:260px">Example numbers, picked by hand</div>`);
+
+// step 9: formula
+add(`<div class="formula" data-show="12-12">Attention(<span class="q">Q</span>, <span class="k">K</span>, <span class="v">V</span>) =
+  softmax( <span class="q">Q</span><span class="k">K</span><sup style="font-size:.55em">T</sup> / √d<sub>k</sub> + M ) <span class="v">V</span>
+  <p class="note" style="font-size:34px;margin-top:60px">M is the causal mask: 0 for allowed tokens, −∞ for later ones</p></div>`);
+["QKᵀ|compare", "÷ √d<sub>k</sub>|scale", "+ M|hide later tokens", "softmax|weights", "× V|average"].forEach((t, i) => {
+  const [a, b] = t.split("|");
+  add(`<div class="abs" data-show="12-12" data-delay="${[3400, 5300, 7800, 8700, 10200][i]}" style="left:${100 + i * 348}px;top:720px;width:328px;height:190px;background:var(--panel);border-radius:14px;text-align:center;padding-top:34px">
+    <div style="font-size:46px;font-weight:600">${a}</div><div class="note" style="font-size:32px;margin-top:10px">${i + 1}. ${b}</div></div>`);
+});
+}
+// steps 10-22
+heads({ 10: "Quick check", 12: "The whole formula", 13: "Attention in a real model", 15: "The same word, two contexts", 16: "Why we divide by √d<sub>k</sub>", 18: "Many heads in parallel", 19: "The feed-forward network", 20: "One transformer block", 22: "Twice the text, four times the comparisons" });
+const f = FIGURES.attention;
+ask("Without the mask, would the weight on “river” go up or down?", "10-11", 380);
+["With the mask", "Without it"].forEach((t, k) => { const w = k ? f.no_mask : f.weights; legend([[k ? C2 : C1, t]], 100, 640 + k * 160, "11-11", { size: 36, delay: k * 300 });
+  w.forEach((v, i) => { const h = Math.max(3, v * 130); add(`<div class="gy" ${S("11-11", k * 300 + i * 60)} style="${px(440 + i * 228 + 56, 760 + k * 160 - h, 100, h)}background:${k ? C2 : C1}"></div>`); txt(440 + i * 228 + 166, 716 + k * 160, v.toFixed(2), "11-11", { size: 34, cls: "mono", delay: k * 300 + 300 }); }); });
+const M = FIGURES.model, A = M.attention, W = A.words.map(w => w.trim());
+A.map.forEach((r, i) => { txt(100, 330 + i * 130, W[i], "13-14", { w: 200, right: true, size: 36, cls: "mono" }); txt(325 + i * 154, 235, W[i], "13-14", { w: 146, center: true, size: 36, cls: "mono" });
+  r.forEach((v, j) => add(`<div class="abs" ${S("13-14", (i + j) * 40)} style="${px(325 + j * 154, 300 + i * 130, 148, 124)}border-radius:8px;overflow:hidden;background:${j > i ? "transparent" : "var(--panel)"};${j > i ? "border:2px solid var(--grid);" : ""}">
+    ${j > i ? "" : `<div class="abs" style="inset:0;background:var(--c1);opacity:${v.toFixed(3)}"></div><div class="abs" style="${px(0, 34, 148)}text-align:center;font-size:38px">${v.toFixed(2)}</div>`}</div>`)); });
+for (let i = 1; i < 5; i++) add(`<div class="abs" ${S("14-14", i === 2 ? 0 : 5200 + i * 250)} style="${px(325 + (i - 1) * 154 - 5, 300 + i * 130 - 5, 158, 134)}border:5px solid var(--query);border-radius:12px"></div>`);
+card(1200, 300, 620, 330, "How to read it", "Row “bank”: how much “bank” looks at each token.<br><br>Every row adds up to 1.", "13-13", { size: 36, delay: 400 });
+card(1200, 300, 620, 510, "This head follows position", `After the first row, each token looks mostly at the one just before it.<br><br>Five other texts: ${A.previous[0]} of ${A.previous[1]} tokens did the same.`, "14-14", { size: 36, delay: 9200 });
+note(`SmolLM2-135M, block ${A.layer + 1} of 30, head ${A.head + 1} of 9. Chosen because “bank” looks most at “river” here.`, "13-14");
+txt(100, 215, `The river <b class="q">bank</b> was very &nbsp;·&nbsp; The savings <b class="q">bank</b> was very`, "15-15", { size: 38, cls: "mono" });
+lines(260, 370, 1180, 480, { show: "15-15", x0: 0, x1: 30, y0: .5, y1: 1, xt: [0, 5, 10, 15, 20, 25, 30].map(v => [v, v]), yt: [[.5, "0.5"], [.6, "0.6"], [.7, "0.7"], [.8, "0.8"], [.9, "0.9"], [1, "1.0"]], xl: "blocks passed (0 = starting vector)", yl: "similarity of the two “bank” vectors (cosine)",
+  series: [{ pts: M.similarity.map((v, i) => [i, v]), c: C1, dots: true, name: M.similarity[30].toFixed(2) }] });
+txt(300, 640, "identical at the start", "15-15", { size: 34, delay: 500 }); add(`<svg class="chart" ${S("15-15", 500)} style="${px(0, 0, 1920, 1080)}"><path d="M320,635 L266,388" stroke="var(--muted)" stroke-width="3"/></svg>`);
+note("Measured in SmolLM2-135M. 1.0 means the vectors point the same way. The axis starts at 0.5.", "15-15");
+const sc = FIGURES.scaling;
+lines(260, 300, 1180, 550, { show: "16-17", logx: true, x0: 1, x1: 8, y1: 1, xt: sc.dims.map(d => [d, d]), yt: [0, .25, .5, .75, 1].map(v => [v, v]), xl: "numbers in each vector", yl: "largest softmax weight",
+  series: [{ pts: sc.dims.map((d, i) => [d, sc.raw[i]]), name: "no scaling", c: C2, dots: true }, { pts: sc.dims.map((d, i) => [d, sc.scaled[i]]), name: "with scaling", c: C1, dots: true }] });
+card(1480, 385, 380, 240, "", "Near 1, the weights barely react to a change in the scores", "17-17", { size: 34 });
+note("Simulated: 1 random query, 10 random keys, mean of 2,000 trials", "16-17", { y: 1010 });
+flow([["Vector", "one token"]], 100, 480, 300, 200, "18-18", { size: 34 });
+["looks at the previous word", "links “it” to its noun", "looks at the verb", "…"].forEach((t, i) => card(560, 220 + i * 190, 620, 172, `Head ${i < 3 ? i + 1 : "…"}`, i < 3 ? t : "32 in Llama 3 8B", "18-18", { delay: 4100 + i * 400, size: 34 }));
+txt(420, 540, "→", "18-18", { size: 60, color: "var(--muted)" }); txt(1210, 540, "→", "18-18", { size: 60, color: "var(--muted)", delay: 14200 });
+card(1320, 440, 500, 280, "Join and mix", "one more learned matrix", "18-18", { delay: 14200, size: 36, center: true });
+note("The head roles are examples. Real heads are often harder to describe.", "18-18");
+// feed-forward
+flow([["Attention", "tokens exchange information"], ["Feed-forward", "each token on its own", "19"]], 100, 250, 1720, 220, "19-19", { gap: 110, stagger: 200, size: 38 });
+const P = FIGURES.parameters, tot = Object.values(P).reduce((a, b) => a + b), PC = { "Feed-forward": C1, "Attention": C2, "Embedding table": C3, "Output layer": "var(--muted)" };
+txt(100, 560, "Where Llama 3 8B keeps its 8.03 billion parameters", "19-19", { size: 40, bold: true, delay: 5900 });
+stack(Object.entries(P).map(([k, v]) => ({ v, c: PC[k], t: v / tot > .1 ? (v / tot * 100).toFixed(0) + "%" : "", tc: k === "Attention" ? "#14171c" : "" })), 100, 640, 1720, 130, "19-19", { delay: 6000, size: 46 });
+Object.entries(P).forEach(([k, v], i) => legend([[PC[k], `${k}, ${(v / tot * 100).toFixed(v / tot > .1 ? 0 : 1)}%`]], 100 + i * 435, 810, "19-19", { delay: 6200 }));
+// block with normalization and residual connections
+const bx = (x, w, t, c, d, show = "20-21") => card(x, 480, w, 150, "", `<b>${t}</b>`, show, { center: true, size: 34, delay: d, hl: c });
+bx(90, 120, "x", "", 0); bx(330, 170, "Norm", "20", 150); bx(560, 250, "Attention", "", 300); bx(1010, 170, "Norm", "20", 600); bx(1240, 290, "Feed-forward", "", 750);
+const plus = (x, d) => add(`<div class="abs" ${S("21-21", d)} style="${px(x, 520, 70, 70)}border:4px solid var(--query);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;color:var(--query)">+</div>`);
+plus(860, 200); plus(1580, 500);
+add(`<svg class="chart" ${S("20-21", 200)} style="${px(0, 0, 1920, 1080)}"><g stroke="var(--muted)" stroke-width="4"><path d="M210,555H320M500,555H550M810,555H850M940,555H1000M1180,555H1230M1530,555H1570M1660,555H1780"/></g><g fill="var(--muted)"><path d="M314,543l18,12l-18,12zM544,543l18,12l-18,12zM994,543l18,12l-18,12zM1224,543l18,12l-18,12zM1772,543l18,12l-18,12z"/></g></svg>`);
+add(`<svg class="chart" ${S("20-20", 200)} style="${px(0, 0, 1920, 1080)}"><path d="M850,555H942M1570,555H1662" stroke="var(--muted)" stroke-width="4"/></svg>`);
+add(`<svg class="chart" ${S("21-21", 200)} style="${px(0, 0, 1920, 1080)}"><g fill="none" stroke="var(--query)" stroke-width="5"><path d="M262,555V390H895V508"/><path d="M968,555V390H1615V508"/></g><path d="M883,502l12,18l12,-18zM1603,502l12,18l12,-18z" fill="var(--query)"/></svg>`);
+txt(262, 325, "the vector is added back", "21-21", { w: 633, center: true, size: 34, color: "var(--query)", delay: 300 }); txt(968, 325, "and again", "21-21", { w: 647, center: true, size: 34, color: "var(--query)", delay: 600 });
+add(`<div class="abs" ${S("20-21")} style="${px(232, 290, 1480, 390)}border:3px dashed var(--line);border-radius:20px"></div>`); txt(232, 235, "one block", "20-21", { w: 1480, center: true, size: 34, color: "var(--muted)" });
+for (let i = 0; i < 32; i++) add(`<div class="abs" ${S("21-21", 10200 + i * 20)} style="${px(100 + i * 54, 760, 44, 110)}background:var(--c1);border-radius:6px"></div>`);
+txt(100, 890, "32 blocks, one after the other", "21-21", { size: 40, delay: 10400 });
+hbars([1000, 2000, 4000].map(n => ({ l: fmt(n) + " tokens", v: n * (n + 1) / 2, t: (n * (n + 1) / 2 / 1e6).toFixed(1) + " million comparisons" })), 100, 310, { show: "22-22", w: 900, lw: 320, rh: 150, bh: 70, size: 42 });
+txt(100, 800, "The rest of the model: 2× the text, 2× the work", "22-22", { size: 42, bold: true, delay: 12000 });
+note("Comparisons per head and per layer, with the causal mask", "22-22");
+</script>
+<script src="../../build/player.js"></script>

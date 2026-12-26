@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>11 · Common mistakes and recap</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="cues.js"></script><script src="../../build/kit.js"></script>
+<script>
+const SCENE = "11_recap", X = FIGURES.x, G = FIGURES.runs;
+chapter("11 · Common mistakes and recap");
+// n filled boxes out of total, with the count on the right
+const count = (l, n, total, y, sh, d, c, o = {}) => { const w = (o.w || 900) / total; txt(100, y + 14, l, sh, { size: o.size || 42, bold: true, w: o.lw || 560, delay: d }); for (let i = 0; i < total; i++) add(`<div class="abs" ${S(sh, d + i * 45)} style="${px((o.x || 680) + i * w, y, w - 10, 84)}background:${i < n ? c : "var(--panel)"};border:2px solid ${i < n ? c : "var(--line)"};border-radius:8px"></div>`); txt((o.x || 680) + (o.w || 900) + 15, y + 12, `${n} of ${total}`, sh, { size: 46, bold: true, delay: d + 700 }); };
+const three = (items, sh, y, h, o = {}) => { const n = items.length, w = (1720 - 38 * (n - 1)) / n; items.forEach(([a, b, k, hl], i) => card(100 + i * (w + 38), y, w, h, a, b, sh, { size: o.size || 40, delay: o.ds ? o.ds[i] : k ? at(+sh.split("-")[0], k) : 0, hl: hl || "", center: o.center })); };
+const mid = (t, y, sh, d, o = {}) => txt(100, y, t, sh, { size: 46, bold: true, w: 1720, center: true, delay: d, ...o });
+const HEAD = `<marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--muted)" stroke="none"/></marker>`;
+const no = '<span style="color:var(--warn)">✗</span>', ok = '<span class="v">✓</span>';
+heads({ 0: "Five common mistakes", 5: "The whole system", 6: "Test yourself", 7: "Short answers", 10: "Next topic: evaluation" });
+[["An agent for fixed steps", "Use a workflow"], ["Limits only in the prompt", "Put them into the code"], ["Repeat a refund without a key", "Send an idempotency key"], ["Believe “I’m done”", "Check the real system"], ["robots.txt as protection", "Use a login for private pages"]].forEach(([a, b], i) => { card(100, 215 + i * 152, 840, 136, "", `${no}&nbsp; ${a}`, `${i}-4`, { size: 42 }); card(980, 215 + i * 152, 840, 136, "", `${ok}&nbsp; ${b}`, `${i}-4`, { size: 42, delay: i === 4 ? 4200 : 2500 }); });
+[["Model", "asks for a tool", 1], ["Guards", "check the call", 2], ["Approval", "if it’s risky", 3], ["Tool", "with a key, if it changes something", 4], ["Context", "gets the result", 5], ["Final check", "is it really done?", 6]].forEach(([a, b, k], i) => { const c = i % 3, r = Math.floor(i / 3), x = 100 + c * 606, y = 270 + r * 330; card(x, y, 508, 250, a, b, "5-5", { size: 38, center: true, delay: at(5, k), hl: k === 6 ? "5" : "" }); if (c) txt(x - 98, y + 85, "→", "5-5", { size: 54, w: 98, center: true, color: "var(--muted)", delay: at(5, k) }); });
+["The refund call timed out. Is it safe to try again?", "“Don’t delete anything until I confirm.” Where do you put this rule?", "Your task always has the same five steps. Do you need an agent?"].forEach((t, i) => { const d = at(6, i + 1); card(100, 230 + i * 235, 1720, 205, "", "", "6-9", { delay: d, hl: String(7 + i) }); txt(140, 262 + i * 235, `${i + 1}.`, "6-9", { size: 42, bold: true, color: "var(--query)", delay: d }); txt(200, 262 + i * 235, t, "6-9", { size: 42, delay: d }); });
+["Only with an idempotency key. If not: look it up first, or ask a person.", "Outside the summary, in every call. And in the code of the delete tool.", "Probably not. A workflow is cheaper, faster, and easier to test."].forEach((t, i) => txt(200, 345 + i * 235, t, `${7 + i}-9`, { size: 40, bold: true, delay: 300, color: "var(--query)" }));
+flow([["Test set", "tasks with known results"], ["Run", "several times each"], ["Score", "is it good enough?"]], 100, 380, 1720, 270, "10-10", { stagger: 400, size: 40, delay: 3500 });
+</script>
+<script src="../../build/player.js"></script>

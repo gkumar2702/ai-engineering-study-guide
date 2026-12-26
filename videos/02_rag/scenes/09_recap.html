@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>9 · Common mistakes and recap</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="cues.js"></script><script src="../../build/kit.js"></script>
+<script>
+const SCENE = "09_recap", M = FIGURES.model, N = FIGURES.names, D = FIGURES.docs;
+chapter("9 · Common mistakes and recap");
+heads({ 0: "Four common mistakes", 4: "The whole path", 5: "Test yourself", 6: "Short answers", 9: "Next topic: agents" });
+[["Blame the model", "First check what was retrieved"], ["Only search by meaning", "Add keyword search for codes"], ["The score is a probability", "Use positions, and test any limit"], ["More chunks are safer", "They cost money and distract"]].forEach(([a, b], i) => { card(100, 230 + i * 190, 780, 160, "", `<span style="color:var(--warn)">✗</span>&nbsp; ${a}`, `${i}-3`, { size: 44 }); card(940, 230 + i * 190, 880, 160, "", `<span style="color:var(--value)">✓</span>&nbsp; ${b}`, `${i}-3`, { size: 42, delay: 2500 }); });
+txt(100, 200, "Ahead of time", "4-4", { size: 34, color: "var(--muted)" }); flow([["Parse", "clean text"], ["Chunk", "at the headings"], ["Store", "vectors and keywords"]], 100, 260, 1720, 230, "4-4", { delays: ats(4, 3), size: 38 }); txt(100, 570, "For every question", "4-4", { size: 34, color: "var(--muted)", delay: at(4, 4) - 300 }); flow([["Search twice", "and fuse"], ["Rerank", "best ones first"], ["Prompt", "a few chunks"], ["Answer", "with sources"]], 100, 630, 1720, 230, "4-4", { delays: [at(4, 4), at(4, 5), at(4, 6), at(4, 6) + 1600], size: 38 });
+["An exact error code returns the wrong article. Why, and what do you add?", "Where do you put the permission filter, and why?", "The document is in the database, but the answer is wrong. Where do you start?"].forEach((t, i) => { const d = at(5, i + 1); card(100, 230 + i * 235, 1720, 205, "", "", "5-8", { delay: d, hl: String(6 + i) }); txt(140, 262 + i * 235, `${i + 1}.`, "5-8", { size: 42, bold: true, color: "var(--query)", delay: d }); txt(200, 262 + i * 235, t, "5-8", { size: 42, delay: d }); });
+["Similar codes have similar vectors. Add keyword search, fuse, rerank.", "Inside the search. Later: no results left, or the model has read the text.", "Retrieved? → In the prompt? → Used correctly?"].forEach((t, i) => txt(200, 345 + i * 235, t, `${6 + i}-8`, { size: 40, bold: true, delay: 300, color: "var(--query)" }));
+flow([["Model", "decides the next step"], ["Tool", "search, code, API"], ["Result", "goes back to the model"]], 100, 380, 1720, 270, "9-9", { stagger: 400, size: 40, delay: 3500 });
+</script>
+<script src="../../build/player.js"></script>

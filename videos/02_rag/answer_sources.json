@@ -1,0 +1,102 @@
+{
+ "How long do refunds take, and what if I paid with a gift card?": [
+  "timeline",
+  "refund",
+  "giftcard"
+ ],
+ "What does error E1044 mean?": [
+  "e1044",
+  "e1042",
+  "e1043"
+ ],
+ "Can I return an e-book?": [
+  "digital",
+  "refund",
+  "cancel"
+ ],
+ "My item arrived broken. What should I do?": [
+  "damaged",
+  "refund",
+  "cancel"
+ ],
+ "How do I reset my password?": [
+  "password",
+  "e1044",
+  "e1043"
+ ],
+ "Can I cancel my order?": [
+  "cancel",
+  "giftcard",
+  "refund"
+ ],
+ "How long does express shipping take?": [
+  "shipping",
+  "timeline",
+  "refund"
+ ],
+ "Is there a warranty on electronics?": [
+  "warranty",
+  "damaged",
+  "digital"
+ ],
+ "What does E2210 mean?": [
+  "e2210",
+  "e1042",
+  "e1044"
+ ],
+ "Within how many days can I ask for a refund?": [
+  "refund",
+  "timeline",
+  "digital"
+ ],
+ "Do you ship to Antarctica?": [
+  "shipping",
+  "cancel",
+  "damaged"
+ ],
+ "Do you offer a student discount?": [
+  "giftcard",
+  "cancel",
+  "refund"
+ ],
+ "Where is your office?": [
+  "shipping",
+  "e2210",
+  "giftcard"
+ ],
+ "Can I pay in instalments?": [
+  "giftcard",
+  "cancel",
+  "timeline"
+ ],
+ "What are your opening hours?": [
+  "shipping",
+  "timeline",
+  "refund"
+ ],
+ "Do you have a phone number I can call?": [
+  "e2210",
+  "cancel",
+  "e1044"
+ ],
+ "Who founded the company?": [
+  "warranty",
+  "timeline",
+  "cancel"
+ ],
+ "Can I change my delivery address after ordering?": [
+  "cancel",
+  "e2210",
+  "giftcard"
+ ],
+ "Do you sell refurbished laptops?": [
+  "digital",
+  "refund",
+  "warranty"
+ ],
+ "How much does express shipping cost?": [
+  "shipping",
+  "cancel",
+  "e2210"
+ ]
+}

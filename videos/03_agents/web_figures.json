@@ -1,0 +1,32 @@
+{
+ "html": 1052,
+ "markdown": 38,
+ "stats": {
+  "fetched": 4,
+  "not_modified": 5,
+  "blocked": 1,
+  "bytes": 4105
+ },
+ "bots": 13600,
+ "spoofed": 1900,
+ "expected": [
+  true,
+  false,
+  true,
+  false
+ ],
+ "python": {
+  "3.12.16": [
+   false,
+   true,
+   false,
+   true
+  ],
+  "3.14.11": [
+   true,
+   false,
+   false,
+   false
+  ]
+ }
+}

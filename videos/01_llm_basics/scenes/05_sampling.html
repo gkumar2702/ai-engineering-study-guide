@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>5 · Choosing the next token</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="../../build/kit.js"></script>
+<script>
+const M = FIGURES.model;
+chapter("5 · Choosing the next token");
+const N = M.next, L = N.tokens.map(t => t.trim()), BT = N.by_temp, pct = v => (v * 100).toFixed(1) + "%";
+const O = M.other;
+heads({ 0: "Why the last token’s vector", 1: "From one vector to probabilities", 2: "One word changes the prediction", 3: "Greedy: take the top token", 4: "Sampling: draw by probability", 5: "Temperature", 6: "Temperature 0.5: sharper", 7: "Temperature 1.5: flatter", 8: "The risk of unlikely tokens", 9: "Top-k: a fixed number",
+  10: "Top-p: a group that changes size", 11: "Quick check", 12: "Top-p: a group that changes size", 14: "Temperature 0 isn’t always repeatable", 16: "Batching changes the rounding", 18: "Not every API has these settings", 19: "Test for consistency" });
+const tx = toks(M.splits["The river bank was very"], 330, 330, "0-0", { size: 50, h: 110, gap: 40, hl: ["", "", "", "", "0"] });
+add(`<svg class="chart" ${S("0-0", 5300)} style="${px(0, 0, 1920, 1080)}"><g fill="none" stroke="var(--query)" stroke-width="4">${tx.map((x, i) => `<path d="M${x},440 C${x},${560 + (4 - i) * 14} ${tx[4]},${540} ${tx[4]},640"/>`).join("")}</g><path d="M${tx[4] - 13},636l13,20l13,-20z" fill="var(--query)"/></svg>`);
+card(tx[4] - 260, 665, 520, 130, "", "<b>vector of “very”</b>", "0-0", { center: true, size: 38, delay: 900, hl: "0" });
+txt(330, 700, "“bank” can use 3 tokens.<br>“very” can use all 5.", "0-0", { size: 42, delay: 6900 });
+flow([["Vector", "of “very”"], ["× matrix", fmt(N.vocab) + " rows"], ["Logits", "a score per token"], ["Softmax", "scores → probabilities"]], 100, 340, 1720, 250, "1-1", { stagger: 2600, size: 36 });
+txt(100, 700, "Same calculation as multinomial logistic regression, with every token as a class", "1-1", { size: 42, w: 1720, center: true, bold: true, delay: 11100 });
+[["The river bank was very …", N, 0], ["The savings bank was very …", O, 960]].forEach(([t, d, x], k) => { txt(100 + x, 230, t.replace(/river|savings/, w => `<b class="q">${w}</b>`), "2-2", { size: 36, cls: "mono", delay: k * 7700 });
+  hbars(d.tokens.slice(0, 7).map((l, i) => ({ l: l.trim(), v: d.p[i], t: pct(d.p[i]), c: k ? C2 : C1 })), 60 + x, 330, { show: "2-2", w: 440, max: .092, rh: 86, bh: 44, lw: 270, mono: true, delay: k * 7700 }); });
+hbars(L.map((l, i) => ({ l, v: N.p[i], t: pct(N.p[i]), c: i ? C1 : C2 })), 100, 270, { show: "3-3", w: 900, rh: 82, bh: 42, mono: true });
+card(1400, 330, 420, 330, "Always “steep”", "Predictable, but long text can become repetitive.", "3-3", { size: 36, delay: 300 });
+hbars(L.map((l, i) => ({ l, v: N.p[i], t: pct(N.p[i]) })), 100, 270, { show: "4-4", w: 900, rh: 82, bh: 42, mono: true });
+card(1400, 330, 420, 390, "100 draws", "about 9 × “steep”<br>about 8 × “high”<br>about 6 × “low”<br>…", "4-4", { size: 38, delay: 300 });
+txt(100, 380, `p<sub>i</sub> = softmax( <span class="q">logit<sub>i</sub> / T</span> )`, "5-5", { size: 90, w: 1720, center: true });
+[["T below 1", "likely tokens gain"], ["T = 1", "unchanged"], ["T above 1", "unlikely tokens gain"]].forEach(([a, b], i) => card(160 + i * 550, 640, 500, 210, a, b, "5-5", { center: true, delay: 200 + i * 150, size: 38 }));
+morph(L, 100, 270, { show: "6-8", w: 900, max: BT["0.5"].top[0], rh: 82, bh: 42, f: pct, states: { "5-5": N.p, "6-6": BT["0.5"].top, "7-8": BT["1.5"].top } });
+card(1400, 330, 420, 250, "T = 0.5", "“steep”<br>9% → 29%", "6-6", { size: 38 }); card(1400, 330, 420, 250, "T = 1.5", "“steep”<br>9% → 3%", "7-8", { size: 38 });
+card(1400, 610, 420, 350, "1 draw in 10", `comes from outside the top<br>T = 1: ${fmt(BT["1.0"].top_p_90)}<br>T = 1.5: ${fmt(BT["1.5"].top_p_90)}`, "8-8", { size: 36, hl: "8" });
+note("Real output of SmolLM2-135M", "2-4"); note("SmolLM2-135M, “The river bank was very …”", "6-8");
+const dist = (x, vals, k, t, d, sh = "9-9") => { txt(x, 240, t, sh, { size: 40, bold: true, delay: d }); vals.forEach((v, i) => { const h = v * 440; add(`<div class="gy" ${S(sh, d + i * 40)} style="${px(x + i * 72, 780 - h, 56, h)}background:${i < k ? "var(--c1)" : "var(--line)"}"></div>`); });
+  add(`<div class="abs" ${S(sh, d)} style="${px(x - 6, 780, 730, 3)}background:var(--line)"></div>`); add(`<svg class="chart" ${S(sh, d + 300)} style="${px(x + k * 72 - 9, 330, 4, 450)}"><line x1="2" x2="2" y1="0" y2="450" stroke="var(--query)" stroke-width="4" stroke-dasharray="12 8"/></svg>`); };
+const sure = [.93, .03, .01, .01, .005, .005, .004, .003, .002, .001], unsure = [.13, .125, .12, .115, .11, .1, .1, .08, .07, .05];
+dist(130, sure, 5, "Confident model, k = 5", 0); txt(130, 810, "Four weak options stay in", "9-9", { size: 36, delay: 300 });
+dist(1060, unsure, 5, "Uncertain model, k = 5", 200); txt(1060, 810, "Good options are cut", "9-9", { size: 36, delay: 500 });
+dist(130, sure, 1, "Confident model, p = 0.9", 0, "10-10"); txt(130, 810, "0.93 → <b>1 token</b> is enough", "10-10", { size: 36, delay: 9400 });
+dist(1060, unsure, 9, "Uncertain model, p = 0.9", 200, "10-10"); let run = 0; unsure.slice(0, 9).forEach((v, i) => { run += v; txt(1060 + i * 72 - 8, 740 - v * 440, run.toFixed(2).slice(1), "10-10", { w: 72, center: true, size: 26, color: "var(--muted)", delay: 4700 + i * 400 }); });
+txt(1060, 810, "running total passes 0.9 at <b>9 tokens</b>", "10-10", { size: 36, delay: 12100 });
+note("Example probabilities. The dashed line is the cut.", "9-10");
+ask("At a higher temperature, will top-p keep more tokens or fewer?", "11-11", 400);
+txt(100, 220, "Tokens kept with p = 0.9, out of " + fmt(N.vocab), "12-13", { size: 40, color: "var(--muted)" });
+hbars(["0.5", "1.0", "1.5"].map(t => ({ l: "T = " + t, v: BT[t].top_p_90 })), 100, 350, { show: "12-13", w: 1300, lw: 220, rh: 140, bh: 64, size: 44 });
+txt(100, 830, "Temperature changes what top-p keeps, so tune one of them.", "13-13", { size: 44, bold: true });
+note("SmolLM2-135M, “The river bank was very …”", "12-13");
+txt(100, 380, "T = 0 means: always take the top token", "14-14", { size: 64, bold: true, w: 1720, center: true });
+txt(100, 540, "Is the answer always the same?", "14-14", { size: 48, w: 1720, center: true, color: "var(--muted)", delay: 5100 });
+txt(100, 230, "Different answers from 1,000 runs of one prompt at temperature 0", "15-15", { size: 40, color: "var(--muted)" });
+hbars([{ l: "In theory", v: 1 }, { l: "Measured", v: 80, c: C2 }], 100, 380, { show: "15-15", w: 1300, lw: 240, rh: 170, bh: 80, size: 46 });
+note("Qwen3-235B, 1,000 tokens each. Source: Horace He, Thinking Machines, September 2025", "15-15");
+flow([["The batch", "other requests share the pass", "16"], ["Addition order", "changes with batch size", "16"], ["Rounding", "differs slightly", "16"], ["Near tie", "the other token wins", "17"]], 100, 250, 1720, 300, "16-17", { stagger: 3200, size: 34 });
+code(260, 630, 1400, `(0.1 + 0.2) + 0.3  →  ${(0.1 + 0.2) + 0.3}\n0.1 + (0.2 + 0.3)  →  ${0.1 + (0.2 + 0.3)}`, "16-17", { delay: 9900, size: 48 });
+note("Computers round after each addition, so the order matters", "16-17");
+card(100, 300, 840, 420, "Claude API, version 2026-10-21", "temperature, top_p, top_k<br>→ error 400<br><br>It still samples, so answers can differ.", "18-19", { size: 42 }); card(980, 300, 840, 420, "What to do instead", "Run each test case several times.<br><br>Report how often the answers agree.", "19-19", { size: 42, hl: "19" });
+note("Checked in December 2026", "18-19");
+</script>
+<script src="../../build/player.js"></script>
