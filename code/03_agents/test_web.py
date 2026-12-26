@@ -8,9 +8,11 @@ import web_agent as wa
 from robots import CASES, SITE, decide, parse_usage, urllib_allows
 
 
-def test_rfc_9309_differs_from_urllib_on_every_case():
-    for _, text, bot, path in CASES:
-        assert decide(text, 200, bot, path).allowed != urllib_allows(text, bot, path)
+def test_rfc_9309_cases_and_known_urllib_answers():
+    assert [decide(text, 200, bot, path).allowed for _, text, bot, path in CASES] == [True, False, True, False]
+    older = [False, True, False, True]          # Python 3.12, and before 3.13.14 and 3.14.5: all wrong
+    newer = [True, False, False, False]         # since May 2026: only the exact product token is wrong
+    assert [urllib_allows(text, bot, path) for _, text, bot, path in CASES] in (older, newer)
 
 
 def test_bot_specific_group_and_usage_preferences():

@@ -215,7 +215,7 @@ robots.txt became an IETF standard, [RFC 9309](https://www.rfc-editor.org/rfc/rf
 2. **Longest match wins.** Among the `Allow` and `Disallow` rules that match the path, the one with the longest path applies, wherever it appears in the file. If an Allow and a Disallow are equally long, Allow wins. `*` matches any characters and `$` anchors the end, so `Disallow: /*.pdf$` blocks PDFs.
 3. **Failures.** If robots.txt returns 4xx, there are no restrictions. If it returns 5xx or cannot be reached, assume everything is disallowed. Google treats 429 (too many requests) like a 5xx, which is the safer choice for your own crawler too. Crawlers should not cache it for more than 24 hours.
 
-`Crawl-delay` is not in the RFC. Anthropic honours it and Googlebot ignores it. robots.txt is a request, not access control: a client that ignores it can still fetch every page, and listing private paths in it tells everyone where they are. Python's `urllib.robotparser` predates the RFC: it applies the first matching rule instead of the longest, does not expand wildcards and does not merge groups. [3.9.5](#395-robotstxt-by-rfc-9309-with-ai-usage-preferences) shows four files where it gives the opposite answer to the standard.
+`Crawl-delay` is not in the RFC. Anthropic honours it and Googlebot ignores it. robots.txt is a request, not access control: a client that ignores it can still fetch every page, and listing private paths in it tells everyone where they are. Python's `urllib.robotparser` depends on the version. Before 3.13.14 and 3.14.5 (May 2026), and still in 3.12, it applies the first matching rule instead of the longest, does not expand wildcards and does not merge groups. Newer versions follow the RFC on those three points ([change](https://github.com/python/cpython/issues/138907)), but still match a group for `Claude` to `ClaudeBot`. [3.9.5](#395-robotstxt-by-rfc-9309-with-ai-usage-preferences) tests both on four files.
 
 ### Usage preferences: what a bot may do with a page
 
@@ -585,7 +585,7 @@ A plain loop (about 30 lines, as in [3.9.1](#391-a-tool-calling-agent-loop-with-
 <details>
 <summary><b>Q24. A robots.txt has <code>Disallow: /docs/</code> followed by <code>Allow: /docs/public/</code> in the <code>*</code> group. May GPTBot fetch /docs/public/api.html? Why might your Python crawler say no?</b></summary>
 
-Yes. Under RFC 9309 the longest matching rule applies regardless of order: `/docs/public/` (13 characters) is longer than `/docs/` (6), so the Allow wins. If an Allow and a Disallow were equally long, Allow would still win. Python's `urllib.robotparser` applies the first rule that matches, so it returns "disallowed". It also ignores `*` and `$` in paths and does not merge two groups for the same bot. A crawler built on it will both skip pages it may fetch and fetch pages it was asked to skip ([3.9.5](#395-robotstxt-by-rfc-9309-with-ai-usage-preferences)). Use a parser that follows the RFC, and test it on these cases.
+Yes. Under RFC 9309 the longest matching rule applies regardless of order: `/docs/public/` (13 characters) is longer than `/docs/` (6), so the Allow wins. If an Allow and a Disallow were equally long, Allow would still win. A crawler that uses Python's `urllib.robotparser` says no if its Python is older than 3.13.14 or 3.14.5 (May 2026), including every 3.12 version: that parser applies the first rule that matches. It also ignores `*` and `$` in paths and does not merge two groups for the same bot, so a crawler built on it will both skip pages it may fetch and fetch pages it was asked to skip ([3.9.5](#395-robotstxt-by-rfc-9309-with-ai-usage-preferences)). Newer versions get these right, but still apply a group for `Claude` to `ClaudeBot`. Whichever parser you use, test it on these cases.
 
 </details>
 
@@ -1141,7 +1141,7 @@ When robots.txt itself can't be read
   status None  -> may fetch /news/today: False
 ```
 
-All four cases give the opposite answer in `urllib.robotparser`. It applies the first matching rule (`Disallow: /docs/` comes first), treats `*` and `$` as literal characters, matches `Claude` as a substring of `ClaudeBot`, and uses only the first GPTBot group. On the news site, GPTBot gets no access and ClaudeBot gets only `/archive/`, with a 2-second delay. Search and user-triggered bots fall into the `*` group: they may fetch, and they receive the preferences `ai-train=n` (Content-Signal) and `train-ai=n` (Content-Usage), except under `/archive/`, where the longer `Content-Usage` path sets `train-ai=y`. A disallowed path carries no preferences because the bot should not have the content at all.
+This output is from Python 3.12, where `urllib.robotparser` gives the opposite answer in all four cases. It applies the first matching rule (`Disallow: /docs/` comes first), treats `*` and `$` as literal characters, matches `Claude` as a substring of `ClaudeBot`, and uses only the first GPTBot group. From Python 3.13.14 and 3.14.5 (May 2026) it agrees with the RFC on three cases, and only the exact match of the product token is still wrong (checked with the parser code of 3.13.18, 3.14.11 and 3.15.3 on 26 Dec 2026). On the news site, GPTBot gets no access and ClaudeBot gets only `/archive/`, with a 2-second delay. Search and user-triggered bots fall into the `*` group: they may fetch, and they receive the preferences `ai-train=n` (Content-Signal) and `train-ai=n` (Content-Usage), except under `/archive/`, where the longer `Content-Usage` path sets `train-ai=y`. A disallowed path carries no preferences because the bot should not have the content at all.
 
 ### 3.9.6 A well-behaved web agent with llms.txt
 
@@ -1343,7 +1343,7 @@ def test_agent_obeys_robots_prefers_markdown_and_revalidates():
 8 passed in 0.75s
 ```
 
-The eight tests check that the RFC parser disagrees with `urllib.robotparser` on all four cases, group and preference selection on the news-site file, the 4xx/5xx rules, the aipref parsing rules (last value wins, non-token values are unknown, an uppercase key invalidates the dictionary), llms.txt link resolution against `Base URL`, the agent end to end against the local site, the IP check on the simulated log, and Web Bot Auth sign, verify, replay and wrong-host cases.
+The eight tests check the RFC parser's answers on the four cases and the known answers of `urllib.robotparser` in older and newer Python versions, group and preference selection on the news-site file, the 4xx/5xx rules, the aipref parsing rules (last value wins, non-token values are unknown, an uppercase key invalidates the dictionary), llms.txt link resolution against `Base URL`, the agent end to end against the local site, the IP check on the simulated log, and Web Bot Auth sign, verify, replay and wrong-host cases.
 
 ### 3.9.9 Sagas, stale approvals, unknown outcomes and races
 

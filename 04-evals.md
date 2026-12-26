@@ -641,13 +641,17 @@ class Verdict(BaseModel):
 def claude_judge(question: str, context: str, answer: str, model: str = "claude-sonnet-5-5") -> Verdict:
     """Real judge with structured output. Needs: pip install anthropic, ANTHROPIC_API_KEY set."""
     from anthropic import Anthropic
-    resp = Anthropic().messages.parse(
-        model=model, max_tokens=2048,      # covers thinking + output; no temperature: API version 2026-10-21 rejects it
-        messages=[{"role": "user", "content": JUDGE_PROMPT.format(
-            context=context, question=question, answer=answer)}],
-        output_format=Verdict,
-    )
-    if resp.stop_reason != "end_turn":     # a refusal or max_tokens can end a reply that doesn't match the schema
+    from pydantic import ValidationError
+    try:
+        resp = Anthropic().messages.parse(
+            model=model, max_tokens=2048,      # covers thinking + output; no temperature: API version 2026-10-21 rejects it
+            messages=[{"role": "user", "content": JUDGE_PROMPT.format(
+                context=context, question=question, answer=answer)}],
+            output_format=Verdict,
+        )
+    except ValidationError as e:           # parse() raises this for cut-off JSON or a refusal in plain text
+        raise RuntimeError("judge reply does not match the schema: cut off or refused") from e
+    if resp.stop_reason != "end_turn":     # the JSON parsed, but the reply still ended early
         raise RuntimeError(f"judge stopped with {resp.stop_reason}")
     return resp.parsed_output
 

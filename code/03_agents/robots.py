@@ -11,8 +11,9 @@ Implements:
   - Content-Signal (Cloudflare's Content Signals Policy, Sep 2025):
     search, ai-input, ai-train = yes | no.
 
-Python's urllib.robotparser predates RFC 9309. The main block shows four files where
-it gives a different answer from the standard.
+The main block compares it with Python's urllib.robotparser on four files. Before Python
+3.13.14 and 3.14.5 (May 2026), and in 3.12, that parser gets all four wrong. Newer versions
+get three right, but still match a group for "Claude" to ClaudeBot.
 """
 import re
 import urllib.robotparser
