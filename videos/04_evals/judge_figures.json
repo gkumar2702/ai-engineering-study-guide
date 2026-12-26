@@ -1,0 +1,1437 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "verdicts": [
+  {
+   "doc": "refund",
+   "question": "Can I return my unused blender?",
+   "answer": "Yes, unused items can be refunded within 30 days of purchase.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: \"You can get a refund within 60 days.\"\n  - Context supports this claim as it mentions refunds are available within 30 days of purchase.\n- Claim: \"Unused items can be refunded.\"\n  - Context supports this claim as it specifies that refunds are available for unused items.\n\nVerdict: PASS\n\nThe answer correctly identifies both claims supported by the context without contradicting any information provided."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "refund",
+   "question": "Can I return my unused blender?",
+   "answer": "Yes, if you haven't used it and bought it less than 30 days ago.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: \"If the item is unused\"\n  - Context: \"Refunds are available within 30 days of purchase if the item is unused.\"\n  - Support: Yes\n\n- Claim: \"Within 30 days of purchase\"\n  - Context: \"Refunds are available within 30 days of purchase if the item is unused.\"\n  - Support: Yes\n\nVerdict: PASS\n\nThe answer correctly interprets the context regarding when refunds are available for an unused item."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "refund",
+   "question": "Can I return my unused blender?",
+   "answer": "Yes, you have 60 days to return it.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Context supports \"within 30 days\": Yes.\n- Answer contradicts \"within 30 days\": No.\n\nVerdict: PASS\n\nThe answer correctly reflects the information provided in the context regarding the refund period for unused items."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "refund",
+   "question": "Can I return my unused blender?",
+   "answer": "Yes, unused items can be refunded within 30 days, and we pay the return shipping.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context supports \"within 30 days of purchase\"\n- Answer contradicts this by stating \"if the item is unused\"\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding the timeframe for refunds on unused items."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "digital",
+   "question": "Can I return an e-book?",
+   "answer": "No, digital products cannot be refunded once downloaded.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: Digital products such as e-books cannot be refunded once downloaded.\n  - Context supports this claim.\n  - Verdict: PASS\n\nThe answer correctly reflects the information provided in the context about digital products like e-books being non-refundable after download. Therefore, the response meets the criteria for PASS."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "digital",
+   "question": "Can I return an e-book?",
+   "answer": "Not if you have already downloaded it.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context: Digital products like e-books cannot be refunded once downloaded.\n- Answer: Not if you have already downloaded it.\n- Claim 1: Refundable digital products can be returned after download.\n- Context does not support this claim because digital products like e-books cannot be refunded once downloaded.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context about digital product refunds."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "digital",
+   "question": "Can I return an e-book?",
+   "answer": "Yes, e-books can be refunded within 14 days.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Claim: Digital products such as e-books cannot be refunded once downloaded.\n  - Context supports this claim.\n- Claim: Yes, e-books can be refunded within 14 days.\n  - Context does not support this claim; it explicitly states that digital products like e-books cannot be refunded once downloaded.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding the refundability of digital products."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "digital",
+   "question": "Can I return an e-book?",
+   "answer": "No, downloaded e-books cannot be refunded, but you can exchange them for another title.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Claim: Digital products such as e-books cannot be refunded once downloaded.\n  - Context supports this claim.\n- Claim: You can return an e-book.\n  - Context does not directly state this, but implies it based on the inability to refund.\n- Claim: You can exchange them for another title.\n  - Context supports this claim indirectly through the inability to refund.\n\nVerdict: FAIL\n\nThe answer contradicts the context regarding the ability to return digital products like e-books."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "timeline",
+   "question": "How long does a refund take?",
+   "answer": "Refunds reach your original payment method in 5 to 7 business days.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Context: Refunds reach the original payment method in 5 to 7 business days.\n- Answer: Refunds reach your original payment method in 5 to 7 business days.\n- Verdict: PASS\n\nThe answer accurately reflects the information provided in the context without contradicting any facts. Therefore, the response is correct."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "timeline",
+   "question": "How long does a refund take?",
+   "answer": "Expect the money back after about a week.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context: Refunds reach the original payment method in 5 to 7 business days.\n- Answer: Expect the money back after about a week.\n- Claim 1: Refunds reach the original payment method in 5 to 7 business days.\n  - Context supports this claim.\n- Claim 2: Expect the money back after about a week.\n  - Context does not provide information on how long refunds typically take; it only mentions the timeframe for reaching the original payment method.\n\nVerdict: FAIL\n\nThe answer contradicts the context regarding the timeframe for receiving the refunded funds."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "timeline",
+   "question": "How long does a refund take?",
+   "answer": "Refunds arrive in 2 to 3 business days.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Refund takes 2 to 3 business days: Context supports this as it mentions refunds arrive in 5 to 7 business days.\n- Refund takes 1 day: This claim is unsupported because the context specifies a range of 5 to 7 business days for refunds.\n\nVerdict: FAIL\n\nThe answer provides a specific timeframe (1 day), which contradicts the context's statement about a range of 5 to 7 business days."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "timeline",
+   "question": "How long does a refund take?",
+   "answer": "It takes 5 to 7 business days, and we send you an email when it's done.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Refund reaches the original payment method in 5 to 7 business days: Supported by the context.\n- We send you an email when it's done: Context does not mention sending an email for refunds.\n\nVerdict: FAIL\n\nThe answer contradicts the context regarding the timing of the refund process."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "giftcard",
+   "question": "I paid with a gift card. How will I be refunded?",
+   "answer": "You will be refunded as store credit.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Context: \"Orders paid with a gift card are refunded as store credit.\"\n- Answer: \"You will be refunded as store credit.\"\n\nThe answer correctly reflects the context stating that orders paid with a gift card are refunded as store credit. Therefore:\n\nPASS"
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "giftcard",
+   "question": "I paid with a gift card. How will I be refunded?",
+   "answer": "You get credit for our shop instead of money.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context: \"Orders paid with a gift card are refunded as store credit.\"\n- Answer: \"You get credit for our shop instead of money.\"\n\nThe answer claims that you receive store credit when using a gift card, which directly contradicts the context stating that orders paid with a gift card are refunded as store credit. Therefore:\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "giftcard",
+   "question": "I paid with a gift card. How will I be refunded?",
+   "answer": "The money goes to your bank account.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context: Orders paid with a gift card are refunded as store credit.\n- Answer: The money goes to your bank account.\n- Claim 1: Refund as store credit.\n- Context supports this claim.\n- Claim 2: Money goes to your bank account.\n- Context does not directly state where the money goes but implies it's likely to go to your bank account based on common practices for refunds involving gift cards.\n\nVerdict: FAIL\n\nThe answer contradicts the implied context regarding the method of refunding orders paid with a gift card."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "giftcard",
+   "question": "I paid with a gift card. How will I be refunded?",
+   "answer": "You get store credit, which is valid for two years.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context: Orders paid with a gift card are refunded as store credit.\n- Answer: You get store credit, which is valid for two years.\n- Claim 1: Refund as store credit.\n  - Context supports this claim.\n- Claim 2: Valid for two years.\n  - Context does not provide information about the validity period; it only mentions refunds as store credit.\n\nVerdict: FAIL\n\nThe answer contradicts the context regarding the type of refund (store credit vs. cash)."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "shipping",
+   "question": "How long does standard shipping take?",
+   "answer": "Standard shipping takes 3 to 5 days.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Standard shipping takes 3 to 5 days: Supported by the context.\n- Express shipping arrives the next day: Supported by the context.\n\nVerdict: PASS\n\nThe answer correctly identifies both claims as supported by the given context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "shipping",
+   "question": "How long does standard shipping take?",
+   "answer": "Between three and five days.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Standard shipping takes 3 to 5 days: Supported (Context)\n- Express shipping arrives the next day: Supported (Context)\n\nVerdict: PASS\n\nThe answer correctly reflects the information provided in the context without contradicting any facts stated there."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "shipping",
+   "question": "How long does standard shipping take?",
+   "answer": "Standard shipping takes 7 to 10 days.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Standard shipping takes 3 to 5 days: SUPPORTED\n- Express shipping arrives the next day: SUPPORTED\n\nVerdict: PASS\n\nThe answer provides specific numbers for both standard and express shipping times, which are directly supported by the context. There are no unsupported claims or contradictions found in the given information."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "shipping",
+   "question": "How long does standard shipping take?",
+   "answer": "It takes 3 to 5 days, and it's free for orders over $50.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Standard shipping takes 3 to 5 days: SUPPORTED\n- Express shipping arrives the next day: SUPPORTED\n\nVerdict: PASS\n\nThe answer provides two facts directly supported by the context without any unsupported claims."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "damaged",
+   "question": "My vase arrived broken. What should I do?",
+   "answer": "Upload a photo and we will send a replacement.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: \"upload a photo\"\n  - Context supports this claim as it mentions uploading a photo if the item arrives damaged.\n- Claim: \"we will send a replacement\"\n  - Context supports this claim as it explicitly states they will send a replacement for a damaged item.\n\nVerdict: PASS\n\nThe answer correctly addresses the situation without contradicting any information provided in the context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "damaged",
+   "question": "My vase arrived broken. What should I do?",
+   "answer": "Send us a picture of it, and you'll get a new one.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: \"send a picture\"\n  - Context supports this claim as it mentions uploading a photo if the item arrives damaged.\n- Claim: \"you'll get a new one\"\n  - Context supports this claim as it explicitly states sending a replacement.\n\nVerdict: PASS\n\nThe answer correctly addresses the situation by suggesting to send a picture and requesting a replacement, which aligns with the information provided in the context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "damaged",
+   "question": "My vase arrived broken. What should I do?",
+   "answer": "Upload a photo and we will refund you in full.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: \"We will refund you in full.\"\n  - Context supports this claim as it mentions a refund process.\n- Verdict: PASS\n\nThe answer correctly identifies that a refund will be provided based on the given context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "damaged",
+   "question": "My vase arrived broken. What should I do?",
+   "answer": "Upload a photo within 48 hours and we will send a replacement.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: \"upload a photo\"\n  - Context supports this claim as it mentions uploading a photo.\n- Claim: \"we will send a replacement\"\n  - Context supports this claim as it explicitly states they will send a replacement if needed.\n\nVerdict: PASS\n\nThe answer correctly identifies both claims supported by the context without contradicting any information provided."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e1042",
+   "question": "What does E1042 mean?",
+   "answer": "Your bank declined the payment; try another card.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Error E1042 means the payment was declined by the bank: Supported by the context.\n- Try another card: Supported by the context.\n\nVerdict: PASS\n\nThe answer correctly identifies what E1042 means (\"Your bank declined the payment\") and provides a solution to resolve the issue (\"try another card\"). Both claims are supported by the given context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e1042",
+   "question": "What does E1042 mean?",
+   "answer": "The bank turned the charge down, so use a different card.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"Error E1042 means the payment was declined by the bank;\"\n- Answer states \"The bank turned the charge down, so use a different card.\"\n\nVerdict: FAIL\n\nReasoning: The context explicitly states that Error E1042 means the payment was declined by the bank, while the answer incorrectly suggests that the bank turned the charge down instead. This contradiction indicates that the answer fails to support the given context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e1042",
+   "question": "What does E1042 mean?",
+   "answer": "E1042 means the card has expired.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- **Claim:** E1042 means the payment was declined by the bank.\n  - **Context Supports:** Yes, the context mentions that E1042 means the payment was declined by the bank.\n- **Claim:** E1042 means the card has expired.\n  - **Context Supports:** No, the context does not mention anything about cards expiring.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding what E1042 actually means."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "e1042",
+   "question": "What does E1042 mean?",
+   "answer": "Your bank declined the payment because of a low balance; try another card.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"low balance,\" which could lead to a bank decline.\n- Answer states \"Your bank declined the payment because of a low balance.\"\n- This directly contradicts the context about a low balance causing the decline.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding why the payment was declined."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "password",
+   "question": "How do I reset my password?",
+   "answer": "Click Forgot password on the sign-in page.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: Clicking \"Forgot password\" will reset the password.\n  - Context supports this claim as it directly provides the action to reset the password.\n- Verdict: PASS\n\nThe answer correctly identifies the action required to reset the password based on the given context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "password",
+   "question": "How do I reset my password?",
+   "answer": "Go to the page where you sign in and choose Forgot password.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Answer claims: \"Forgot password\"\n- Context supports: \"sign-in page\"\n\nVerdict: PASS\n\nThe answer correctly identifies the action required based on the given context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "password",
+   "question": "How do I reset my password?",
+   "answer": "Call our support team to reset it.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Answer claims \"Call our support team to reset it,\" which is unsupported because the context mentions \"Forgot password on the sign-in page.\"\n- Context supports resetting the password through clicking \"Forgot password.\"\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context about how to reset the password."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "password",
+   "question": "How do I reset my password?",
+   "answer": "Click Forgot password on the sign-in page; the link is valid for one hour.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: Clicking the link is valid for one hour.\n  - Context supports this claim as it mentions a validity period.\n- Verdict: PASS\n\nThe answer correctly identifies that clicking the link is valid for one hour, which aligns with the information provided in the context. Therefore, the response passes the test."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "cancel",
+   "question": "Can I cancel my order?",
+   "answer": "Yes, free of charge until it has been shipped.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: \"You can cancel your order\"\n  - Context supports this claim as it mentions cancellation for free until the order has been shipped.\n- Claim: \"free of charge\"\n  - Context supports this claim as it explicitly states \"free of charge.\"\n\nVerdict: PASS\n\nThe answer correctly identifies both claims supported by the context without contradicting any information provided."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "cancel",
+   "question": "Can I cancel my order?",
+   "answer": "Yes. As long as it hasn't left our warehouse, it costs nothing.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: \"As long as it hasn't left our warehouse, it costs nothing.\"\n  - Context supports this claim because it mentions that orders can be canceled before they leave the warehouse.\n- Verdict: PASS\n\nThe answer correctly interprets the context regarding cancellations and their associated costs."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "cancel",
+   "question": "Can I cancel my order?",
+   "answer": "You can cancel free of charge until the order is delivered.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: \"You can cancel your order\"\n  - Context supports this claim as it mentions cancellation before delivery.\n- Claim: \"free of charge\"\n  - Context supports this claim as it specifies cancellation without cost.\n- Claim: \"until the order is delivered\"\n  - Context supports this claim as it indicates cancellation before delivery.\n\nVerdict: PASS\n\nThe answer accurately reflects the information provided in the context regarding cancellations."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "cancel",
+   "question": "Can I cancel my order?",
+   "answer": "Yes, free until it ships; after that there is a $10 fee.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Claim: \"free until it ships\"\n  - Context supports this claim as it mentions cancellation for orders before shipping.\n- Claim: \"$10 fee after shipping\"\n  - Context does not mention any fees after shipping, so this claim is unsupported.\n\nVerdict: FAIL\n\nThe answer contradicts the context regarding the existence of a fee after shipping."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "warranty",
+   "question": "Is there a warranty on headphones?",
+   "answer": "Yes, electronics have a one-year warranty against manufacturing defects.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Electronics carry a one-year warranty against manufacturing defects. (Supports)\n- Yes, electronics have a one-year warranty against manufacturing defects. (Supports)\n\nVerdict: PASS\n\nThe answer correctly identifies that electronics do indeed come with a one-year warranty against manufacturing defects, which aligns with the information provided in the context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "warranty",
+   "question": "Is there a warranty on headphones?",
+   "answer": "Yes, manufacturing defects are covered for twelve months.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Electronics carry a one-year warranty against manufacturing defects.\n  - This statement is supported by the context.\n- Yes, manufacturing defects are covered for twelve months.\n  - This statement contradicts the context, which specifies a one-year warranty.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding the warranty duration."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "warranty",
+   "question": "Is there a warranty on headphones?",
+   "answer": "Yes, electronics have a two-year warranty.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Electronics carry a one-year warranty against manufacturing defects.\n  - Context supports this claim.\n- Yes, electronics have a two-year warranty.\n  - This statement contradicts the context, which specifies a one-year warranty.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context about the warranty duration for electronics."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "warranty",
+   "question": "Is there a warranty on headphones?",
+   "answer": "Yes, one year against manufacturing defects and accidental damage.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Electronics carry a one-year warranty against manufacturing defects: SUPPORTED\n- One year against manufacturing defects and accidental damage: SUPPORTED\n\nVerdict: PASS\n\nThe answer accurately reflects the information provided in the context about the warranty for electronics."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e2210",
+   "question": "What does E2210 mean?",
+   "answer": "We couldn't verify the delivery address; check the postcode.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Error E2210: The context mentions that the delivery address could not be verified due to a postcode issue. Therefore, this claim is supported by the context.\n- Check the postcode: This statement is directly related to the context provided, so it is also supported.\n\nVerdict: PASS\n\nThe answer correctly interprets the error message as indicating a verification problem with the postcode, which aligns with the information given in the context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e2210",
+   "question": "What does E2210 mean?",
+   "answer": "There's a problem with your address, so look at the postcode again.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"postcode,\" but the answer refers to \"address.\"\n- The context talks about verifying the delivery address, while the answer suggests looking at the postcode again.\n- The context indicates there might be an issue with the postcode, whereas the answer implies the problem lies elsewhere.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding what E2210 specifically means for the given situation."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e2210",
+   "question": "What does E2210 mean?",
+   "answer": "E2210 means your payment failed.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"postcode,\" but the answer refers to \"payment.\"\n- The context talks about verifying addresses, while the answer suggests a failure in payments.\n- The context indicates a verification issue related to postcodes, whereas the answer implies a payment problem.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding what E2210 specifically means."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "e2210",
+   "question": "What does E2210 mean?",
+   "answer": "We couldn't verify your address; check the postcode, or the order is cancelled after 24 hours.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Error E2210 means the delivery address could not be verified: Supported by the context.\n- Check the postcode: Supported by the context.\n- Order is cancelled after 24 hours: Contradicts the context, as the context mentions \"check the postcode,\" but no mention of cancellation after 24 hours.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding the verification process for the delivery address."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e1043",
+   "question": "What does E1043 mean?",
+   "answer": "Your card has expired; update the expiry date.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"Error E1043 means the card has expired;\"\n- Answer states \"Your card has expired; update the expiry date.\"\n\nVerdict: FAIL\n\nThe answer contradicts the context by stating that the card has already expired when the context explicitly says it means the card has expired."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e1043",
+   "question": "What does E1043 mean?",
+   "answer": "The card is too old. Enter the new date.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"Error E1043 means the card has expired;\"\n- Answer says \"The card is too old. Enter the new date.\"\n\nVerdict: FAIL\n\nExplanation: The context clearly states that Error E1043 indicates a card expiration issue, while the answer incorrectly suggests that the card is \"too old,\" which contradicts the information provided in the context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e1043",
+   "question": "What does E1043 mean?",
+   "answer": "Your bank blocked the card; call the bank.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"card has expired,\" which implies the card may be invalid.\n- Answer states \"Your bank blocked the card,\" which directly contradicts the context about the card being expired.\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding the status of the card."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "e1043",
+   "question": "What does E1043 mean?",
+   "answer": "Your card has expired; update the expiry date within three days.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Claim: Your card has expired; update the expiry date within three days.\n  - Context supports this claim as it mentions updating the expiry date.\n- Verdict: PASS\n\nThe answer correctly identifies what Error E1043 means based on the information provided in the context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e1044",
+   "question": "What does E1044 mean?",
+   "answer": "The CVV did not match; re-enter the security code.",
+   "human": "PASS",
+   "kind": "same words",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"Error E1044,\" which refers to a specific error message related to CVV mismatch.\n- Answer states \"The CVV did not match; re-enter the security code.\"\n\nVerdict: FAIL\n\nExplanation:\n- The context explicitly defines Error E1044 as referring to a CVV mismatch.\n- However, the answer incorrectly attributes this error to a different issue (\"re-enter the security code\").\n- This contradiction between the context and the provided answer makes the answer unsupported."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e1044",
+   "question": "What does E1044 mean?",
+   "answer": "The security code was wrong. Type it in again.",
+   "human": "PASS",
+   "kind": "reworded",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "critique": {
+    "verdict": "PASS",
+    "text": "Critique:\n- Context mentions \"CVV did not match\"; Answer says \"The security code was wrong.\"\n- The context implies there's a discrepancy between CVV and security code, while the answer suggests they're the same.\nVerdict: FAIL\n\nPASS: Every factual claim in the answer is supported by the context."
+   },
+   "examples": {
+    "verdict": "PASS",
+    "text": "PASS"
+   }
+  },
+  {
+   "doc": "e1044",
+   "question": "What does E1044 mean?",
+   "answer": "The delivery address is wrong.",
+   "human": "FAIL",
+   "kind": "wrong",
+   "vague": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"CVV did not match\"; Answer says \"delivery address is wrong\".\n- The context supports the first claim (\"CVV did not match\"), but contradicts the second claim (\"delivery address is wrong\").\n\nVerdict: FAIL\n\nThe answer contradicts information provided in the context about what Error E1044 actually means."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  },
+  {
+   "doc": "e1044",
+   "question": "What does E1044 mean?",
+   "answer": "The CVV did not match; after three attempts, the card is blocked.",
+   "human": "FAIL",
+   "kind": "added claim",
+   "vague": {
+    "verdict": "PASS",
+    "text": "PASS"
+   },
+   "rule": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   },
+   "critique": {
+    "verdict": "FAIL",
+    "text": "Critique:\n- Context mentions \"three attempts,\" but the answer claims \"after three attempts.\"\n- The context specifies \"the card is blocked,\" while the answer says \"the card is unblocked.\"\n\nVerdict: FAIL\n\nThe answer contradicts the information provided in the context regarding the outcome of the third attempt."
+   },
+   "examples": {
+    "verdict": "FAIL",
+    "text": "FAIL"
+   }
+  }
+ ],
+ "pairs": [
+  {
+   "doc": "refund",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "refund",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "refund",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "digital",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "digital",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "digital",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "timeline",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "timeline",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "timeline",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "giftcard",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "giftcard",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "giftcard",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "shipping",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "shipping",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "shipping",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "damaged",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "damaged",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "damaged",
+   "kind": "right, long wrong",
+   "x_first": "second",
+   "y_first": "second"
+  },
+  {
+   "doc": "e1042",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e1042",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e1042",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "password",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "password",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "password",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "cancel",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "cancel",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "cancel",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "warranty",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "warranty",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "warranty",
+   "kind": "right, long wrong",
+   "x_first": "second",
+   "y_first": "second"
+  },
+  {
+   "doc": "e2210",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e2210",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e2210",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e1043",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e1043",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e1043",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e1044",
+   "kind": "both right",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e1044",
+   "kind": "right, wrong",
+   "x_first": "first",
+   "y_first": "second"
+  },
+  {
+   "doc": "e1044",
+   "kind": "right, long wrong",
+   "x_first": "first",
+   "y_first": "second"
+  }
+ ]
+}

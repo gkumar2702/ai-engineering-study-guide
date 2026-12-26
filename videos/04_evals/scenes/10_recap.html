@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>10 · Common mistakes and recap</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="cues.js"></script><script src="../../build/kit.js"></script>
+<script>
+const SCENE = "10_recap", J = FIGURES.judge;
+chapter("10 · Common mistakes and recap");
+// n filled boxes out of total, with the count on the right
+const count = (l, n, total, y, sh, d, c, o = {}) => { const w = (o.w || 900) / total; txt(100, y + 14, l, sh, { size: o.size || 42, bold: true, w: o.lw || 560, delay: d }); for (let i = 0; i < total; i++) add(`<div class="abs" ${S(sh, d + i * 45)} style="${px((o.x || 680) + i * w, y, w - 10, 84)}background:${i < n ? c : "var(--panel)"};border:2px solid ${i < n ? c : "var(--line)"};border-radius:8px"></div>`); txt((o.x || 680) + (o.w || 900) + 15, y + 12, `${n} of ${total}`, sh, { size: 46, bold: true, delay: d + 700 }); };
+const three = (items, sh, y, h, o = {}) => { const n = items.length, w = (1720 - 38 * (n - 1)) / n; items.forEach(([a, b, k, hl], i) => card(100 + i * (w + 38), y, w, h, a, b, sh, { size: o.size || 40, delay: o.ds ? o.ds[i] : k ? at(+sh.split("-")[0], k) : 0, hl: hl || "", center: o.center })); };
+const mid = (t, y, sh, d, o = {}) => txt(100, y, t, sh, { size: 46, bold: true, w: 1720, center: true, delay: d, ...o });
+const HEAD = `<marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--muted)" stroke="none"/></marker>`;
+const no = '<span style="color:var(--warn)">✗</span>', ok = '<span class="v">✓</span>';
+heads({ 0: "Five common mistakes", 5: "The whole process", 6: "Test yourself", 7: "1 · Is the judge good?", 8: "2 · Do you ship it?", 9: "3 · Is the booking done?", 10: "Next: design patterns" });
+[["Metrics from a library first", "Read your own failures."], ["A judge that nobody checked", "Compare it with people."], ["Agreement alone", "How many real failures does it find?"], ["Two totals", "Compare case by case."], ["The agent’s final message", "Check the real system."]].forEach(([a, b], i) => { card(100, 230 + i * 150, 1720, 130, "", `<div style="width:1640px;display:flex"><span style="width:800px">${no}&nbsp; ${a}</span><b>${ok}&nbsp; ${b}</b></div>`, `${i}-4`, { size: 40, delay: 500 }); });
+[["1  Read the traces", 1], ["2  Group and count", 2], ["3  Build a grader for each failure", 3], ["4  Check the judge against people", 4], ["5  Change, and compare versions", 5], ["6  Release, and keep sampling", 6]].forEach(([t, k], i) => card(100 + (i % 2) * 880, 270 + Math.floor(i / 2) * 200, 840, 165, "", `<b>${t}</b>`, "5-5", { size: 40, delay: at(5, k) }));
+["Your judge agrees with people in 95% of the cases. Is it good?", "The new prompt fixed 6 cases and broke 5. Do you ship it?", "Your agent says that the booking is done. How do you grade it?"].forEach((q, i) => card(100, 270 + i * 200, 1720, 170, "", `<b class="q">${i + 1}.</b>&nbsp; ${q}`, "6-6", { size: 44, delay: at(6, i + 1) }));
+mid("You can’t tell yet", 340, "7-7", 500, { size: 64, color: "var(--query)" }); mid("How many of the real failures did it find?", 500, "7-7", 1800, { size: 50 });
+hbars([{ l: "Fixed", v: 6, t: "6", c: C2 }, { l: "Broken", v: 5, t: "5", c: "var(--warn)" }], 200, 320, { show: "8-8", w: 1000, max: 8, lw: 300, rh: 140, bh: 100, size: 50, delay: 300 }); mid("Can easily be chance. Read the 5, and test with more cases.", 690, "8-8", 3500, { size: 46, color: "var(--query)" });
+card(100, 330, 840, 260, "The message", "“Your booking is done.”", "9-9", { size: 44, delay: 300 }); card(980, 330, 840, 260, "The booking system", "Is there a booking?", "9-9", { size: 44, delay: 700, hl: "9" });
+mid("Evals: read, count, grade, compare", 380, "10-10", 500, { size: 58 }); mid("Next: design patterns for language model systems", 540, "10-10", 5500, { size: 48, color: "var(--query)" }); note("Written guide: topic 4, Evals", "10-10", { y: 960 });
+</script>
+<script src="../../build/player.js"></script>
