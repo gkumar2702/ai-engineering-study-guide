@@ -152,7 +152,7 @@ Results from [8.12.1](#8121-gpu-memory-calculator):
 | Pipeline parallelism | Puts different layers on different GPUs or servers | Fits very large models across servers | Idle time between stages |
 | Disaggregated prefill and decode | Runs prefill and decode on separate GPU pools ([NVIDIA Dynamo](https://github.com/ai-dynamo/dynamo)) | Tune each phase separately | Moving KV caches between machines |
 
-**Quantization in practice** ([8.12.3](#8123-quantization)): rounding opt-125m's weights to INT8 per row changed perplexity from 61.05 to 61.11. Rounding to INT4 with one scale per tensor broke the model (perplexity 5,257), because a few large weights set the scale and every other weight rounds to zero or near it. One scale per row gave 119, and one per group of 128 weights gave 77. That is why 4-bit formats (GPTQ, AWQ, GGUF's Q4_K) use small groups. Small models lose more from quantization than large ones, so check your own model with evals.
+**Quantization in practice** ([8.12.3](#8123-quantization)): rounding opt-125m's weights to INT8 per row changed perplexity from 60.04 to 60.11. Rounding to INT4 with one scale per tensor broke the model (perplexity 5,152), because a few large weights set the scale and every other weight rounds to zero or near it. One scale per row gave 119, and one per group of 128 weights gave 75. That is why 4-bit formats (GPTQ, AWQ, GGUF's Q4_K) use small groups. Small models lose more from quantization than large ones, so check your own model with evals.
 
 ## 8.6 Serving engines and platforms
 
@@ -412,7 +412,7 @@ Static batching groups requests, runs them together until the longest one finish
 <details>
 <summary><b>Q10. How does quantization affect quality and speed?</b></summary>
 
-Quality: 8-bit weights usually lose little; 4-bit weights lose more, and the loss depends on the method and model size. Scales per small group of weights matter: in [8.12.3](#8123-quantization), INT4 with one scale per tensor broke opt-125m (perplexity 61.05 to 5,257), while groups of 128 gave 77. GPTQ and AWQ also use calibration data to choose roundings that protect important weights. Speed: decoding is memory-bound, so fewer bytes per weight speeds it up at small batch sizes, given kernels written for the format; without such kernels there may be no gain. The dynamic INT8 model in 8.12.3 was no faster on a laptop CPU, and only 43% smaller because its embedding stayed in FP32. Always check quality with your own evals after quantizing.
+Quality: 8-bit weights usually lose little; 4-bit weights lose more, and the loss depends on the method and model size. Scales per small group of weights matter: in [8.12.3](#8123-quantization), INT4 with one scale per tensor broke opt-125m (perplexity 60.04 to 5,152), while groups of 128 gave 75. GPTQ and AWQ also use calibration data to choose roundings that protect important weights. Speed: decoding is memory-bound, so fewer bytes per weight speeds it up at small batch sizes, given kernels written for the format; without such kernels there may be no gain. The dynamic INT8 model in 8.12.3 was no faster on a laptop CPU, and only 43% smaller because its embedding stayed in FP32. Always check quality with your own evals after quantizing.
 
 </details>
 
@@ -769,22 +769,22 @@ def fake_quantize(model, bits: int, scheme: str, group: int = 128):
 ```
 
 ```text
-facebook/opt-125m, 125M parameters, perplexity on 3,614 tokens of 01-llm-basics.md
+facebook/opt-125m, 125M parameters, perplexity on 3,620 tokens of 01-llm-basics.md
 
 Variant                                    size  perplexity  tokens/s (CPU)
-FP32                                     501 MB       61.05              97
-INT8 dynamic (real kernels)              285 MB       64.24              80
-INT8 simulated, per row                       -       61.11               -
-INT4 simulated, one scale per tensor          -     5256.70               -
-INT4 simulated, per row                       -      118.96               -
-INT4 simulated, groups of 128                 -       77.40               -
+FP32                                     501 MB       60.04              94
+INT8 dynamic (real kernels)              285 MB       62.24              78
+INT8 simulated, per row                       -       60.11               -
+INT4 simulated, one scale per tensor          -     5151.66               -
+INT4 simulated, per row                       -      118.97               -
+INT4 simulated, groups of 128                 -       75.36               -
 
 The token embedding (38.6M parameters, 154 MB in FP32) is shared with the output layer.
 Dynamic INT8 keeps the embedding in FP32 and adds an INT8 copy for the output layer; the simulated
 variants round the shared matrix, so they quantize the embedding too.
 ```
 
-Rounding to INT8 changes perplexity very little. INT4 needs fine-grained scales: one scale per tensor destroys the model, per row roughly doubles perplexity, and groups of 128 add about 27%. A model this small is sensitive to quantization; large models lose less. The text is the first 12,000 characters of [topic 1](01-llm-basics.md), so the perplexities shift slightly when that file is edited; these are from the 20 Dec 2026 run. The real INT8 kernels gave no speedup here (80 tokens a second against 97 for FP32 in this run; timings vary between runs): at batch size 1 on a laptop CPU, a 125M-parameter model's time goes to per-token overhead rather than reading weights.
+Rounding to INT8 changes perplexity very little. INT4 needs fine-grained scales: one scale per tensor destroys the model, per row roughly doubles perplexity, and groups of 128 add about 26%. A model this small is sensitive to quantization; large models lose less. The text is the first 12,000 characters of [topic 1](01-llm-basics.md), so the perplexities shift slightly when that file is edited; these are from the 26 Dec 2026 run. The real INT8 kernels gave no speedup here (78 tokens a second against 94 for FP32 in this run; timings vary between runs): at batch size 1 on a laptop CPU, a 125M-parameter model's time goes to per-token overhead rather than reading weights.
 
 ### 8.12.4 Speculative decoding
 

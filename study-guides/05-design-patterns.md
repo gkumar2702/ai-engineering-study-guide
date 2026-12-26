@@ -55,6 +55,7 @@ Run each script, compare your output with the page, change one parameter and pre
 - [ ] [5.10.3 Tracing a RAG request with OpenTelemetry](../05-design-patterns.md#5103-tracing-a-rag-request-with-opentelemetry)
 - [ ] [5.10.4 The feedback loop](../05-design-patterns.md#5104-the-feedback-loop)
 - [ ] [5.10.5 Prompt caching with the Claude API](../05-design-patterns.md#5105-prompt-caching-with-the-claude-api)
+- [ ] [5.10.6 What the cache hit rate does to an agent's cost](../05-design-patterns.md#5106-what-the-cache-hit-rate-does-to-an-agents-cost)
 - [ ] [Exercise 1](../05-design-patterns.md#exercises): By hand: what prompt caching saves, and how a timestamp breaks it
 - [ ] [Exercise 2](../05-design-patterns.md#exercises): Change a script: how the slow tail moves p95
 
@@ -108,6 +109,7 @@ Answer aloud before you open each one, and mark it ✓, partly or ✗. **★** m
 
 - [ ] Q25. How do you decide from logs whether a response cache is worth building? **new**
 - [ ] Q26. How do you detect that user queries are drifting away from what your eval set covers? **new**
+- [ ] Q27. Your agent takes 50 steps per task. How do you keep its cost down? **new**
 
 ## 6. Revision and case studies
 

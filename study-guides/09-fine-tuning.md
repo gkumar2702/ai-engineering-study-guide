@@ -67,6 +67,7 @@ Run each script, compare your output with the page, change one parameter and pre
 - [ ] [9.12.13 An RL environment for a text-to-SQL agent](../09-fine-tuning.md#91213-an-rl-environment-for-a-text-to-sql-agent)
 - [ ] [9.12.14 GRPO and task difficulty](../09-fine-tuning.md#91214-grpo-and-task-difficulty)
 - [ ] [9.12.15 Tests for 9.12.13–9.12.14](../09-fine-tuning.md#91215-tests-for-9121391214)
+- [ ] [9.12.16 Natural gradient in two units](../09-fine-tuning.md#91216-natural-gradient-in-two-units) (optional)
 - [ ] Run `pytest -q` in `code/09_finetuning`
 - [ ] [Exercise 1](../09-fine-tuning.md#exercises): By hand: count LoRA's parameters and memory
 - [ ] [Exercise 2](../09-fine-tuning.md#exercises): Change a script: make the judge less biased
@@ -143,6 +144,10 @@ Answer aloud before you open each one, and mark it ✓, partly or ✗. **★** m
 
 - [ ] Q41. Which hosted fine-tuning options are there at the end of 2026, and what do you check before using one? **new**
 - [ ] Q42. A fine-tuned model works in your notebook but gives poor output in production. What do you check? **new**
+
+**[Optimization theory](../09-fine-tuning.md#optimization-theory)**
+
+- [ ] Q43. What is natural gradient descent, and why is it rarely used directly? **new**, optional
 
 ## 6. Revision and practice
 

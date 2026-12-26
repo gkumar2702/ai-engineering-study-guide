@@ -28,11 +28,11 @@ This file is the plan for working through the repository. It says what order to 
 | --- | --- | --- |
 | Topics | 12 | `01-llm-basics.md` to `12-interpretability.md` |
 | Key concepts | 314 | the "Key concepts" table in each topic |
-| Interview questions with model answers | 356 | the "Interview Q&A" section; click a question to show its answer |
-| Code samples | 90, with 176 tests | `code/`, explained in each topic's "Code" section |
+| Interview questions with model answers | 360 | the "Interview Q&A" section; click a question to show its answer |
+| Code samples | 93, with 188 tests | `code/`, explained in each topic's "Code" section |
 | Weekly study guides | 12 | [study-guides/](study-guides/README.md): one page per topic, with tick boxes for each session |
 | Case studies | 12 | [case-studies.md](case-studies.md): published AI systems, with 60-second answers |
-| Videos | 110, about 82 hours | "Read and watch" → "Videos" in each topic |
+| Videos | 114, about 84 hours | "Read and watch" → "Videos" in each topic |
 | MOOCs (full online courses) | 3–6 per topic | "Read and watch" → "MOOCs (full online courses)" |
 | Build projects | 12 | the last section of each topic |
 | Online practice sets | 3–6 per topic | "Read and watch" → "Practice questions online" |
@@ -158,15 +158,15 @@ Reading a [case study](case-studies.md) takes the place of the 30-minute practic
 
 | Week | Dates | Topic | New questions (added 20–23 Dec 2026) | Design exercise for session 8 | Also this week |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 11–17 Jan | [1. LLM basics](01-llm-basics.md#teaching-notes) | Q22 perplexity; Q23 scaling laws | An audit wants identical answers | Do the [setup](#setup-and-costs) before Monday (1 h) |
+| 1 | 11–17 Jan | [1. LLM basics](01-llm-basics.md#teaching-notes) | Q22 perplexity; Q23 scaling laws; Q24 JSON output and reasoning | An audit wants identical answers | Do the [setup](#setup-and-costs) before Monday (1 h) |
 | 2 | 18–24 Jan | [2. RAG and retrieval metrics](02-rag-and-retrieval-metrics.md#teaching-notes) | Q23 building a retrieval eval set; Q24 fine-tuning embeddings or rerankers | An HR policy assistant | Register for the Kaggle intensive (needs a phone-verified Kaggle account). Case study: [Notion](case-studies.md#notion-cheaper-vector-search) |
-| 3 | 25–31 Jan | [3. Agents, memory and MCP](03-ai-agents-memory-and-mcp.md#teaching-notes) | Q29 MCP's stateless 2026-07-28 revision; Q30 testing agents with real side effects; Q31–Q34 actions with side effects, with [3.9.9](03-ai-agents-memory-and-mcp.md#399-sagas-stale-approvals-unknown-outcomes-and-races) | An analytics agent over the data warehouse | The [5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) runs 25–29 Jan (a daily livestream plus assignments). Take it instead of the MOOC part and the build project; it is aimed at people who have built an agent and previews topic 4. Move the week 3 build project to week 13. |
+| 3 | 25–31 Jan | [3. Agents, memory and MCP](03-ai-agents-memory-and-mcp.md#teaching-notes) | Q38 testing for context rot; Q29 MCP's stateless 2026-07-28 revision; Q30 testing agents with real side effects; Q31–Q34 actions with side effects, with [3.9.9](03-ai-agents-memory-and-mcp.md#399-sagas-stale-approvals-unknown-outcomes-and-races) | An analytics agent over the data warehouse | The [5-Day AI Evaluation Intensive](https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview) runs 25–29 Jan (a daily livestream plus assignments). Take it instead of the MOOC part and the build project; it is aimed at people who have built an agent and previews topic 4. Move the week 3 build project to week 13. |
 | 4 | 1–7 Feb | [4. Evals](04-evals.md#teaching-notes) | Q26 cases needed to detect a 5-point gain; Q27 evaluating field extraction; Q28 estimating a new policy from logs | Replace manual ticket tagging with an LLM | **Mini mock (45 min)** in place of session 6: five random questions from topics 1–4, then one design question from the [list](#revision-and-mock-interviews). Case study: [GitHub](case-studies.md#github-copilot-testing-models-before-release), read outside session 6 |
-| 5 | 8–14 Feb | [5. Design patterns](05-design-patterns.md#teaching-notes) | Q25 deciding from logs whether a cache pays; Q26 detecting query drift; topic 3 Q35–Q37, held over from week 3 | An assistant for metric-definition questions | Case studies: [DoorDash](case-studies.md#doordash-guardrails-for-a-support-chatbot); skim [Manus](case-studies.md#manus-keep-the-prompt-prefix-stable) |
+| 5 | 8–14 Feb | [5. Design patterns](05-design-patterns.md#teaching-notes) | Q25 deciding from logs whether a cache pays; Q26 detecting query drift; Q27 cost of a 50-step agent; topic 3 Q35–Q37, held over from week 3 | An assistant for metric-definition questions | Case studies: [DoorDash](case-studies.md#doordash-guardrails-for-a-support-chatbot); skim [Manus](case-studies.md#manus-keep-the-prompt-prefix-stable) |
 | 6 | 15–21 Feb | [6. AI system design](06-ai-system-design.md#teaching-notes) | Q26 load testing before launch; Q27 forecasting LLM spend; Q28 designing a text-to-SQL assistant | Classify 3 million tickets every night | Read the [Uber](case-studies.md#uber-querygpt-text-to-sql) case study, then answer Q28 out loud for 45 minutes with a diagram, in place of the session 6 practice sets |
 | 7 | 22–28 Feb | [7. AI security](07-ai-security.md#teaching-notes) | Q26 measuring injection defences; Q27 securing a text-to-SQL agent; Q28 confused deputy; Q29 memory poisoning | A meeting-prep assistant | Case studies: [Meta](case-studies.md#meta-the-agents-rule-of-two) and [Stripe](case-studies.md#stripe-minions-coding-agents-without-approval-prompts) |
 | 8 | 1–7 Mar | [8. Deployment](08-deployment.md#teaching-notes) | Q32 serving many fine-tuned variants; Q33 choosing GPUs | Self-host or API for a classification job | **Mini mock** covering topics 1–8. The build project needs a rented GPU for a few hours |
-| 9 | 8–14 Mar | [9. Fine-tuning](09-fine-tuning.md#teaching-notes) | Q41 hosted fine-tuning options; Q42 notebook works, production doesn't | Weekly KPI commentary in the house style | The longest topic (42 questions): split session 5 over two days. The build project needs a rented GPU |
+| 9 | 8–14 Mar | [9. Fine-tuning](09-fine-tuning.md#teaching-notes) | Q41 hosted fine-tuning options; Q42 notebook works, production doesn't; Q43 natural gradient (optional) | Weekly KPI commentary in the house style | The longest topic (43 questions): split session 5 over two days. The build project needs a rented GPU |
 | 10 | 15–21 Mar | [10. Backend](10-backend.md#teaching-notes) | Q26 exporting 10 million rows as CSV; Q27 schema changes without downtime | Put the churn model behind an API | |
 | 11 | 22–28 Mar | [11. Frameworks](11-frameworks.md#teaching-notes) | Q26 reliable JSON output; Q27 classifying 2,000 survey answers; Q28–Q29 durable execution engines, with [11.13.7](11-frameworks.md#11137-the-same-flow-on-dbos-and-temporal) | Pick the stack for an analytics assistant | Install `code/11_frameworks/requirements.txt` in a separate virtual environment. Case study: [Anthropic and Cognition](case-studies.md#anthropic-and-cognition-one-agent-or-several) |
 | 12 | 29 Mar–4 Apr | [12. Interpretability](12-interpretability.md#teaching-notes) | Q29 a top SHAP feature is not a lever; Q30 explaining a closed-API LLM classifier | Is the screening model using a protected attribute? | **Mini mock** covering topics 5–12. The code downloads GPT-2 small (500 MB) on first run |
@@ -234,15 +234,15 @@ Each topic lists 6–12 videos. Watch the core ones during the topic week; save 
 | --- | --- | --- |
 | 1 | 3Blue1Brown chapters 5 and 6 (53 min); Karpathy, Intro to LLMs (1 h) | Karpathy, Deep Dive into LLMs (3.5 h); Let's build GPT (2 h); Stanford CS336 playlist |
 | 2 | IBM, What is RAG (7 min); IBM, What is a vector database (8 min); Jerry Liu, production RAG (19 min); a few parts of RAG From Scratch | Daniel Bourke, local RAG from scratch (5.7 h); Stanford CS25 on retrieval (1.3 h) |
-| 3 | ByteByteGo (5 min); Barry Zhang, effective agents (15 min); Andrew Ng, agentic workflows (13 min); IBM, What is MCP (4 min) | Anthropic's MCP workshop (1.7 h); Open Residency, AI agents full course (2.4 h); the Berkeley agent MOOCs (in the topic's MOOCs table) |
+| 3 | ByteByteGo (5 min); Barry Zhang, effective agents (15 min); Andrew Ng, agentic workflows (13 min); IBM, What is MCP (4 min) | Anthropic's MCP workshop (1.7 h); Zhang and Murag on skills (16 min); Dex Horthy on complex codebases (21 min); Open Residency, AI agents full course (2.4 h); the Berkeley agent MOOCs (in the topic's MOOCs table) |
 | 4 | Hamel Husain: concepts (14 min), error analysis (12 min), common mistakes (28 min); IBM, LLM as a judge (6 min) | Lenny's Podcast on evals (1.8 h); Stanford CS336 evaluation lecture (1.3 h) |
-| 5 | Eugene Yan (17 min); IBM, prompt caching (9 min); Gaurav Sen, caching interview question (6 min) | Chip Huyen, LLMs in production (35 min); NeMo Guardrails (21 min); Langfuse tracing (11 min) |
+| 5 | Eugene Yan (17 min); IBM, prompt caching (9 min); Gaurav Sen, caching interview question (6 min) | Chip Huyen, LLMs in production (35 min); NeMo Guardrails (21 min); Langfuse tracing (11 min); $1 AI guardrails (44 min) |
 | 6 | ByteByteGo, How ChatGPT works (8 min); Exponent mock interview (35 min); DataInterview, design a RAG system (11 min); continuous batching (4 min) | Inference at scale workshop (1.5 h); Stanford CS336 inference lecture (1.4 h) |
 | 7 | IBM, prompt injection (11 min); Simon Willison (12 min); IBM, securing agents (10 min) | Johann Rehberger at Black Hat (39 min); Anthropic on jailbreaks (1.2 h); Microsoft AI Red Teaming 101 (1.3 h) |
 | 8 | IBM, vLLM (5 min); IBM, speculative decoding (10 min); GPTQ vs GGUF vs AWQ (16 min) | Umar Jamil, quantization with PyTorch (51 min) |
 | 9 | Edward Hu, LoRA (7 min); LoRA and QLoRA explained (15 min); StatQuest, RLHF (18 min); Luis Serrano, DPO (21 min); Will Brown, RL environments at scale (19 min) | Umar Jamil on LoRA and DPO (1.3 h together); Stanford CS234 DPO lecture (1.3 h); Will Brown on agentic reasoners and on RL without verifiable rewards (38 min together) |
 | 10 | Hussein Nasser, HTTP request (37 min); ByteByteGo, rate limiter (8 min); SSE vs WebSockets (6 min); Arpit Bhayani, idempotency keys (17 min) | Docker crash course (1.1 h); Redis deep dive (31 min); message queues (27 min) |
-| 11 | The SDK video for the framework you will use (48 min–1.9 h); Connor Shorten, DSPy (54 min) | freeCodeCamp LangGraph course (3.2 h); LangChain v1 crash course (2.5 h) |
+| 11 | The SDK video for the framework you will use (48 min–1.9 h); Connor Shorten, DSPy (54 min) | GEPA by its author (21 min); freeCodeCamp LangGraph course (3.2 h); LangChain v1 crash course (2.5 h) |
 | 12 | Anthropic, What is interpretability (4 min); 3Blue1Brown, How might LLMs store facts (23 min); Welch Labs, The Dark Matter of AI (24 min); A Data Odyssey, SHAP values (7 min); Anthropic, Tracing the thoughts of an LLM (3 min) | Josh Batson at Stanford CS25 (1.2 h); Anthropic's interpretability discussion (1 h); Neel Nanda on 80,000 Hours (3 h) |
 
 ## MOOCs: weekly parts and full courses
@@ -251,9 +251,9 @@ Every topic has a "MOOCs (full online courses)" table in its "Read and watch" se
 
 | Topic | Weekly part (about 2 h) | Full courses for later |
 | --- | --- | --- |
-| 1 | [Stanford CS224N, Spring 2024](https://www.youtube.com/playlist?list=PLoROMvodv4rOaMFbaqxPDoLWjDaRAdP9D): the transformers lecture and the pretraining lecture | CS224N in full; [MIT 6.S191](https://introtodeeplearning.com/) first if backpropagation and attention are new to you; [Stanford CS25](https://web.stanford.edu/class/cs25/) talks by title |
+| 1 | [Stanford CS224N, Spring 2024](https://www.youtube.com/playlist?list=PLoROMvodv4rOaMFbaqxPDoLWjDaRAdP9D): the transformers lecture and the pretraining lecture | CS224N in full; [MIT 6.S191](https://introtodeeplearning.com/) (or [fast.ai](https://course.fast.ai/), which starts from code) first if backpropagation and attention are new to you; [Stanford CS25](https://web.stanford.edu/class/cs25/) talks by title |
 | 2 | [LLM Zoomcamp module 1](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/01-agentic-rag), part 1: a RAG pipeline over an FAQ dataset, lessons 1–10 | The rest of LLM Zoomcamp (vector search, orchestration, the end-to-end project); DeepLearning.AI's RAG course on Coursera |
-| 3 | [Agentic AI](https://www.deeplearning.ai/courses/agentic-ai/) (Andrew Ng), videos of module 1 (agentic workflows) and module 3 (tool use and MCP) | The three Berkeley agent MOOCs, starting with Shunyu Yao's history of agents in [Fall 2024](https://llmagents-learning.org/f24); Kaggle 5-Day AI Agents, days 2 and 3; Hugging Face MCP Course, unit 1 |
+| 3 | [Agentic AI](https://www.deeplearning.ai/courses/agentic-ai/) (Andrew Ng), videos of module 1 (agentic workflows) and module 3 (tool use and MCP) | The three Berkeley agent MOOCs, starting with Shunyu Yao's history of agents in [Fall 2024](https://llmagents-learning.org/f24); Kaggle 5-Day AI Agents, days 2 and 3; Hugging Face MCP Course, unit 1; [Stanford CS329Z](https://cs329z.stanford.edu/) |
 | 4 | [LLM Zoomcamp module 4](https://github.com/DataTalksClub/llm-zoomcamp/tree/main/04-evaluation), part 2 (RAG and agent evaluation, LLM as a judge); Agentic AI module 4 videos (evals and error analysis). If you use LangGraph or LangSmith, take LangChain Academy's free [Improving Agents with Evals](https://academy.langchain.com/courses/building-reliable-agents) in place of the Agentic AI videos | Kaggle 5-Day AI Evaluation Intensive (live 25–29 Jan 2027); Evidently's applied evaluation course; LLM Zoomcamp module 4 part 1 (Hit Rate and MRR, which link back to topic 2) |
 | 5 | Agentic AI videos of module 2 (reflection) and module 5 (planning and multi-agent workflows) | [LLM Bootcamp 2023](https://fullstackdeeplearning.com/llm-bootcamp/spring-2023/): augmented language models and LLMOps; Berkeley Fall 2024 lectures by Burak Gokturk and Omar Khattab |
 | 6 | [Stanford CS 329S](https://stanford-cs329s.github.io/syllabus.html) lecture notes: "Deployment" and "Diagnosis of ML system failures & data distribution shifts & monitoring" (reading, no videos) | CMU 11-868 LLM Systems slides on serving; MIT 6.5940 lecture 13; Made With ML |
@@ -423,7 +423,7 @@ Topic 11 pins framework versions in its own `code/11_frameworks/requirements.txt
 | Postgres, Redis or Docker | 2.7.7 (pgvector), the Dockerfile in topic 10, and build projects 2, 6, 10 and 11 |
 | A 500 MB model download | 12.11.4–12.11.7, which use GPT-2 small; `transformers` downloads it on first run |
 
-Each topic's Code section states which samples were run and which need a key or a GPU. On 23 Dec 2026, 165 of the 176 tests passed in one Python environment that lacked the `mcp` package (topics 2, 3, 4, 6, 7, 8, 9, 10 and 12); 4 more need GPT-2 small, which was not cached that day, and last passed on 20 Dec. The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 6 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 the first 4 passed there and with the latest releases, and on 23 Dec 2026 they passed again after the guide's text changed; on 21 Dec 2026 all 6 passed, including the DBOS and Temporal crash tests (the Temporal test downloads the Temporal dev server on its first run).
+Each topic's Code section states which samples were run and which need a key or a GPU. On 26 Dec 2026, 177 of the 188 tests passed in one Python environment that lacked the `mcp` package (topics 1 to 10 and 12); 4 more need GPT-2 small, which was not cached that day, and last passed on 20 Dec. The MCP server test, `code/03_agents/test_mcp_client.py`, passed with `mcp` 2.4.0 from `requirements.txt` in a separate virtual environment. Topic 11's 6 tests need the framework versions in `code/11_frameworks/requirements.txt`, also in a separate virtual environment; on 20 Dec 2026 the first 4 passed there and with the latest releases, and on 23 Dec 2026 they passed again after the guide's text changed; on 21 Dec 2026 all 6 passed, including the DBOS and Temporal crash tests (the Temporal test downloads the Temporal dev server on its first run).
 
 ## Progress checklist
 
@@ -431,15 +431,15 @@ Copy this list into your notes and tick items as you finish them.
 
 | Topic | Concepts read | MOOC part | Code run | Teaching notes exercises | Q&A answered | Practice set | Build project |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. LLM basics | ☐ | ☐ | ☐ | ☐ 3 | ☐ 23 | ☐ | ☐ |
+| 1. LLM basics | ☐ | ☐ | ☐ | ☐ 3 | ☐ 24 | ☐ | ☐ |
 | 2. RAG | ☐ | ☐ | ☐ | ☐ 3 | ☐ 24 | ☐ | ☐ |
-| 3. Agents and MCP | ☐ | ☐ | ☐ | ☐ 3 | ☐ 37 | ☐ | ☐ |
+| 3. Agents and MCP | ☐ | ☐ | ☐ | ☐ 3 | ☐ 38 | ☐ | ☐ |
 | 4. Evals | ☐ | ☐ | ☐ | ☐ 3 | ☐ 28 | ☐ | ☐ |
-| 5. Design patterns | ☐ | ☐ | ☐ | ☐ 3 | ☐ 26 | ☐ | ☐ |
+| 5. Design patterns | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
 | 6. System design | ☐ | ☐ | ☐ | ☐ 3 | ☐ 28 | ☐ | ☐ |
 | 7. Security | ☐ | ☐ | ☐ | ☐ 3 | ☐ 29 | ☐ | ☐ |
 | 8. Deployment | ☐ | ☐ | ☐ | ☐ 3 | ☐ 33 | ☐ | ☐ |
-| 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 3 | ☐ 42 | ☐ | ☐ |
+| 9. Fine-tuning | ☐ | ☐ | ☐ | ☐ 3 | ☐ 43 | ☐ | ☐ |
 | 10. Backend | ☐ | ☐ | ☐ | ☐ 3 | ☐ 27 | ☐ | ☐ |
 | 11. Frameworks | ☐ | ☐ | ☐ | ☐ 3 | ☐ 29 | ☐ | ☐ |
 | 12. Interpretability | ☐ | ☐ | ☐ | ☐ 3 | ☐ 30 | ☐ | ☐ |

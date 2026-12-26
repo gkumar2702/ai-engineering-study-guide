@@ -25,7 +25,7 @@ These seven patterns come up again and again in LLM products: RAG, fine-tuning, 
   - [User feedback](#user-feedback) (Q15–Q17)
   - [Observability](#observability) (Q18–Q22)
   - [Agentic evals and fine-tuning](#agentic-evals-and-fine-tuning) (Q23–Q24)
-  - [Cost analysis and drift](#cost-analysis-and-drift) (Q25–Q26)
+  - [Cost analysis and drift](#cost-analysis-and-drift) (Q25–Q27)
 - [5.10 Code](#510-code)
 - [5.11 Build project](#511-build-project)
 - [Teaching notes](#teaching-notes)
@@ -219,6 +219,7 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [IBM Technology: What is prompt caching?](https://www.youtube.com/watch?v=u57EnkQaUTY) (2026) | 9 min | Reusing the stored key-value pairs of a repeated prompt prefix to cut latency and cost ([5.4](#54-caching)) |
 | [Gaurav Sen: Prompt caching with LLMs, interview question](https://www.youtube.com/watch?v=tGqvoEuoU5M) (2026) | 6 min | A real interview question answered in six minutes: exact-match caching, then semantic caching |
 | [James Briggs: NVIDIA NeMo Guardrails walkthrough](https://www.youtube.com/watch?v=SwqusllMCnE) (2023) | 21 min | Topic and safety rails, and using guardrails around RAG and agents ([5.5](#55-guardrails-and-defensive-ux)). The library's API has changed since; use the current docs for code. |
+| [Diego Carpintero: $1 AI guardrails](https://www.youtube.com/watch?v=YZHPEkfy2kc) (AI Engineer, 2026) | 44 min | Fine-tuning a small ModernBERT classifier as a self-hosted guardrail, and where it beats an LLM judge on latency ([5.5](#55-guardrails-and-defensive-ux)) |
 | [Langfuse: Observability and tracing](https://www.youtube.com/watch?v=pTneXS_m1rk) (2025) | 11 min | What an LLM trace with nested spans looks like in an open-source tracing tool ([5.7](#57-llm-observability)) |
 | [Y Combinator: AI interfaces of the future, design review](https://www.youtube.com/watch?v=DBhSfROq3wU) (2025) | 36 min | A critique of real AI interfaces (agents, adaptive UI, voice) and what makes them usable |
 
@@ -480,9 +481,32 @@ When a new segment appears, sample it, label it and add it to the eval set ([top
 
 </details>
 
+<details>
+<summary><b>Q27. Your agent takes 50 steps per task. How do you keep its cost down?</b></summary>
+
+Look at input tokens first. An agent resends its tools, instructions and whole history at every step, so input grows much faster than output. In [5.10.6](#5106-what-the-cache-hit-rate-does-to-an-agents-cost), a 50-step task sends 1.87 million input tokens and writes 7,500 output tokens.
+
+**1. Make the prompt cache work.** Track the hit rate for each task: cache-read tokens divided by all input tokens. In the example, going from no caching to a stable, append-only prompt cuts the total from $3.82 to $0.42. To keep the hit rate high:
+- put nothing that changes near the top, such as the current time or a request id;
+- only add to the history, and write JSON with a fixed key order;
+- keep the tool list the same for the whole task. On Claude, tools come first in the prompt, so changing one definition invalidates everything after it. Tools marked `defer_loading` can be found later without breaking the cache;
+- move the cache point forward as the history grows. Caching only the system prompt and tools leaves most of the tokens uncached.
+
+**2. Send fewer tokens.** Return short tool results, and clear or summarise old ones. Compaction replaces the history, so everything after the instructions is written to the cache again. Do it occasionally and in large steps.
+
+**3. Take fewer steps.** Combine tools that are always called together, and stop loops early.
+
+**4. Use a smaller model for easy sub-tasks**, in a separate conversation. Caches aren't shared between models, so switching in the middle of a task starts a new cache.
+
+Report cost per successful task, because a cheaper agent that fails more often may cost more.
+
+Company example: [Manus](case-studies.md#manus-keep-the-prompt-prefix-stable) calls the cache hit rate the most important single metric for a production agent.
+
+</details>
+
 ## 5.10 Code
 
-All scripts are in [`code/05_patterns/`](code/05_patterns/) and were run on 13 Dec 2026, then re-run on 20 Dec 2026 with the same output; output is shown under each. None needs an API key: 5.10.2 uses a scripted fake model, and 5.10.3 and 5.10.4 use simulated requests and logs. 5.10.5 calls the real API and was not run. 5.10.3 was run with `opentelemetry-sdk` 1.27 (1.46.2 is current) and uses only its stable tracing API.
+All scripts are in [`code/05_patterns/`](code/05_patterns/) and were run on 13 Dec 2026, then re-run on 20 Dec 2026 with the same output; output is shown under each. None needs an API key: 5.10.2 uses a scripted fake model, and 5.10.3 and 5.10.4 use simulated requests and logs. 5.10.5 calls the real API and was not run. 5.10.3 was run with `opentelemetry-sdk` 1.27 (1.46.2 is current) and uses only its stable tracing API. 5.10.6 needs only the standard library and was run on 26 Dec 2026.
 
 ### 5.10.1 A semantic cache with an entity guard
 
@@ -786,6 +810,65 @@ def ask(question: str):
 
 ask("How long do refunds take?")      # first call writes the cache
 ask("Can I return an e-book?")         # within 5 minutes: reads it at 0.05x the input price on Sonnet 5.5
+```
+
+### 5.10.6 What the cache hit rate does to an agent's cost
+
+A calculation for Q27: one task of 50 steps, with 8,000 tokens of tools and instructions, and 1,200 tokens added at each step. Prices are for Claude Sonnet 5.6, from the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) on 26 Dec 2026. File: [`agent_cache_cost.py`](code/05_patterns/agent_cache_cost.py), tests: [`test_agent_cache_cost.py`](code/05_patterns/test_agent_cache_cost.py)
+
+```python
+STEPS, TOOLS, SYSTEM = 50, 5_000, 3_000        # steps, and tokens in the fixed prefix
+CALL, RESULT = 150, 1_050                      # tokens added per step: the model's tool call, the tool's result
+INPUT, WRITE, READ, OUTPUT = 2.00, 2.50, 0.10, 10.00   # Claude Sonnet 5.6, $ per million tokens
+
+
+def run(mode: str, change_at: int = 25) -> dict:
+    """Assumes each step starts within the cache lifetime (5 minutes) of the step before it."""
+    read = write = uncached = 0
+    cached = 0                                 # tokens at the start of the prompt that match the last request
+    for step in range(1, STEPS + 1):
+        prompt = TOOLS + SYSTEM + (step - 1) * (CALL + RESULT)
+        if mode == "no caching":
+            uncached += prompt
+            continue
+        if mode == "timestamp at the top":
+            cached = 0                         # the first tokens differ, so nothing after them matches
+        if mode == "tool list changes once" and step == change_at:
+            cached = 0                         # tools come first in the prompt
+        if mode == "only the prefix cached":
+            read += cached
+            write += TOOLS + SYSTEM - cached
+            uncached += prompt - TOOLS - SYSTEM
+            cached = TOOLS + SYSTEM
+            continue
+        read += cached
+        write += prompt - cached
+        cached = prompt
+    total = read + write + uncached
+    dollars = (read * READ + write * WRITE + uncached * INPUT) / 1e6
+    return {"hit_rate": read / total, "input_tokens": total, "input_cost": dollars}
+```
+
+```text
+                         hit rate  input $  total $
+no caching                   0.0%    3.740    3.815
+timestamp at the top         0.0%    4.675    4.750
+only the prefix cached      21.0%    2.999    3.074
+tool list changes once      94.5%    0.433    0.508
+stable, append-only         96.4%    0.347    0.422
+
+input tokens per task: 1,870,000; output tokens: 7,500
+```
+
+- A timestamp at the top costs more than no caching at all, because every step pays the higher write price and never reads.
+- Caching only the tools and system prompt saves about 20%. The history is most of the input, and it stays uncached.
+- One change to the tool list costs a single rewrite of the prompt so far, about 9 cents here. Changing it at every step would be as bad as the timestamp.
+
+The token counts are assumptions, so put in the averages from your own traces. The script assumes that each step starts within the 5-minute cache lifetime. A tool that runs longer than that loses the cache unless you use the 1-hour option. It also ignores thinking tokens.
+
+```text
+$ pytest -q
+4 passed
 ```
 
 ## 5.11 Build project

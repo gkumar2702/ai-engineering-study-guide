@@ -33,7 +33,7 @@ An agent is an LLM running in a loop: it picks a tool, reads the result, and dec
   - [Agents and crawlers on the web](#agents-and-crawlers-on-the-web) (Q24–Q28)
   - [Protocol changes and testing](#protocol-changes-and-testing) (Q29–Q30)
   - [Actions with side effects](#actions-with-side-effects) (Q31–Q34)
-  - [Context, memory and completion](#context-memory-and-completion) (Q35–Q37)
+  - [Context, memory and completion](#context-memory-and-completion) (Q35–Q38)
 - [3.9 Code](#39-code)
 - [3.10 Build project](#310-build-project)
 - [Teaching notes](#teaching-notes)
@@ -317,6 +317,8 @@ On the site side: decide what to allow for each kind of bot, verify bots that cl
 | [Mind the Gap](https://arxiv.org/abs/2508.17155) (2025) and [Atomicity for Agents](https://arxiv.org/abs/2603.00476) (2026) | TOCTOU in LLM agents and in browser-use agents, with measurements of how far a re-check helps |
 | [Stripe: Advanced error handling](https://docs.stripe.com/error-low-level) | What to do after a timeout or a 500 from a payments API (Q33) |
 | [Governance Decay](https://arxiv.org/abs/2606.22528) and [Lost in Context Compaction](https://arxiv.org/abs/2608.11242) (2026) | How often compaction drops the user's rules, and pinning as a fix (Q35) |
+| [Chroma: Context Rot](https://research.trychroma.com/context-rot) (2025) | 18 models tested at growing input lengths, with and without near matches (Q38) |
+| [Google Workspace: quota and usage tiers](https://developers.google.com/workspace/guides/quota-usage-tiers) | From 1 Feb 2027, external AI agents must reach Gmail, Drive and other Workspace data through Google's MCP servers or its command-line tool. Internal agents can still use the REST APIs. A dated example of a large platform requiring MCP (checked 26 Dec 2026) |
 | [STALE](https://arxiv.org/abs/2605.06527) (2026) | A benchmark for noticing that a memory is no longer valid (Q36) |
 | [MCP: Architecture overview](https://modelcontextprotocol.io/docs/learn/architecture), [specification](https://modelcontextprotocol.io/specification/latest) and [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog) | Hosts, clients, servers, primitives and transports; what the stateless revision changed (Q29) |
 | [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | The SDK used in [3.9.2](#392-an-mcp-server-and-a-client-that-calls-it) |
@@ -348,6 +350,8 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Andrew Ng: What's next for AI agentic workflows](https://www.youtube.com/watch?v=sal78ACtGTc) (2024) | 13 min | Reflection, tool use, planning and multi-agent collaboration as design patterns |
 | [Andrej Karpathy: Software is changing (again)](https://www.youtube.com/watch?v=LCEmiRjPEtQ) (2025) | 39 min | Partial autonomy, human verification loops and designing software for agents |
 | [IBM Technology: What is MCP?](https://www.youtube.com/watch?v=eur8dUO9mvE) (2025) | 4 min | Hosts, clients and servers in MCP ([3.4](#34-mcp-on-one-page)) |
+| [Barry Zhang and Mahesh Murag (Anthropic): Don't build agents, build skills instead](https://www.youtube.com/watch?v=CEvIs9y1uog) (2025) | 16 min | One general agent given folders of instructions and scripts, in place of a new agent for each domain |
+| [Dex Horthy (HumanLayer): Solving hard problems in complex codebases](https://www.youtube.com/watch?v=rmvDxxNubIg) (2025) | 21 min | Using coding agents on large existing codebases by managing what is in the context |
 | [Mahesh Murag (Anthropic): Building agents with Model Context Protocol](https://www.youtube.com/watch?v=kQmXtrmQ5Zg) (2025) | 1 h 44 min | A full MCP workshop from the team that built it: the protocol, building servers, and agents on top of MCP |
 | [Open Residency: AI Agents, the most valuable skill you can learn (full course)](https://www.youtube.com/watch?v=5p-sq8v3OXw) (2026) | 2 h 24 min | Remy Gaskell on working with agents rather than chat: the difference between the two, giving an agent its context in Markdown files, and a CLAUDE.md file as the agent's standing instructions. Practical rather than technical; watch it for how agents are used day to day |
 
@@ -363,6 +367,7 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 | [DeepLearning.AI: Agentic AI](https://www.deeplearning.ai/courses/agentic-ai/) (Andrew Ng) | Free to audit: you can watch all 31 videos. The certificate needs a paid membership. 9 h 55 min, 5 modules | Reflection, tool use (including MCP), evals and error analysis for agents, and planning and multi-agent patterns, built in Python without a framework |
 | [Kaggle and Google: 5-Day AI Agents Intensive](https://www.kaggle.com/learn-guide/5-day-agents) | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings. The codelabs use Google's Agent Development Kit | Day 1 introduction to agents, day 2 tools and MCP, day 3 context engineering (sessions and memory, [3.5](#35-memory-and-state)), day 4 agent quality, day 5 from prototype to production |
 | [Hugging Face: MCP Course](https://huggingface.co/learn/mcp-course) | Free, including the certificates. About 3–4 hours a week per unit | MCP fundamentals (unit 1, with its own certificate), then building complete MCP applications ([3.4](#34-mcp-on-one-page)) |
+| [Stanford CS329Z: Engineering AI Agents](https://cs329z.stanford.edu/), Fall 2026 | Free course site with the schedule and lecture videos | A university course on building agents, taught by Diyi Yang, Michael Ryan and John Yang |
 
 ### Courses, repositories and interactive tools
 
@@ -492,7 +497,7 @@ Use layers ([3.5](#35-memory-and-state)). Working memory: the current conversati
 <details>
 <summary><b>Q13. What is context engineering, and why does it matter more than prompt engineering for agents?</b></summary>
 
-Context engineering is deciding what goes into the model's context at each step of a long run: instructions, tool definitions, retrieved documents, memory, and which parts of the history to keep. Agents accumulate tool outputs quickly, and accuracy drops as context grows, even below the window limit ("context rot"); irrelevant tokens also cost money and time. Techniques: retrieve just in time instead of loading everything; keep tool outputs short; compact old turns; have the agent write notes to a file it can re-read; and give sub-agents clean contexts so they return only condensed results. Anthropic's context engineering post covers these.
+Context engineering is deciding what goes into the model's context at each step of a long run: instructions, tool definitions, retrieved documents, memory, and which parts of the history to keep. Agents accumulate tool outputs quickly, and accuracy drops as context grows, even below the window limit ("context rot", measured on 18 models in [Chroma's report](https://research.trychroma.com/context-rot)); irrelevant tokens also cost money and time. Q38 covers how to test for it. Techniques: retrieve just in time instead of loading everything; keep tool outputs short; compact old turns; have the agent write notes to a file it can re-read; and give sub-agents clean contexts so they return only condensed results. Anthropic's context engineering post covers these.
 
 </details>
 
@@ -759,6 +764,23 @@ The agent's message is a claim, so I check it. Before the run, I write down what
 If the check fails, the difference goes back to the agent for a limited number of attempts, then to a person. If the outcome is unknown, the user hears "still being processed". The check reads the state itself, because a tool can return 200 for a request that was only queued.
 
 Some work has no exact test, such as a written summary. There I'd check what I can (required sections, numbers that match the source), use an LLM judge for the rest, and have a person review the important ones. The same conditions can be used as graders in offline evals (topic 4, Q15 and [4.8.4](04-evals.md#484-grading-an-agent-over-repeated-trials)).
+
+</details>
+
+<details>
+<summary><b>Q38. How would you find out whether your agent suffers from context rot?</b></summary>
+
+Context rot means that accuracy falls as the context grows, even when the answer is in it and the window isn't full. I'd run a controlled test, because in production long contexts also come from harder tasks.
+
+1. **Choose 50 to 100 real tasks** with a checkable result, where the needed facts are known.
+2. **Change only the context.** Run each task with just the relevant material, then padded to several lengths, for example 10k, 50k and 150k tokens. Pad with real old tool results from your traces.
+3. **Vary the padding.** Use unrelated text in one version. In another, use near matches, such as last year's policy or another customer's order. Also move the key fact between the start, middle and end.
+4. **Repeat and compare.** Run each case several times and compare pass rates per length on the same tasks, with confidence intervals.
+5. **Act on the result.** Set a token budget below the length where accuracy drops, and compact or clear old tool results before reaching it. Then run the same test on the fixed agent.
+
+If the short version fails too, the problem isn't context rot.
+
+[Chroma's report](https://research.trychroma.com/context-rot) (July 2025) ran controlled tests like these on 18 models, mostly with simple retrieval tasks. Performance fell as input grew, near matches did more harm at longer lengths, and models did much better on a focused prompt than on the full chat history of about 113,000 tokens. The report doesn't explain the cause, and those models are now old, so I'd quote the method and measure my own model. Chroma sells a retrieval database, so it benefits from this finding.
 
 </details>
 
@@ -1575,6 +1597,7 @@ For a lead teaching this topic to analysts and data scientists who know Python, 
 | robots.txt protects private pages | It's a request that well-behaved bots follow, and it tells everyone where the private paths are. Use authentication | [3.6](#robotstxt-rules-rfc-9309) |
 | Once a person approves an action, it is safe to run later | The facts can change between the approval and the action. Re-check them, then make the write conditional on what you read | [3.2](#when-a-tool-call-changes-something), Q32 |
 | A rule the user states once holds for the whole run | Compaction can drop it. Pin the rule outside the summary, and have the tool enforce the ones that matter | [3.5](#what-compaction-and-old-memories-get-wrong), Q35 |
+| If it fits in the context window, the model will use it | Accuracy can fall well before the window is full, and near matches make it worse. Test your agent at several lengths and set a token budget | Q38 |
 | The task is done when the agent says so | That is a claim. Code should check the real system against a condition set before the run | Q37 |
 
 ### The hardest idea, explained

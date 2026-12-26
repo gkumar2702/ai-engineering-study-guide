@@ -20,6 +20,7 @@ An LLM predicts the next token from the tokens before it, one token at a time. E
   - [Prompting and output control](#prompting-and-output-control) (Q13–Q16)
   - [Training, reliability and cost](#training-reliability-and-cost) (Q17–Q21)
   - [Evaluation and scaling](#evaluation-and-scaling) (Q22–Q23)
+  - [Structured output and reasoning](#structured-output-and-reasoning) (Q24)
 - [1.6 Code](#16-code)
 - [1.7 Build project](#17-build-project)
 - [Teaching notes](#teaching-notes)
@@ -127,6 +128,7 @@ Worked example, Llama 3 8B in fp16: 2 × 32 × 8 × 128 × 2 = 131,072 bytes (12
 | [Scaling Laws for Neural Language Models](https://arxiv.org/abs/2001.08361) (Kaplan et al., 2020) and [Chinchilla](https://arxiv.org/abs/2203.15556) (Hoffmann et al., 2022) | Loss as a power law in parameters, data and compute; the compute-optimal balance of model size and training tokens (Q23) |
 | [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (2024) | A sparse MoE model: 8 experts, 2 active per token |
 | [Anthropic: Prompt engineering overview](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview) | Practical prompting techniques from a model provider |
+| [Let Me Speak Freely?](https://arxiv.org/abs/2408.02442) (2024), [.txt's reply](https://blog.dottxt.ai/say-what-you-mean.html) and [CRANE](https://arxiv.org/abs/2502.09061) (2025) | Whether forcing a format lowers reasoning accuracy, the argument against, and reasoning before constraining (Q24) |
 | [Claude docs: Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) | Constrained decoding with JSON schemas, used in [1.6.5](#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk) |
 | [Claude docs: Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting) | Counting tokens before sending a request |
 | [Claude docs: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) and [Pricing](https://platform.claude.com/docs/en/about-claude/pricing) | How prefix caching works and what cache reads and writes cost |
@@ -163,6 +165,7 @@ Full courses with a syllabus and a sequence of lectures, from universities and c
 | [Stanford CS25: Transformers United](https://web.stanford.edu/class/cs25/) ([YouTube playlist](https://www.youtube.com/playlist?list=PLoROMvodv4rNiJRchCzutFw5ItR_Z27CM)) | Free; a seminar of guest talks, one season a year (V6 is the current one) | Talks by researchers from the major labs on transformer architectures, scaling, reasoning and current research. Pick talks by title; there is no fixed order |
 | [Kaggle and Google: 5-Day Gen AI Intensive](https://www.kaggle.com/learn-guide/5-day-genai) | Free and self-paced; needs a Kaggle account. Whitepapers, codelabs and livestream recordings | One day each on foundational models and prompt engineering, embeddings and vector stores, agents, domain-specific LLMs, and MLOps for generative AI |
 | [DeepLearning.AI and AWS: Generative AI with Large Language Models](https://www.coursera.org/learn/generative-ai-with-llms) | Coursera. Not free by default: enrolling starts a free trial or needs Coursera Plus. Some courses also offer "Full Course, No Certificate" on the enrol page, so check there first. 3 modules | The LLM project lifecycle, the transformer, scaling laws, fine-tuning and deployment, at an introductory level. Overlaps with topics 8 and 9 |
+| [fast.ai: Practical Deep Learning for Coders](https://course.fast.ai/) | Free videos, book and notebooks | Training models from the first lesson and learning the theory afterwards: neural net foundations, NLP, a model from scratch and random forests. Take it in place of MIT 6.S191 if you prefer to start from code |
 
 ### Courses, repositories and interactive tools
 
@@ -196,6 +199,7 @@ Answer each question out loud before reading the answer, then compare it with [1
 | [Awesome Generative AI Guide: 62 common GenAI questions](https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/main/interview_prep/60_gen_ai_questions.md) | The "Large Language Models" (17) and "Embeddings" (14) sections | In the file |
 | [AI Engineering Interview Questions (Amit Shekhar): LLM fundamentals](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#llm-fundamentals) and [prompt engineering](https://github.com/amitshekhariitbhu/ai-engineering-interview-questions#prompt-engineering) | 89 and 32 questions (counted 20 Dec 2026; the repository is updated often) | 75 of 89 and 14 of 32 link to an answer on the author's blog or YouTube channel; the rest have no answer |
 | [LLMInterviewQuestions: prompt engineering and basics](https://github.com/llmgenai/LLMInterviewQuestions#prompt-engineering--basics-of-llm) and [language models internal working](https://github.com/llmgenai/LLMInterviewQuestions#language-models-internal-working) | Question lists collected from interviews at large companies | Questions only; the answers are in a paid course |
+| [TensorTonic](https://www.tensortonic.com/) | ML coding problems solved in the browser, from basic functions to transformer parts | The free plan has 700+ problems with an official solution each. The full set needs a paid plan (checked 26 Dec 2026) |
 
 ## 1.5 Interview Q&A
 
@@ -285,7 +289,7 @@ Prefill processes all prompt tokens at once as large matrix multiplications, so 
 <details>
 <summary><b>Q12. The context window is full. What do you do? Is a longer context always better?</b></summary>
 
-Options: summarize or drop old turns (compaction), retrieve only the relevant chunks instead of whole documents, keep state in external memory and fetch it on demand, or move to a longer-context model. Never let the system prompt be the part that gets cut. Longer is not always better: models use information at the start and end of the context more reliably than in the middle ("Lost in the Middle", 2023), and cost and latency grow with every token. A large or frequently changing corpus still needs retrieval.
+Options: summarize or drop old turns (compaction), retrieve only the relevant chunks instead of whole documents, keep state in external memory and fetch it on demand, or move to a longer-context model. Never let the system prompt be the part that gets cut. Longer is not always better: models use information at the start and end of the context more reliably than in the middle ("Lost in the Middle", 2023), and cost and latency grow with every token. A large or frequently changing corpus still needs retrieval. To measure the effect in your own system, see [topic 3 Q38](03-ai-agents-memory-and-mcp.md#context-memory-and-completion).
 
 </details>
 
@@ -301,7 +305,7 @@ The system prompt holds the role, rules, output format and context that apply to
 <details>
 <summary><b>Q14. How do you get reliable JSON from an LLM?</b></summary>
 
-Three levels. (1) Describe the schema in the prompt with an example: usually works, sometimes breaks. (2) Function calling with a JSON schema for the arguments. (3) Constrained decoding: the API compiles the schema into a grammar and masks every token that would break it, so the output always parses (Claude's `output_config.format` and strict tool use, OpenAI's `json_schema` mode, or Outlines and XGrammar for self-hosted models). Then still validate the values with Pydantic (ranges, business rules), and handle the cases where the schema can break: a response cut off at `max_tokens` and a refusal. Keep schemas flat with few optional fields. Code: [1.6.5](#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk).
+Three levels. (1) Describe the schema in the prompt with an example: usually works, sometimes breaks. (2) Function calling with a JSON schema for the arguments. (3) Constrained decoding: the API compiles the schema into a grammar and masks every token that would break it, so the output always parses (Claude's `output_config.format` and strict tool use, OpenAI's `json_schema` mode, or Outlines and XGrammar for self-hosted models). Then still validate the values with Pydantic (ranges, business rules), and handle the cases where the schema can break: a response cut off at `max_tokens` and a refusal. Keep schemas flat with few optional fields, and put any reasoning field before the answer field (Q24). Code: [1.6.5](#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk).
 
 </details>
 
@@ -374,9 +378,28 @@ Kaplan et al. (2020) found that pretraining loss falls as a power law in paramet
 
 </details>
 
+### Structured output and reasoning
+
+<details>
+<summary><b>Q24. Does forcing JSON output make a model worse?</b></summary>
+
+It can on tasks that need reasoning, mostly when the format leaves no room to reason before the answer. A model writes fields in order, so a field can only use what was written before it. If `answer` comes before `reasoning`, the reasoning only explains an answer already given.
+
+The evidence is mixed, so give both sides:
+
+- **It hurts:** [Let Me Speak Freely?](https://arxiv.org/abs/2408.02442) (Tam et al., 2024) found lower accuracy on reasoning tasks under format restrictions, and more loss with stricter formats. On classification tasks, JSON mode was competitive and sometimes better. In one of its reasoning tasks, every GPT-3.5 Turbo answer in JSON mode put the answer key before the reason key.
+- **It doesn't have to:** [.txt re-ran one of the tasks](https://blog.dottxt.ai/say-what-you-mean.html) with Llama 3 8B, matched prompts and a reasoning field first. Structured JSON scored 0.77, unstructured JSON 0.73. The company builds structured-output tools, so it has an interest in this result.
+- **A way to get both:** [CRANE](https://arxiv.org/abs/2502.09061) (ICML 2025) lets the model reason freely and constrains only the final answer. It gained up to 10 points over constrained and unconstrained baselines on symbolic reasoning tasks.
+
+What I would do: put the reasoning field first and make it required, or use a model that thinks before it writes the output. If accuracy still drops, answer in free text and convert to JSON with a second, cheaper call. Then compare the versions on my own eval set. For simple extraction I'd use the schema directly.
+
+A detail for Claude: JSON outputs keep required properties in the order of your schema, but optional ones can appear in any position, and strict tool inputs can come in any order ([schema rules](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules), checked 26 Dec 2026). So use JSON outputs when the order matters. Code: [1.6.6](#166-check-that-a-schema-asks-for-reasoning-first).
+
+</details>
+
 ## 1.6 Code
 
-All scripts are in [`code/01_llm_basics/`](code/01_llm_basics/). Samples 1.6.1 to 1.6.4 need only NumPy and were run on 12 Dec 2026; the printed output is shown under each. Sample 1.6.5 needs `pip install anthropic pydantic` and an `ANTHROPIC_API_KEY`; its syntax was checked but it was not run.
+All scripts are in [`code/01_llm_basics/`](code/01_llm_basics/). Samples 1.6.1 to 1.6.4 need only NumPy and were run on 12 Dec 2026; the printed output is shown under each. Sample 1.6.5 needs `pip install anthropic pydantic` and an `ANTHROPIC_API_KEY`; its syntax was checked but it was not run. Sample 1.6.6 needs only the standard library and was run on 26 Dec 2026.
 
 ### 1.6.1 Train a BPE tokenizer from scratch
 
@@ -589,6 +612,46 @@ print("usage:", resp.usage.input_tokens, "in /", resp.usage.output_tokens, "out"
 
 Points to mention when you present this: `parse()` turns the Pydantic model into a JSON schema and sends it in `output_config.format`; the docs say to parse only when `stop_reason` is `end_turn`, which is why the check rejects everything else; the API caches the compiled grammar for up to 24 hours after its last use, so the first request with a new schema is slower; the request sets no `temperature`, so it works with API version `2026-10-21` (Q8); enum values can come back with different capitalization, so compare them case-insensitively ([Structured outputs docs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)).
 
+### 1.6.6 Check that a schema asks for reasoning first
+
+A small check for Q24. It walks through a JSON schema and reports an answer field that comes before the reasoning field, or either one left optional. You could run it in CI on every schema you send to a model. File: [`schema_order.py`](code/01_llm_basics/schema_order.py), tests: [`test_schema_order.py`](code/01_llm_basics/test_schema_order.py)
+
+```python
+def find_problems(schema: dict, path: str = "$") -> list[str]:
+    """Return one message for each object whose answer field comes before its reasoning field."""
+    problems = []
+    names = list(schema.get("properties", {}))
+    answers = [n for n in names if n.lower() in ANSWER]
+    reasons = [n for n in names if n.lower() in REASON]
+    if answers and reasons and names.index(answers[0]) < names.index(reasons[0]):
+        problems.append(f"{path}: '{answers[0]}' is written before '{reasons[0]}'")
+    optional = [n for n in answers + reasons if n not in schema.get("required", [])]
+    if answers and reasons and optional:
+        problems.append(f"{path}: make {optional} required: optional fields can move or be left out")
+    for name, child in schema.get("properties", {}).items():
+        problems += find_problems(child, f"{path}.{name}")
+    if isinstance(schema.get("items"), dict):
+        problems += find_problems(schema["items"], f"{path}[]")
+    for name, child in schema.get("$defs", {}).items():
+        problems += find_problems(child, f"$defs.{name}")
+    return problems
+```
+
+```text
+answer first         $: 'verdict' is written before 'critique'
+reasoning first      ok
+optional reasoning   $: make ['critique'] required: optional fields can move or be left out
+nested in a list     $.claims[]: 'label' is written before 'evidence'
+extraction only      ok
+```
+
+The check goes by field names (`ANSWER` and `REASON` at the top of the file), so extend the lists with the names you use. It can't tell whether the order changes accuracy on your task. Only an eval can.
+
+```text
+$ pytest -q
+4 passed
+```
+
 ## 1.7 Build project
 
 **Streaming CLI chatbot with a token counter**
@@ -620,6 +683,7 @@ For a lead teaching this topic to analysts and data scientists who know Python, 
 | The model remembers the conversation | The API is stateless. Every turn resends the whole history, and you pay for those input tokens again each turn (prompt caching lowers the cost, not the count) | Q12, Q21, [1.7](#17-build-project) |
 | A longer context window means the model uses all of it equally well | Information in the middle of a long context is used less reliably, and every token adds cost and latency | Q12 |
 | Structured output guarantees correct answers | It guarantees the JSON shape only. Values can still be wrong, a `max_tokens` cut-off or a refusal can break the shape, and enum values can come back with different capitalisation | Q14, [1.6.5](#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk) |
+| Asking for JSON never affects the answer | It can lower accuracy on reasoning tasks when the answer field comes first. Put the reasoning first and compare on your eval set | Q24, [1.6.6](#166-check-that-a-schema-asks-for-reasoning-first) |
 | The model runs the tools it calls | The model only outputs a tool name and arguments. Your code runs the tool, so your code owns validation and permissions | Q15 |
 
 ### The hardest idea, explained

@@ -210,6 +210,7 @@ Everything below is free to use. Lengths and upload dates come from YouTube; rep
 | [Thariq Shihipar (Anthropic): Claude Agent SDK workshop](https://www.youtube.com/watch?v=TqC1qOfiVcQ) (AI Engineer, 2026) | 1 h 52 min | How the Claude Agent SDK (formerly Claude Code SDK) is built and how to use it for agents |
 | [Google for Developers: An AI agent with MCP, ADK and A2A](https://www.youtube.com/watch?v=6mQwHqK1I5w) (2025) | 15 min | Google's Agent Development Kit, with MCP for tools and A2A between agents |
 | [Connor Shorten: DSPy explained](https://www.youtube.com/watch?v=41EfOY0Ldkc) (2024) | 54 min | DSPy's programming model and how its optimizers produce prompts for you ([11.7](#117-dspy-and-prompt-optimization)) |
+| [Lakshya Agrawal: Beating RL with reflection, GEPA and Optimize Anything](https://www.youtube.com/watch?v=OA-Mc60Rboo) (AI Engineer, 2026) | 21 min | The author of GEPA on improving prompts by having a model read full traces, compared with reinforcement learning ([11.7](#117-dspy-and-prompt-optimization)) |
 | [Kevin Madura: DSPy, the end of prompt engineering](https://www.youtube.com/watch?v=-cKUW6n8hBU) (AI Engineer, 2026) | 1 h 13 min | Using DSPy to make LLM applications testable in an enterprise setting |
 
 ### MOOCs (full online courses)

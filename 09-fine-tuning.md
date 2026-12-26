@@ -39,6 +39,7 @@ Fine-tuning changes a model's weights by training it on your examples. It is the
   - [AI that helps build AI](#ai-that-helps-build-ai) (Q28–Q33)
   - [RL environments](#rl-environments) (Q34–Q40)
   - [Hosted options and debugging](#hosted-options-and-debugging) (Q41–Q42)
+  - [Optimization theory](#optimization-theory) (Q43)
 - [9.12 Code](#912-code)
 - [9.13 Build project](#913-build-project)
 - [Teaching notes](#teaching-notes)
@@ -476,7 +477,7 @@ It stores the frozen base model in 4-bit NF4 (about 0.5 bytes per parameter inst
 <details>
 <summary><b>Q9. What is NF4, and why not evenly spaced 4-bit levels?</b></summary>
 
-Pre-trained weights are roughly normally distributed, so most values are near zero. NF4 places its 16 levels at quantiles of a normal distribution (with an exact zero), so each level covers about the same share of weights. In [9.12.2](#9122-full-fine-tuning-lora-and-qlora), on normally distributed values NF4's rounding error was 0.0085 against 0.0116 for evenly spaced levels, and rounding opt-125m's weights gave perplexity 38.0 against 39.6 (unquantized 34.9). Both use a scale per block of 64 weights.
+Pre-trained weights are roughly normally distributed, so most values are near zero. NF4 places its 16 levels at quantiles of a normal distribution (with an exact zero), so each level covers about the same share of weights. In [9.12.2](#9122-full-fine-tuning-lora-and-qlora), on normally distributed values NF4's rounding error was 0.0085 against 0.0116 for evenly spaced levels, and rounding opt-125m's weights gave perplexity 36.5 against 38.6 (unquantized 33.6). Both use a scale per block of 64 weights.
 
 </details>
 
@@ -543,14 +544,14 @@ DPO turns the RLHF objective into a loss on preference pairs: increase the polic
 <details>
 <summary><b>Q18. What does β control in DPO?</b></summary>
 
-How strongly the policy is held to the reference model. A small β lets the policy move far to satisfy the preferences; a large β keeps it close. In [9.12.3](#9123-dpo-after-sft), both β = 0.1 and β = 0.5 removed unhelpful replies, but β = 0.1 pushed the rejected replies' log-probability down by 93 against 24 and raised perplexity on unrelated text to 203 against 111. Choose β (and the learning rate) by held-out evals that include general ability, not only the preference accuracy.
+How strongly the policy is held to the reference model. A small β lets the policy move far to satisfy the preferences; a large β keeps it close. In [9.12.3](#9123-dpo-after-sft), both β = 0.1 and β = 0.5 removed unhelpful replies, but β = 0.1 pushed the rejected replies' log-probability down by 93 against 24 and raised perplexity on unrelated text to 201 against 109. Choose β (and the learning rate) by held-out evals that include general ability, not only the preference accuracy.
 
 </details>
 
 <details>
 <summary><b>Q19. If you have preference pairs, why not just fine-tune on the chosen responses?</b></summary>
 
-Often you should try that first: it is simple and strong. In [9.12.3](#9123-dpo-after-sft), SFT on the chosen replies only removed unhelpful replies as well as DPO did, with less drift (perplexity 66 against 111–203). DPO adds value when the rejected responses carry information SFT can't use: near-miss answers that differ in a subtle way, or when you can't filter to only-good examples but can compare pairs. Many pipelines do both: SFT on good examples, then DPO on pairs collected from the SFT model's own outputs.
+Often you should try that first: it is simple and strong. In [9.12.3](#9123-dpo-after-sft), SFT on the chosen replies only removed unhelpful replies as well as DPO did, with less drift (perplexity 63 against 109–201). DPO adds value when the rejected responses carry information SFT can't use: near-miss answers that differ in a subtle way, or when you can't filter to only-good examples but can compare pairs. Many pipelines do both: SFT on good examples, then DPO on pairs collected from the SFT model's own outputs.
 
 </details>
 
@@ -573,7 +574,7 @@ Against the base model and the best prompted alternative on: the task eval with 
 <details>
 <summary><b>Q22. What is catastrophic forgetting, and how do you limit it?</b></summary>
 
-Losing abilities the model had before fine-tuning, because training on a narrow task moves weights other tasks rely on. Limit it with LoRA (fewer and smaller weight changes), a lower learning rate and fewer epochs, mixing some general instruction data into training, and DPO with a larger β. Measure it with general evals before and after. In 9.12.2, perplexity on unrelated text rose from 35 to 50 with LoRA on q and v and to 65 with full fine-tuning.
+Losing abilities the model had before fine-tuning, because training on a narrow task moves weights other tasks rely on. Limit it with LoRA (fewer and smaller weight changes), a lower learning rate and fewer epochs, mixing some general instruction data into training, and DPO with a larger β. Measure it with general evals before and after. In 9.12.2, perplexity on unrelated text rose from 34 to 50 with LoRA on q and v and to 63 with full fine-tuning.
 
 </details>
 
@@ -751,9 +752,29 @@ Log the exact prompt string sent to the model, re-run a few eval cases through t
 
 </details>
 
+### Optimization theory
+
+<details>
+<summary><b>Q43. What is natural gradient descent, and why is it rarely used directly?</b></summary>
+
+Gradient descent takes the steepest step in the parameters. But the same small change to a parameter can hardly move the model's predictions in one direction and change them a lot in another. Natural gradient descent measures the size of a step by how much the output distribution changes (KL divergence).
+
+In practice it multiplies the gradient by the inverse of the **Fisher information matrix**, which describes how sensitive the output distribution is to each parameter: θ ← θ − η F⁻¹ ∇L.
+
+A useful property is that the path hardly depends on how you write the parameters. In [9.12.16](#91216-natural-gradient-in-two-units), fitting heights in metres or centimetres takes 57 steps either way. Ordinary gradient descent with the same learning rate takes 6,965 steps in centimetres and doesn't converge in metres.
+
+It is rarely used directly because F has one row and one column per parameter. For a model with billions of parameters it can't be stored, let alone inverted. So people use approximations:
+- [K-FAC](https://arxiv.org/abs/1503.05671) approximates F layer by layer with small matrices.
+- [TRPO](https://arxiv.org/abs/1502.05477), in reinforcement learning, limits how far the policy's distribution moves in each update. It is similar to natural policy gradient methods.
+- [PPO](https://arxiv.org/abs/1707.06347) keeps part of that benefit with a simpler objective and ordinary gradient steps, usually by clipping. That is why it became common for RLHF.
+
+For most LLM fine-tuning the answer is AdamW. It also rescales each parameter's step, using running averages of squared gradients, but that isn't the natural gradient. This question is most likely in research or reinforcement learning interviews. [Martens](https://arxiv.org/abs/1412.1193) is the standard longer read.
+
+</details>
+
 ## 9.12 Code
 
-All scripts are in [`code/09_finetuning/`](code/09_finetuning/) and were run on 13 Dec 2026 on an Apple M3 laptop (CPU) with 8 GB of memory; output is shown under each. 9.12.6 uses libraries that need a GPU for real models and was not run. 9.12.7 uses only the Python standard library and was run on 16 Dec 2026, as were 9.12.8–9.12.12. 9.12.13–9.12.15 were run on 20 Dec 2026. Every script was re-run on 20 Dec 2026: accuracy figures were unchanged, and the perplexities in 9.12.2 and 9.12.3 moved because they are measured on the first 8,000 characters of [topic 1](01-llm-basics.md), which was edited that day.
+All scripts are in [`code/09_finetuning/`](code/09_finetuning/) and were run on 13 Dec 2026 on an Apple M3 laptop (CPU) with 8 GB of memory; output is shown under each. 9.12.6 uses libraries that need a GPU for real models and was not run. 9.12.7 uses only the Python standard library and was run on 16 Dec 2026, as were 9.12.8–9.12.12. 9.12.13–9.12.15 were run on 20 Dec 2026, and 9.12.16 on 26 Dec 2026. Every script was re-run on 20 Dec 2026: accuracy figures were unchanged, and the perplexities in 9.12.2 and 9.12.3 moved because they are measured on the first 8,000 characters of [topic 1](01-llm-basics.md), which was edited that day. 9.12.2 and 9.12.3 were run again on 26 Dec 2026 after another edit to topic 1, with the same accuracy.
 
 ### 9.12.1 Synthetic data with quality checks
 
@@ -925,21 +946,21 @@ def train(model, rows, lr: float, epochs: int = 4, batch: int = 16) -> float:
 facebook/opt-125m on cpu; 361 training and 100 held-out examples, 4 epochs
 
 NF4 levels: -1.0000, -0.6962, -0.5251, -0.3949, -0.2844, -0.1848, -0.0911, 0.0000, 0.0796, 0.1609, 0.2461, 0.3379, 0.4407, 0.5626, 0.7230, 1.0000
-  evenly spaced INT4  error on normal weights 0.01161; opt-125m perplexity after rounding 39.63
-  NF4                 error on normal weights 0.00849; opt-125m perplexity after rounding 37.98
-  unquantized         opt-125m perplexity 34.94
+  evenly spaced INT4  error on normal weights 0.01161; opt-125m perplexity after rounding 38.64
+  NF4                 error on normal weights 0.00849; opt-125m perplexity after rounding 36.49
+  unquantized         opt-125m perplexity 33.56
 
 Method                            trainable   share   time valid JSON  exact  intent order id  perplexity
-few-shot prompt, no training         0.00M   0.00%     0s       100%     0%     20%      20%       34.94
-full fine-tuning                   125.24M 100.00%    83s       100%    82%     82%      82%       64.50
-LoRA r=8 on q, v                     0.29M   0.24%    34s       100%    99%     99%     100%       50.26
-LoRA r=8 on all linear layers        1.33M   1.06%    40s       100%    99%     99%     100%       65.96
-QLoRA-style: NF4 base + LoRA         1.33M   1.06%    41s       100%    99%     99%      99%       66.76
+few-shot prompt, no training         0.00M   0.00%     0s       100%     0%     20%      20%       33.56
+full fine-tuning                   125.24M 100.00%    85s       100%    82%     82%      82%       62.84
+LoRA r=8 on q, v                     0.29M   0.24%    44s       100%    99%     99%     100%       49.51
+LoRA r=8 on all linear layers        1.33M   1.06%    43s       100%    99%     99%     100%       61.59
+QLoRA-style: NF4 base + LoRA         1.33M   1.06%    45s       100%    99%     99%      99%       63.80
 ```
 
 - **Few-shot prompting:** opt-125m produced valid JSON every time but never the right answer: it returned `cancel` with no order id for every message.
-- **LoRA on q and v:** 99% exact match on phrasings it never saw, training 0.29M of 125M parameters in 34 s, with the least forgetting (perplexity on unrelated text 50 against 35 before).
-- **Full fine-tuning:** 82% exact match and perplexity 65. With 361 examples and every weight free to move, it fit the training phrasings more and generalized less.
+- **LoRA on q and v:** 99% exact match on phrasings it never saw, training 0.29M of 125M parameters in 44 s, with the least forgetting (perplexity on unrelated text 50 against 34 before).
+- **Full fine-tuning:** 82% exact match and perplexity 63. With 361 examples and every weight free to move, it fit the training phrasings more and generalized less.
 - **LoRA on all linear layers:** the same accuracy as q and v, with more forgetting. This task is easy enough that more adapter capacity didn't help; on harder tasks, LoRA on all layers does better.
 - **QLoRA-style (NF4 base, output layer and embedding kept in full precision as in QLoRA):** 99%, the same as LoRA on the unquantized model. An earlier version also rounded the shared embedding matrix and reached only 85%; a test now checks that it stays unquantized.
 
@@ -973,17 +994,17 @@ def dpo(policy, ref, data, beta, epochs=3, batch=8, lr=1e-4):
 Log-probability changes and reward accuracy are relative to the SFT-on-history model.
 
 Model                          unhelpful  states id  reward acc   chosen rejected perplex.   first sample
-base model                            0%        21%          0%    -53.7    -16.6     34.9   'C2033 will arrive in the mail within the nex'
-SFT on history (reference)           43%        56%          0%      0.0      0.0     68.2   'Contact support.'
-SFT on chosen replies only            0%        99%        100%      0.5    -33.1     66.1   'Order C2033 is on its way and should arrive '
-SFT + DPO, beta 0.1                   0%        94%        100%     -3.1    -93.2    202.8   'order C2033 is on its way and should arrive '
-SFT + DPO, beta 0.5                   0%        92%        100%     -0.1    -23.7    111.2   'Order C2033 is on its way and should arrive '
+base model                            0%        21%          0%    -53.7    -16.6     33.6   'C2033 will arrive in the mail within the nex'
+SFT on history (reference)           43%        56%          0%      0.0      0.0     65.9   'Contact support.'
+SFT on chosen replies only            0%        99%        100%      0.5    -33.1     63.2   'Order C2033 is on its way and should arrive '
+SFT + DPO, beta 0.1                   0%        94%        100%     -3.1    -93.2    201.0   'order C2033 is on its way and should arrive '
+SFT + DPO, beta 0.5                   0%        92%        100%     -0.1    -23.7    108.7   'Order C2033 is on its way and should arrive '
 ```
 
 - **SFT on historical replies:** the model copies the data, so 43% of its replies are unhelpful.
 - **SFT on chosen replies, and SFT followed by DPO:** both remove unhelpful replies and state the order id in over 90% of samples.
 - **How DPO gets there:** mostly by lowering the probability of rejected replies (−93 at β = 0.1, −24 at β = 0.5). The chosen replies' probability barely moves.
-- **Drift:** DPO moves the model further from general text than SFT on chosen replies does (perplexity 203 and 111, against 66), and more at smaller β.
+- **Drift:** DPO moves the model further from general text than SFT on chosen replies does (perplexity 201 and 109, against 63), and more at smaller β.
 
 On this data, filtering to good replies and running SFT was as effective as DPO, with less drift. DPO adds value when the pairs differ in ways that filtering can't capture.
 
@@ -1475,6 +1496,49 @@ $ pytest -q test_rl_env.py
 
 The tests check that `reset` and `step` follow the Gymnasium contract, including truncation at the step limit; that both correct policies pass every task on the hardened build with three databases, and the wrong and cheating policies pass none; that the naive build can be gamed by each cheating policy; that the hardened connection refuses writes and contains no answer table; how the checkers treat row order, number types, missing rows and failed queries; that the ordered answers have no ties on any grading database; the GRPO advantages for equal and mixed groups; and that GRPO training improves held-out accuracy while dynamic sampling makes fewer than half as many updates on the same rollout budget.
 
+### 9.12.16 Natural gradient in two units
+
+An example for Q43. Both methods fit a normal distribution to the same 1,000 simulated heights, once in metres and once in centimetres. File: [`natural_gradient.py`](code/09_finetuning/natural_gradient.py), tests: [`test_natural_gradient.py`](code/09_finetuning/test_natural_gradient.py)
+
+```python
+def gradient(mean, log_sd, x):
+    var = np.exp(2 * log_sd)
+    return np.array([(mean - x.mean()) / var, 1 - ((x - mean) ** 2).mean() / var])
+
+
+def fisher(log_sd):
+    """Fisher information of a normal distribution for (mean, log sd)."""
+    return np.diag([np.exp(-2 * log_sd), 2.0])
+
+
+def fit(x, start_mean, start_sd, lr, natural, max_steps=100_000):
+    """Return the number of steps until both parameters are within 1% of the best fit, or None."""
+    theta = np.array([start_mean, np.log(start_sd)])
+    for step in range(1, max_steps + 1):
+        g = gradient(*theta, x)
+        if natural:
+            g = np.linalg.solve(fisher(theta[1]), g)
+        theta = theta - lr * g
+        if not np.isfinite(theta).all():
+            return None
+        if abs(theta[0] - x.mean()) < 0.01 * x.std() and abs(np.exp(theta[1]) / x.std() - 1) < 0.01:
+            return step
+    return None
+```
+
+```text
+                gradient descent  natural gradient   (steps, learning rate 0.1)
+metres          did not converge                57
+centimetres                 6965                57
+```
+
+The gradient for the mean is divided by the variance. In metres the variance is about 0.01, so the steps are far too large and the fit diverges. In centimetres it is about 100, so the steps are tiny. The Fisher matrix contains the same factor and cancels it. A different learning rate for each unit would also fix gradient descent here. With millions of parameters on different scales, no single learning rate suits them all.
+
+```text
+$ pytest -q test_natural_gradient.py
+4 passed
+```
+
 ## 9.13 Build project
 
 **Fine-tune a small open model for one task and decide whether it beats prompting.**
@@ -1539,10 +1603,10 @@ What it buys for Llama 3.1 8B with r = 16 on every linear layer ([9.12.4](#9124-
 - 16.7 GB of training memory instead of 128.5 GB;
 - 4.8 GB with QLoRA.
 
-The size of the update also controls forgetting. In [9.12.2](#9122-full-fine-tuning-lora-and-qlora), perplexity on unrelated text (lower is better) rose from 34.9 to:
-- 50.3 with LoRA on the query and value matrices;
-- 66.0 with LoRA on every linear layer;
-- 64.5 with full fine-tuning.
+The size of the update also controls forgetting. In [9.12.2](#9122-full-fine-tuning-lora-and-qlora), perplexity on unrelated text (lower is better) rose from 33.6 to:
+- 49.5 with LoRA on the query and value matrices;
+- 61.6 with LoRA on every linear layer;
+- 62.8 with full fine-tuning.
 
 All three LoRA variants reached 99% exact match. The smallest update learned the task and kept the most general ability, which is the argument for trying a small rank and few target layers first.
 

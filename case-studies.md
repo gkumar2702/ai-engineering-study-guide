@@ -199,7 +199,7 @@ Sources: [How we built our multi-agent research system, Anthropic](https://www.a
 
 ### Manus: keep the prompt prefix stable
 
-Source: [Context Engineering for AI Agents, Manus](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus), 18 Jul 2025. Use it for [topic 5 Q6](05-design-patterns.md#caching).
+Source: [Context Engineering for AI Agents, Manus](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus), 18 Jul 2025. Use it for [topic 5 Q6](05-design-patterns.md#caching) and [Q27](05-design-patterns.md#cost-analysis-and-drift), which works out the cost for a 50-step agent.
 
 | | |
 | --- | --- |

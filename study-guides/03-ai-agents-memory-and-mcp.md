@@ -125,6 +125,7 @@ Answer aloud before you open each one, and mark it ✓, partly or ✗. **★** m
 - [ ] Q35. The user said "don't delete anything until I confirm", and after compaction the agent deleted files. Why, and how do you prevent it? **new**, week 5
 - [ ] Q36. How does an agent know that something it remembers is no longer true? **new**, week 5
 - [ ] Q37. The agent says the task is complete. How does your system know? **new**, week 5
+- [ ] Q38. How would you find out whether your agent suffers from context rot? **new**
 
 ## 6. Revision and practice
 

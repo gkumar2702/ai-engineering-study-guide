@@ -51,6 +51,7 @@ Run each script, compare your output with the page, change one parameter and pre
 - [ ] [1.6.3 Temperature, top-k and top-p sampling](../01-llm-basics.md#163-temperature-top-k-and-top-p-sampling)
 - [ ] [1.6.4 The KV cache gives the same output with less work](../01-llm-basics.md#164-the-kv-cache-gives-the-same-output-with-less-work)
 - [ ] [1.6.5 Count tokens and get structured output with the Anthropic SDK](../01-llm-basics.md#165-count-tokens-and-get-structured-output-with-the-anthropic-sdk)
+- [ ] [1.6.6 Check that a schema asks for reasoning first](../01-llm-basics.md#166-check-that-a-schema-asks-for-reasoning-first)
 - [ ] [Exercise 1](../01-llm-basics.md#exercises): By hand: KV cache for a larger model
 - [ ] [Exercise 2](../01-llm-basics.md#exercises): Change a script: temperature and the nucleus
 
@@ -95,6 +96,10 @@ Answer aloud before you open each one, and mark it ✓, partly or ✗. **★** m
 
 - [ ] Q22. What is perplexity, and when is it the wrong metric? **new**
 - [ ] Q23. What do scaling laws say, and why are small models now trained on far more data than Chinchilla recommends? **new**
+
+**[Structured output and reasoning](../01-llm-basics.md#structured-output-and-reasoning)**
+
+- [ ] Q24. Does forcing JSON output make a model worse? **new**
 
 ## 6. Revision and practice
 
