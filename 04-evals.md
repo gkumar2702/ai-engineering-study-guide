@@ -689,7 +689,7 @@ def pairwise_with_swap(judge, question, a, b):
     return "tie or inconsistent"
 ```
 
-The file also holds 16 human-labelled answers about refunds, error codes and cancellations, and `overlap_judge`, a code-based stand-in that fails an answer when it has a number missing from the context or when most of its words are missing. Calibration runs on the stand-in so the script works offline; pass `claude_judge` to `calibrate` to measure a real judge the same way.
+The file also holds 16 human-labelled answers about shipping, refund times, error codes and cancellations. None of them uses the 30-day refund rule, because that is the example in the prompt, and a judge tested on its own example can get a score that is too high. The file also has `overlap_judge`, a code-based stand-in that fails an answer when it has a number missing from the context or when most of its words are missing. Calibration runs on the stand-in so the script works offline; pass `claude_judge` to `calibrate` to measure a real judge the same way.
 
 ```text
 Judge vs 16 human labels:

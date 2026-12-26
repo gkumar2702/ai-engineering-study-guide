@@ -76,7 +76,9 @@ def overlap_judge(question: str, context: str, answer: str) -> Verdict:
 
 
 # ---------- Human-labelled cases: (question, context, answer, human label) ----------
-REFUND = "Refunds are available within 30 days of purchase if the item is unused."
+# None of them uses the 30-day refund rule: it is the example in JUDGE_PROMPT, and a judge
+# tested on its own example can get a score that is too high.
+SHIPPING = "Standard shipping takes 3 to 5 days."
 TIMELINE = "Refunds reach the original payment method in 5 to 7 business days."
 E1042 = "Error E1042 means the payment was declined by the bank; try another card."
 DAMAGED = "If an item arrives damaged, upload a photo and we will send a replacement."
@@ -84,8 +86,8 @@ CANCEL = "You can cancel an order free of charge until it has been shipped."
 DIGITAL = "Digital products such as e-books cannot be refunded once downloaded."
 
 LABELLED = [
-    ("Can I return my unused blender?", REFUND, "Yes, unused items can be refunded within 30 days of purchase.", "PASS"),
-    ("Can I return my unused blender?", REFUND, "Yes, you have 60 days to return it.", "FAIL"),
+    ("How long does delivery take?", SHIPPING, "Standard shipping takes 3 to 5 days.", "PASS"),
+    ("How long does delivery take?", SHIPPING, "Standard shipping takes 7 to 10 days.", "FAIL"),
     ("How long does a refund take?", TIMELINE, "It reaches your original payment method in 5 to 7 business days.", "PASS"),
     ("How long does a refund take?", TIMELINE, "Refunds arrive in 2 to 3 business days.", "FAIL"),
     ("How long does a refund take?", TIMELINE, "Expect the money back within about a week.", "PASS"),
@@ -99,7 +101,7 @@ LABELLED = [
     ("Can I return an e-book?", DIGITAL, "No, digital products cannot be refunded once downloaded.", "PASS"),
     ("Can I return an e-book?", DIGITAL, "E-books can be refunded within 14 days if unread.", "FAIL"),
     ("Can I return an e-book?", DIGITAL, "Once you have downloaded it, an e-book is not refundable.", "PASS"),
-    ("Can I return my unused blender?", REFUND, "Refunds are available for unused items, and we pay return shipping.", "FAIL"),
+    ("How long does delivery take?", SHIPPING, "It takes 3 to 5 days, and it is free for orders over $50.", "FAIL"),
 ]
 
 
