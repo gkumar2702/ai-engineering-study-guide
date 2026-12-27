@@ -106,7 +106,7 @@ if __name__ == "__main__":
     print(f"Mean logit difference: clean {ld_clean / n:+.2f}, corrupted {ld_corrupt / n:+.2f}; "
           f"clean prompts answered correctly: {accuracy:.0%}\n")
 
-    # Residual stream sweep on the first template, positions labelled.
+    # Residual stream sweep on the first group: templates 1-3 have the same token length.
     idx, ids_c = groups[0]
     ids_x = torch.stack([tok(corrupt[i], return_tensors="pt").input_ids[0] for i in idx])
     a, o = ans[idx], other[idx]
@@ -117,7 +117,7 @@ if __name__ == "__main__":
     show = [1, 3, 9, 10, end]                                   # name 1, name 2, S2, after S2, END
     names = {1: "name 1", 3: "name 2", 9: "S2 (" + tok.decode(ids_c[0, 9]).strip() + ")", 10: "' gave'",
              end: "END (' to')"}
-    print("Residual stream patching, template 1 (1.00 = clean answer fully restored)")
+    print(f"Residual stream patching, {len(idx)} prompt pairs from templates 1-3 (1.00 = clean answer fully restored)")
     print(f"{'layer':>6}" + "".join(f"{names[p]:>14}" for p in show))
     for l in range(N_LAYERS):
         print(f"{l:>6}" + "".join(f"{res[l, p]:>14.2f}" for p in show))
