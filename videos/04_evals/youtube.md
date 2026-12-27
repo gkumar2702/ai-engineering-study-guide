@@ -20,7 +20,7 @@ Chapters:
 26:12 Evals in production
 29:57 Common mistakes and recap
 
-The judge experiments in chapters 5 and 6 are real output from Qwen2.5-1.5B-Instruct (Apache 2.0), a small model, on 48 support answers and 36 pairs that were written and labelled by hand. They are an illustration, not a benchmark, and a larger model will usually judge better. The comparison of two prompts, the refund agent and the router logs are simulations from the written guide. Slides marked "example", "simulation" or "calculated" are not measurements.
+The judge experiments in chapters 5 and 6 are real output from Qwen2.5-1.5B-Instruct (Apache 2.0), a small model, on 48 support answers and 36 pairs that were written and labelled by hand. They are an illustration, not a benchmark, and a larger model will usually judge better. The comparison of two prompts, the refund agent and the router logs are simulations. Slides marked "example", "simulation" or "calculated" are not measurements.
 
 Sources:
 Demystifying evals for AI agents, Anthropic: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents

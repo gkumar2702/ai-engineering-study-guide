@@ -22,7 +22,7 @@ Chapters:
 23:30 Attack your own system
 26:04 The whole system and recap
 
-The attack test was made for this lesson with a small open model, Qwen2.5-1.5B-Instruct: 5 questions, 4 kinds of attacks, 10 random answers for each, with two prompts. Larger models usually resist better, so measure your own system. The comparison of right answers leaves out one of the five questions, which this small model mostly got wrong even without an attack. The layers of defence come from the code of the written guide. Its model obeys every instruction, to show the worst case. The filter example with one million emails is a calculation with assumed numbers. All attack addresses end in .example and don't exist.
+The attack test was made for this lesson with a small open model, Qwen2.5-1.5B-Instruct: 5 questions, 4 kinds of attacks, 10 random answers for each, with two prompts. Larger models usually resist better, so measure your own system. The comparison of right answers leaves out one of the five questions, which this small model mostly got wrong even without an attack. The layers of defence are tested with a program in place of a real model. It obeys every instruction, to show the worst case. The filter example with one million emails is a calculation with assumed numbers. All attack addresses end in .example and don't exist.
 
 Sources:
 OWASP Top 10 for LLM Applications 2026: https://genai.owasp.org/top-10-for-llm-applications-2026/

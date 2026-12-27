@@ -21,7 +21,7 @@ Chapters:
 24:02 Putting it together
 26:33 Common mistakes and recap
 
-The measurements are small tests made for this video, not benchmarks. Prompt caching was timed with SmolLM2-360M on a laptop processor. The semantic cache test uses all-MiniLM-L6-v2 on 64 question pairs that were written to be difficult and labelled by hand. The prompt-injection test uses 80 messages written for this video, with the word patterns from the written guide and Qwen2.5-1.5B-Instruct. Larger or specially trained models should do better. The feedback, trace and waiting-time examples are simulations. Slides marked "example", "simulation" or "calculated" are not measurements. Prices are from 26 December 2026 and can change.
+The measurements are small tests made for this video, not benchmarks. Prompt caching was timed with SmolLM2-360M on a laptop processor. The semantic cache test uses all-MiniLM-L6-v2 on 64 question pairs that were written to be difficult and labelled by hand. The prompt-injection test uses 80 messages written for this video, with a short list of word patterns and with Qwen2.5-1.5B-Instruct. Larger or specially trained models should do better. The feedback, trace and waiting-time examples are simulations. Slides marked "example", "simulation" or "calculated" are not measurements. Prices are from 26 December 2026 and can change.
 
 Sources:
 Patterns for building LLM-based systems and products, Eugene Yan: https://eugeneyan.com/writing/llm-patterns/

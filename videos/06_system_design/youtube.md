@@ -22,7 +22,7 @@ Chapters:
 25:03 The complete answer
 27:28 Common mistakes and recap
 
-The traffic, the number of tokens, the speed and the cost of a mistake are assumptions for the example. Cost and load are calculated from them. The outage, waiting-line, circuit-breaker, slow-request and shared-system results are simulations made for this lesson. The routing test uses 32 questions from the written guide and 40 new ones. All of them were written and labelled by hand, and the lengths of the new ones were chosen so that they give no hint. It is a small example, not a benchmark. Prices and limits are from 26 December 2026 and can change.
+The traffic, the number of tokens, the speed and the cost of a mistake are assumptions for the example. Cost and load are calculated from them. The outage, waiting-line, circuit-breaker, slow-request and shared-system results are simulations made for this lesson. The routing test uses 32 older questions and 40 new ones. All of them were written and labelled by hand, and the lengths of the new ones were chosen so that they give no hint. It is a small example, not a benchmark. Prices and limits are from 26 December 2026 and can change.
 
 Sources:
 Prices, Claude documentation: https://platform.claude.com/docs/en/about-claude/pricing
