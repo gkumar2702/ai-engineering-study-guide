@@ -1,49 +1,137 @@
 <!doctype html><meta charset="utf-8"><title>1 · What an LLM does</title>
 <link rel="stylesheet" href="../../build/theme.css">
 <div id="root"></div>
-<script src="figures.js"></script><script src="../../build/kit.js"></script>
+<script src="figures.js"></script><script src="cues.js"></script><script src="../../build/kit.js"></script>
 <script>
-const M = FIGURES.model;
+const SCENE = "01_loop", M = FIGURES.model;
 chapter("1 · What an LLM does");
-const T = M.prompt.split(" "), pc = v => (v * 100).toFixed(1) + "%";
+const mid = (t, y, sh, d, o = {}) => txt(100, y, t, sh, { size: 46, bold: true, w: 1720, center: true, delay: d, ...o });
+const HEAD = `<marker id="h" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--muted)" stroke="none"/></marker><marker id="hq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--query)" stroke="none"/></marker>`;
+const no = '<span style="color:var(--warn)">✗</span>', ok = '<span class="v">✓</span>';
+const R = "var(--warn)", Q = "var(--query)", OK = "var(--value)", s1 = n => `${n}-${n}`;
+// colours as numbers, for animations that change a colour: blue, orange, green, red, grey, light grey, panel
+const hx = { b: "#3987e5", o: "#c98500", g: "#199e70", r: "#ff8a80", d: "#39414d", m: "#a3adba", p: "#1e232b", q: "#ffb454" };
+// one curve of a line chart with its own start time; o is the object given to lines()
+const curve = (x, y, w, h, o, pts, sh, d, c, name, e = {}) => { const q = pts.map(([a, b]) => [((o.logx ? Math.log2(a) : a) - o.x0) / (o.x1 - o.x0) * w, h - (b - (o.y0 || 0)) / (o.y1 - (o.y0 || 0)) * h]), z = q[q.length - 1]; add(`<svg class="chart" style="${px(x, y, w, h)}"><path class="draw" pathLength="1" ${S(sh, d)} ${e.dur ? `style="transition-duration:${e.dur}ms,.1s"` : ""} d="M${q.map(p => p.map(n => n.toFixed(1)).join(",")).join("L")}" fill="none" stroke="${c}" stroke-width="5" stroke-linejoin="round"/></svg><svg class="chart" ${S(sh, d + (e.dur || 900) - 300)} style="${px(x, y, w, h)}">${(e.dots ? q : [z]).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="${c}" stroke="var(--bg)" stroke-width="3"/>`).join("")}<text class="strong" x="${z[0] + (e.dx ?? 24)}" y="${z[1] + (e.dy ?? 10)}">${name || ""}</text></svg>`); };
+const box = (x, y, w, h, t, sh, d, o = {}) => add(`<div class="abs" ${S(sh, d)} style="${px(x, y, w, h)}background:${o.bg || "var(--panel)"};border:3px ${o.dash ? "dashed" : "solid"} ${o.c || "var(--line)"};border-radius:${o.r ?? 14}px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${o.size || 34}px;font-weight:700;line-height:1.25;${o.tc ? `color:${o.tc};` : ""}">${t}</div>`);
+const rect = (x, y, w, h, c, sh, d, r = 6) => add(`<div class="abs" ${S(sh, d)} style="${px(x, y, w, h)}background:${c};border-radius:${r}px"></div>`);
+const arrow = (x1, y1, x2, y2, sh, d, c) => add(`<svg class="chart" ${S(sh, d)} style="${px(0, 0, 1920, 1080)}"><defs>${HEAD}</defs><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c || "var(--muted)"}" stroke-width="4" marker-end="url(#${c === Q ? "hq" : "h"})"/></svg>`);
+const ball = (c = hx.b, z = 36) => `<div style="width:${z}px;height:${z}px;border-radius:50%;background:${c}"></div>`;
+const icb = (n, c = "var(--text)", z = 72) => `<div style="padding:4px">${ic(n, z, c, 2)}</div>`;
+// a panel that slides to its place
+const slide = (step, x, y, w, h, html, t, o = {}) => { const el = wrap(`<div class="abs" style="${px(x, y, w, h)}background:${o.bg || "var(--panel)"};border:3px solid ${o.c || "var(--panel)"};border-radius:14px;display:flex;align-items:center;gap:26px;${o.center ? "justify-content:center;text-align:center;" : ""}padding:0 34px;font-size:${o.size || 40}px;line-height:1.3">${html}</div>`, o.show || s1(step), t); return anim(el, step, [{ transform: `translate(${o.dx ?? -160}px,${o.dy ?? 0}px)` }, { transform: "translate(0px,0px)" }], { delay: t, dur: o.dur || 600, ease: "ease-out" }); };
+// a bar that changes its length from a to b (0 to 1); o.up: grows upwards, o.down: downwards
+const grow = (step, x, y, w, h, c, a, b, t, dur, o = {}) => { const el = wrap(`<div class="abs" style="${px(x, y, w, h)}background:${c};border-radius:${o.r ?? 6}px;transform-origin:${o.up ? "bottom" : o.down ? "top" : "left"}"></div>`, o.show || s1(step), o.from ?? t), k = o.up || o.down ? "scaleY" : "scaleX"; return anim(el, step, [{ transform: `${k}(${a})` }, { transform: `${k}(${b})` }], { delay: t, dur, ease: o.ease || "ease-out" }); };
+// a square that changes its colour at time t
+const cell = (step, x, y, w, h, c0, c1, t, o = {}) => { const el = wrap(`<div class="abs" style="${px(x, y, w, h)}background:${c0};border-radius:${o.r ?? 6}px"></div>`, o.show || s1(step), o.from || 0); return anim(el, step, [{ backgroundColor: c0 }, { backgroundColor: c1 }], { delay: t, dur: o.dur || 300 }); };
+// html that fades away at time t
+const fade = (step, html, from, t, o = {}) => anim(wrap(`<div class="abs" style="left:0;top:0">${html}</div>`, o.show || s1(step), from), step, [{ opacity: 1 }, { opacity: o.to ?? 0 }], { delay: t, dur: o.dur || 400 });
+// a dot that moves along a curve given in screen coordinates
+const ride = (step, pts, t, dur, c, z = 30, o = {}) => { const a = pts[0][0], b = pts[pts.length - 1][0]; travel(step, `<div style="width:${z}px;height:${z}px;border-radius:50%;background:${c};border:4px solid var(--text)"></div>`, pts.map(([x, y]) => [x, y, t + (x - a) / (b - a) * dur]), { ease: "linear", ...o }); };
+// panel with a picture above a title and a text
+const tile = (x, y, w, h, t, b, sh, d, o = {}) => add(`<div class="abs" ${S(sh, d)} style="${px(x, y, w, h)}background:var(--panel);border:3px solid ${o.c || "var(--panel)"};border-radius:16px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 20px ${o.pb ?? 22}px;text-align:center;line-height:1.3"><div style="font-size:${o.size || 38}px;font-weight:700">${t}</div>${b ? `<div style="font-size:${o.ssize || 32}px;margin-top:6px">${b}</div>` : ""}</div>`);
+// coloured square inside a line of text
+const sq = c => `<span style="display:inline-block;width:26px;height:26px;border-radius:6px;background:${c};vertical-align:-3px;margin-right:10px"></span>`;
+// a token that can travel
+const tkh = (t, z = 40, c = "") => `<div style="border:2px solid ${c || "var(--line)"};${c ? `color:${c};` : ""}background:var(--panel);border-radius:10px;font:700 ${z}px/1.3 Mono;padding:${Math.round(z * .3)}px ${Math.round(z * .5)}px;white-space:pre">${sp(t)}</div>`;
+// colour of one number of a vector: blue is positive, orange is negative; and a whole vector as a strip of squares
+const vc = v => `color-mix(in srgb, ${v > 0 ? "#3987e5" : "#c98500"} ${Math.round(18 + Math.min(1, Math.abs(v)) * 82)}%, #1e232b)`;
+const vech = (v, w = 46, h = 46, g = 5) => `<div style="display:flex;gap:${g}px">${v.map(a => `<div style="width:${w}px;height:${h}px;border-radius:6px;background:${vc(a)}"></div>`).join("")}</div>`;
+// a frame that moves
+const frame = (w, h, c = "var(--query)") => `<div style="width:${w}px;height:${h}px;border:6px solid ${c};border-radius:16px"></div>`;
+// a line that is drawn from start to end; pts in screen coordinates
+const path = (step, d, t, dur, c = "var(--query)", w = 5, o = {}) => { const el = wrap(`<svg class="chart" style="${px(0, 0, 1920, 1080)}"><path pathLength="1" d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1"/></svg>`, o.show || s1(step), t); anim(el.firstElementChild, step, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { delay: t, dur, ease: o.ease || "linear" }); if (o.gone) anim(el, step, [{ opacity: 1 }, { opacity: 0 }], { delay: o.gone, dur: 200 }); };
+// width of a token box made by tkh
+const tw = (t, z) => t.length * z * .6 + 2 * Math.round(z * .5) + 4;
+// centres of a row of token boxes
+const cen = (l, x, z, gap = 12) => { const c = []; l.forEach(t => { const w = tw(t, z); c.push(x + w / 2); x += w + gap; }); return c; };
+// a token row that is cut: the boxes stand close together at t0 and apart at t1
+const cut = (step, l, x, y, z, gap, t0, t1, o = {}) => { const a = cen(l, x + (l.length - 1) * gap / 2, z, 0), b = cen(l, x, z, gap); l.forEach((t, i) => travel(step, tkh(t, z, o.c), [[a[i], y, t0], [a[i], y, t1], [b[i], y, t1 + 700]], { show: o.show })); return b; };
+// a circle with an arrow that turns from a0 to a1 (degrees, anticlockwise)
+const dial = (step, cx, cy, r, a0, a1, t, dur, c, show, o = {}) => { add(`<div class="abs" ${S(show, o.from ?? 0)} style="${px(cx - r, cy - r, 2 * r, 2 * r)}border-radius:50%;background:var(--panel);border:3px solid var(--line)"></div>`); const el = wrap(`<div class="abs" style="${px(cx, cy)}width:0;height:0"><div style="position:absolute;left:0;top:-5px;width:${r - 18}px;height:10px;border-radius:5px;background:${c}"></div><div style="position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:${c}"></div></div>`, show, o.from ?? 0); anim(el, step, [{ transform: `rotate(${-a0}deg)` }, { transform: `rotate(${-a1}deg)` }], { delay: t, dur, ease: o.ease || "ease-in-out" }); };
+// a counter that ends with a formatted number such as 1,296
+const cnt = (step, x, y, w, a, b, t, dur, o = {}) => { const el = wrap(`<div class="abs num" style="${px(x, y, w)}text-align:${o.align || "center"};font-size:${o.size || 90}px;font-weight:700;color:${o.color || "var(--text)"}"><span>${o.pre || ""}</span><i></i><span>${o.post || ""}</span></div>`, s1(step), t); anim(el, step, [{ "--n": a }, { "--n": b }], { delay: t, dur, ease: "ease-out" }); anim(el, step, [{ opacity: 1 }, { opacity: 0 }], { delay: t + dur, dur: 10 }); txt(x, y, (o.pre || "") + (o.end || fmt(b)) + (o.post || ""), s1(step), { w, center: !o.align, size: o.size || 90, bold: true, color: o.color || "var(--text)", delay: t + dur - 300 }); };
+const W = M.prompt.split(" "), TK = W.map((t, i) => i ? " " + t : t), pc = v => (v * 100).toFixed(1) + "%", P8 = M.next.p, sum8 = P8.reduce((a, b) => a + b);
 heads({ 0: "Two questions this lesson answers", 2: "Nine chapters", 3: "One job: predict the next token", 4: "The output is a probability for every token", 7: "Pick one, add it, run again",
-  8: "Generation is a loop", 9: "From text to the next token", 12: "What follows from the loop" });
-// hook
-card(100, 230, 840, 640, "1. Why does output cost more?", "", "0-0", { size: 38 }); card(980, 230, 840, 640, "2. Why do answers change?", "", "0-0", { size: 38, delay: 4600 });
-hbars([{ l: "Input", v: 2, t: "$2" }, { l: "Output", v: 10, t: "$10", c: C2 }], 130, 440, { show: "0-0", w: 480, lw: 170, rh: 130, bh: 70, size: 42, delay: 200 });
+  8: "Generation is a loop", 9: "From text to the next token", 12: "The model only writes forward", 13: "The model keeps no memory" });
+// 0: the output price is five input prices; one prompt, many answers
+{ const a = at(0, 1), b = at(0, 2), X = 330, w = 96;
+card(100, 230, 840, 640, "1. Why does output cost more?", "", "0-0", { size: 38 }); card(980, 230, 840, 640, "2. Why do answers change?", "", "0-0", { size: 38, delay: b });
+txt(140, 418, "Input", "0-0", { size: 42, w: 160, right: true, delay: 200 }); grow(0, X, 410, w, 76, hx.b, .01, 1, 300, 600); txt(X + w + 20, 418, "$2", "0-0", { size: 42, bold: true, delay: 700 });
+txt(140, 568, "Output", "0-0", { size: 42, w: 160, right: true, delay: a }); for (let i = 0; i < 5; i++) travel(0, `<div style="width:${w - 5}px;height:76px;border-radius:6px;background:${hx.o}"></div>`, [[X + w / 2, 448, a + 100 + i * 280], [X + w / 2 + i * w, 598, a + 650 + i * 280]]); txt(X + 5 * w + 14, 568, "$10", "0-0", { size: 42, bold: true, delay: a + 1900 });
 txt(140, 760, "per million tokens", "0-0", { size: 34, color: "var(--muted)", delay: 200 });
-hbars([{ l: "Runs", v: 1000, t: "1,000" }, { l: "Answers", v: 80, t: "80 different", c: C2 }], 1010, 440, { show: "0-0", w: 390, lw: 190, rh: 130, bh: 70, size: 42, delay: 4900 });
-txt(1020, 760, "one prompt, randomness turned off", "0-0", { size: 34, color: "var(--muted)", delay: 4900 });
-note("Claude Sonnet 5.6 prices, December 2026. Answers: Thinking Machines, September 2025", "0-0");
-txt(100, 340, "LLM basics", "1-1", { size: 120, bold: true });
-txt(100, 520, "How a large language model turns your text into an answer", "1-1", { size: 48, color: "var(--muted)", delay: 150 });
-toks(["The", " river", " bank", " was", " very", " …"], 100, 680, "1-1", { stagger: 80, delay: 250, size: 48, h: 100, hl: ["", "", "", "", "", "1"] });
-["What an LLM does", "Tokens", "Embeddings and position", "Attention", "Choosing the next token", "The KV cache and speed", "Controlling the output", "Training and cost", "Common mistakes"]
-  .forEach((t, i) => card(100 + (i % 3) * 580, 250 + Math.floor(i / 3) * 240, 556, 210, `<span style="color:var(--muted)">${i + 1}</span>`, t, "2-2", { delay: i < 6 ? 1800 + i * 350 : 4700 + (i - 6) * 2500, size: 38 }));
-toks([...T.map((t, i) => i ? " " + t : t), " ?"], 330, 420, "3-3", { size: 54, h: 120, stagger: 70, hl: ["", "", "", "", "", "3"] });
-txt(330, 620, "Which token comes next?", "3-3", { size: 44, color: "var(--muted)", delay: 400 });
-flow([["Text", "“The river bank was very”"], ["Model", "one pass"], ["Probabilities", "one for every token"]], 100, 300, 1720, 230, "4-4", { stagger: 250, size: 36, gap: 90 });
-txt(100, 640, "Token: a word, or a piece of a word", "4-4", { size: 48, bold: true, delay: 4900 }); toks([" river", "ing", ",", "un"], 100, 740, "4-4", { size: 46, h: 100, delay: 5200, stagger: 120 });
+pop(0, 1100, 440, icb("doc", "var(--key)", 100), b + 100); pop(0, 1330, 440, icb("bot", "var(--text)", 120), b + 300); arrow(1170, 440, 1250, 440, "0-0", b + 500);
+["#7fd99a", "#ffb454", "#6cb6ff"].forEach((c, i) => travel(0, chip("answer " + (i + 1), c, 32), [[1390, 440, b + 900 + i * 450], [1650, 385 + i * 70, b + 1450 + i * 450]]));
+hbars([{ l: "Runs", v: 1000, t: "1,000" }, { l: "Answers", v: 80, t: "80 different", c: C2 }], 1010, 598, { show: "0-0", w: 390, lw: 190, rh: 86, bh: 52, size: 38, delay: b + 2300 });
+txt(1020, 785, "one prompt, randomness turned off", "0-0", { size: 34, color: "var(--muted)", delay: b + 1500 });
+note("Claude Sonnet 5.6 prices, December 2026. Answers: Thinking Machines, September 2025", "0-0"); }
+// 1: the words go in, the answer comes out
+{ const a = at(1, 1), b = at(1, 2), c = at(1, 3), d = at(1, 4); txt(100, 230, "LLM basics", "1-1", { size: 110, bold: true }); txt(100, 390, "How a large language model turns your text into an answer", "1-1", { size: 48, color: "var(--muted)", delay: 150 });
+txt(100, 520, "what you type", "1-1", { size: 34, color: "var(--muted)", delay: a }); txt(1330, 520, "the answer", "1-1", { size: 34, color: "var(--muted)", delay: c }); node(1010, 560, 230, 200, "bot", "LLM", "1-1", a + 300, { size: 36, icon: 90 });
+let x = 100; TK.forEach((t, i) => { const w = t.length * 24 + 44; travel(1, tkh(t, 40), [[x + w / 2 - 60, 660, a + i * 180], [x + w / 2, 660, a + 400 + i * 180]]); flash(1, x - 4, 616, w + 4, 88, b + i * 130); x += w + 12; }); arrow(x + 4, 660, 1000, 660, "1-1", a + 1300); arrow(1246, 660, 1320, 660, "1-1", c - 200);
+let y = 1330; [" steep", ",", " and"].forEach((t, i) => { const w = t.length * 24 + 44; travel(1, tkh(t, 40, hx.q), [[1125, 660, c + i * 450], [y + w / 2, 660, c + 700 + i * 450]]); y += w + 12; });
+txt(100, 870, "You need:", "1-1", { size: 42, bold: true, delay: d }); pop(1, 480, 900, chip("some Python", "#6cb6ff", 38), d + 200); pop(1, 860, 900, chip("basic statistics", "#7fd99a", 38), d + 1000); }
+// 2: the text passes through the first six chapters
+{ const c = [1, 2, 3, 4, 5].map(k => at(2, k)); [["What an LLM does", "chat"], ["Tokens", "list"], ["Embeddings and position", "db"], ["Attention", "eye"], ["Choosing the next token", "chart"], ["The KV cache and speed", "server"], ["Controlling the output", "tool"], ["Training and cost", "brain"], ["Common mistakes", "warn"]]
+  .forEach(([t, i], k) => { const x = 100 + (k % 3) * 580, y = 230 + Math.floor(k / 3) * 250, d = k < 6 ? 300 + k * 180 : c[k - 4]; card(x, y, 556, 220, `<span style="color:var(--muted)">${k + 1}</span>`, t, "2-2", { delay: d, size: 38 }); pop(2, x + 480, y + 70, icb(i, k < 6 ? "var(--key)" : "var(--query)", 76), d + 200); });
+const run = (y, t) => travel(2, tkh("river", 28, hx.q), [[190, y, t], [1690, y, t + 1300]], { ease: "linear", gone: t + 1300 }); run(415, c[0]); run(665, c[0] + 1400); }
+// 3: text in, next token out
+{ const a = at(3, 1), b = at(3, 2), c = at(3, 3); node(820, 230, 280, 240, "bot", "LLM", "3-3", 200, { icon: 110 }); travel(3, chip("some text", "#6cb6ff", 42), [[250, 350, a], [640, 350, a + 900]]); travel(3, chip("what comes next", "#ffb454", 42), [[960, 350, b], [1390, 350, b + 1000]]);
+arrow(110, 420, 790, 420, "3-3", a); arrow(1120, 420, 1800, 420, "3-3", b);
+let x = 330; [...TK, " ?"].forEach((t, i) => { const w = t.length * 32 + 58; pop(3, x + w / 2, 650, tkh(t, 54, i === 5 ? hx.q : ""), i === 5 ? c + 1000 : c - 500 + i * 220); x += w + 12; }); mid("Which token comes next?", 790, "3-3", 5200, { color: "var(--muted)", size: 44 }); }
+// 4: not one word, but a number for every token
+{ const a = at(4, 1), b = at(4, 2); toks(W, 100, 235, "4-4", { size: 32, h: 70, pad: 32, gap: 10 }); node(260, 370, 260, 210, "bot", "Model", "4-4", 100, { icon: 90 }); arrow(390, 310, 390, 362, "4-4", 200);
+travel(4, chip("one word", "#a3adba", 36), [[520, 475, 300], [690, 475, 800]]); pop(4, 690, 390, cross(90), 1000);
+const G = [" steep", " the", "ing", " high", ",", " low", "un", " narrow", " it", " wide", "7", " flat", "ed", " level", "(", " close", " cat", ".", " and", "tion"], x0 = 880, y0 = 235;
+G.forEach((t, i) => { const x = x0 + (i % 4) * 238, y = y0 + Math.floor(i / 4) * 104, k = M.next.tokens.indexOf(t), p = k < 0 ? .02 : .25 + P8[k] / P8[0] * .75; const el = wrap(`<div class="abs" style="${px(x, y, 222, 88)}background:${hx.p};border:2px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font:700 34px Mono;white-space:pre">${sp(t)}</div>`, "4-4", a - 300 + i * 20);
+anim(el, 4, [{ backgroundColor: hx.p }, { backgroundColor: k < 0 ? "#262d38" : `rgba(57,135,229,${p.toFixed(2)})` }], { delay: a + 700 + i * 60, dur: 300 }); });
+swarm(4, G.map((t, i) => ({ c: hx.b, pts: [[530, 475, a + i * 60], [x0 + (i % 4) * 238 + 111, y0 + Math.floor(i / 4) * 104 + 44, a + 700 + i * 60]], gone: a + 650 + i * 60 })), 26);
+txt(x0, 765, "brighter = more likely", "4-4", { size: 32, color: "var(--muted)", delay: a + 1500 });
+txt(100, 700, "Token: a word,<br>or a piece of a word", "4-4", { size: 46, bold: true, delay: b }); [[" river", 200], ["ing", 390], [",", 510], ["un", 630]].forEach(([t, x], i) => pop(4, x, 895, tkh(t, 44, hx.q), b + 300 + i * 250));
+note("Illustration: 20 of the 49,152 tokens of SmolLM2", "4-4"); }
+// 5 and 6: real output; then how the probability is spread
 txt(100, 205, `“${M.prompt} …”`, "5-6", { size: 40, cls: "mono" });
-hbars(M.next.tokens.map((t, i) => ({ l: t.trim(), v: M.next.p[i], t: pc(M.next.p[i]), c: i ? C1 : C2 })), 100, 300, { show: "5-6", w: 1000, rh: 78, lw: 280, mono: true });
-card(1430, 540, 400, 370, "Many good options", "The other " + fmt(M.next.vocab - 8) + " tokens share " + ((1 - M.next.p.reduce((a, b) => a + b)) * 100).toFixed(0) + "%", "6-6", { size: 36 });
+hbars(M.next.tokens.map((t, i) => ({ l: t.trim(), v: P8[i], t: pc(P8[i]), c: i ? C1 : C2 })), 100, 300, { show: "5-6", w: 850, rh: 78, lw: 280, mono: true, delay: 300 });
+{ txt(1400, 330, "Tokens it knows", "5-5", { size: 36, w: 420, center: true, color: "var(--muted)", delay: 3500 }); counter(5, 1400, 380, 420, 0, 49, 4000, 1600, { post: ",152", size: 84 }); flash(5, 180, 288, 1060, 70, at(5, 1)); txt(1400, 600, "Top choice", "5-5", { size: 36, w: 420, center: true, color: "var(--muted)", delay: at(5, 1) }); counter(5, 1400, 650, 420, 0, 9, at(5, 1) + 200, 1400, { post: "%", size: 110, color: "var(--query)" }); }
+{ [[1, 2], [2, 3], [3, 4], [4, 5]].forEach(([r, k]) => flash(6, 180, 288 + r * 78, 200 + P8[r] / P8[0] * 850, 70, at(6, k))); const t = at(6, 6); txt(1350, 300, "All probability: 100%", "6-6", { size: 34, w: 460, center: true, bold: true, delay: 1200 });
+grow(6, 1390, 370, 130, 540, hx.d, 1, 1 - sum8, 2000, 10, { up: 1, from: 1200 }); grow(6, 1390, 370, 130, 540 * sum8, hx.b, .01, 1, 1500, 900, { down: 1 }); txt(1545, 425, `these 8 tokens:<br><b>${(sum8 * 100).toFixed(0)}%</b>`, "6-6", { size: 34, w: 280, delay: 2200 }); txt(1545, 690, `the other ${fmt(M.next.vocab - 8)} tokens: <b>${((1 - sum8) * 100).toFixed(0)}%</b>`, "6-6", { size: 34, w: 280, delay: t });
+flash(6, 1384, 370 + 540 * sum8, 142, 540 * (1 - sum8), t + 300); }
 note("Real output of SmolLM2-135M, top 8 of " + fmt(M.next.vocab) + " scores", "5-6");
-M.steps.slice(0, 3).forEach((s, i) => { const y = 260 + i * 235, name = t => t.trim() === "," ? "“,”" : t.trim();
-  txt(100, y, s.text + ' <span class="q">▮</span>', "7-7", { size: 40, cls: "mono", delay: [0, 7400, 9500][i] });
-  hbars([0, 1].map(k => ({ l: name(s.tokens[k]), v: s.p[k], t: (s.p[k] * 100).toFixed(0) + "%", c: k ? C1 : C2 })), 100, y + 75, { show: "7-7", w: 900, max: .45, rh: 58, bh: 32, lw: 260, mono: true, delay: [100, 7500, 9600][i], size: 32 }); });
-note("Top two tokens at each step, SmolLM2-135M", "7-7");
-flow([["Text so far", "The river bank was very"], ["Model", "one pass"], ["Next token", "steep"]], 160, 330, 1600, 230, "8-8", { gap: 110, size: 36 });
-add(`<svg class="chart" style="left:160px;top:560px;width:1600px;height:240px"><path class="draw" pathLength="1" ${S("8-8", 400)} d="M1350,10 V150 H250 V22" fill="none" stroke="var(--query)" stroke-width="5"/><path ${S("8-8", 1000)} d="M232,34 L250,6 L268,34 Z" fill="var(--query)"/></svg>`);
-txt(160, 740, "add the token and repeat", "8-8", { w: 1600, center: true, size: 38, color: "var(--query)", delay: 600 });
-txt(160, 850, "It ends at a stop token, or at the limit you set", "8-8", { w: 1600, center: true, size: 44, bold: true, delay: 7900 });
-// tokenizing happens once; the other four stages repeat
-flow([["Tokenize", "text → IDs"], ["Embed", "IDs → vectors"], ["Blocks", "add context, many times"], ["Logits", "a score for every token"], ["Sample", "pick one token"]].map((e, i) => [...e, ["9", "10", "10", "11", "11"][i]]), 100, 380, 1720, 270, "9-11", { gap: 50, stagger: 160, size: 32 });
-txt(100, 670, "once", "9-11", { w: 304, center: true, size: 34, color: "var(--muted)" });
-add(`<div class="abs" ${S("10-11")} style="${px(428, 345, 1420, 340)}border:3px dashed var(--query);border-radius:20px"></div>`);
-txt(428, 290, "repeated for every new token", "10-11", { w: 1420, center: true, size: 34, color: "var(--query)" });
-add(`<svg class="chart" style="left:0;top:0;width:1920px;height:1080px"><path class="draw" pathLength="1" ${S("11-11", 500)} d="M1668,690 V790 H606 V704" fill="none" stroke="var(--query)" stroke-width="5"/><path ${S("11-11", 1200)} d="M590,712l16,-24l16,24z" fill="var(--query)"/></svg>`);
-txt(606, 810, "the new token’s ID joins the list", "11-11", { w: 1062, center: true, size: 36, color: "var(--query)", delay: 700 });
-card(100, 280, 840, 480, "Left to right only", "A written token is never changed.<br><br>Later tokens can correct it only by adding more text.", "12-13", { size: 42 });
-card(980, 280, 840, 480, "No memory between requests", "The model has to receive the whole conversation again each time.<br><br>You pay for those tokens again, though caching can lower the price.", "13-13", { size: 42 });
+// 7: the winner moves to the end of the text, and the next pass starts
+{ const c = [1, 2, 3, 4, 5, 6, 7].map(k => at(7, k)), Y = i => 225 + i * 235, nm = t => t.trim() === "," ? "“,”" : t.trim(), tw = n => 100 + n * 24;
+M.steps.slice(0, 3).forEach((s, i) => { const y = Y(i), t = [100, c[2], c[5] + 700][i], len = s.text.length;
+  txt(100, y, i ? s.text.slice(0, M.steps[i - 1].text.length) : s.text, "7-7", { size: 40, cls: "mono", delay: i ? [0, c[1], c[5]][i] : 100 });
+  hbars([0, 1].map(k => ({ l: nm(s.tokens[k]), v: s.p[k], t: (s.p[k] * 100).toFixed(0) + "%", c: k ? C1 : C2 })), 100, y + 75, { show: "7-7", w: 900, max: .45, rh: 58, bh: 32, lw: 260, mono: true, delay: t, size: 32 }); });
+const go = (i, t0, t, tx, from) => travel(7, `<span class="mono" style="font-size:40px;font-weight:700;color:var(--query);white-space:pre">${tx}</span>`, [[from, Y(i) + 95, t0], [from, Y(i) + 95, t0 + 200], [100 + (M.steps[i].text.length + tx.length / 2) * 24, Y(i + 1) + 28, t]], { from: t0 });
+flash(7, 130, Y(0) + 66, 560, 52, c[0]); go(0, c[0] + 500, c[1] + 500, " steep", 460); flash(7, 130, Y(1) + 66, 1010, 52, c[4]); go(1, c[5] - 300, c[5] + 500, ",", 460); flash(7, 130, Y(2) + 66, 1170, 52, c[6] - 400); go(2, c[6] - 200, c[6] + 500, " and", 460); txt(100, Y(3), M.steps[2].text, "7-7", { size: 40, cls: "mono", delay: c[6] - 100 });
+card(1430, 420, 390, 230, "Rule here", "always take the most likely token", "7-7", { size: 34, delay: c[3] }); note("Top two tokens at each step, SmolLM2-135M", "7-7"); }
+// 8: three times around the loop, then the two ways to stop
+{ const [a, b, c, d, e] = [1, 2, 3, 4, 5].map(k => at(8, k)), T0 = 130, mono = (t, col) => `<span class="mono" style="font-size:36px;font-weight:700;white-space:pre;${col ? `color:${col}` : ""}">${t}</span>`, X = n => T0 + n * 21.6;
+card(100, 250, 800, 200, "Text so far", "", "8-8", { size: 36 }); txt(T0, 352, M.prompt, "8-8", { size: 36, cls: "mono", bold: true }); node(1040, 250, 240, 200, "bot", "Model", "8-8", 150, { icon: 80 }); card(1420, 250, 400, 200, "Next token", "", "8-8", { size: 36, delay: 250, center: true });
+arrow(905, 350, 1030, 350, "8-8", 300); arrow(1285, 350, 1410, 350, "8-8", 300); add(`<svg class="chart" ${S("8-8", c - 300)} style="${px(0, 0, 1920, 1080)}"><defs>${HEAD}</defs><path d="M1620,460V570H500V468" fill="none" stroke="var(--query)" stroke-width="5" marker-end="url(#hq)"/></svg>`); txt(500, 585, "add the token and repeat", "8-8", { w: 1120, center: true, size: 38, color: "var(--query)", delay: c });
+let n = M.prompt.length; [[" steep", a, b, c, c + 1000], [",", c + 1200, c + 1500, c + 1800, c + 2200], [" and", c + 2350, c + 2600, c + 2850, c + 3200]].forEach(([t, t0, t1, t2, t3]) => { swarm(8, [0, 1, 2, 3, 4].map(i => ({ c: hx.b, pts: [[870, 310 + i * 20, t0 + i * 40], [1160, 350, t0 + (t1 - t0) * .8 + i * 40]], gone: t0 + (t1 - t0) * .7 + i * 40 })), 18);
+travel(8, mono(t, hx.q), [[1170, 350, t1], [1620, 385, t1 + (t2 - t1) * .7], [1620, 385, t2], [1620, 570, t2 + (t3 - t2) * .25], [X(n + t.length / 2), 570, t2 + (t3 - t2) * .8], [X(n + t.length / 2), 377, t3]], { ease: "linear" }); n += t.length; });
+txt(100, 690, "The loop ends:", "8-8", { size: 44, bold: true, delay: d }); card(100, 770, 840, 190, "Stop token", "", "8-8", { delay: d + 300 }); travel(8, tkh("&lt;stop&gt;", 38, hx.q), [[1160, 440, d + 900], [700, 830, d + 2000]]); txt(140, 868, "the model produces it", "8-8", { size: 34, delay: d + 600 });
+card(980, 770, 840, 190, "Limit", "the maximum that you set", "8-8", { delay: e - 700, size: 34 }); grow(8, 1370, 808, 400, 40, hx.o, .01, 1, e - 300, 1500, { ease: "linear" }); add(`<div class="abs" ${S("8-8", e - 500)} style="${px(1770, 790, 6, 76)}background:var(--warn)"></div>`); }
+// 9 to 11: what each stage holds. Columns: tokens, vectors, vectors with context, scores, the choice
+{ const X = i => 100 + i * 354, Y = r => 552 + r * 60, N = [["Tokenize", "text → IDs"], ["Embed", "IDs → vectors"], ["Blocks", "add context, many times"], ["Logits", "a score for every token"], ["Sample", "pick one token"]], V0 = r => [0, 1, 2, 3, 4].map(c => Math.sin(r * 7.3 + c * 2.9 + 1)), V1 = r => [0, 1, 2, 3, 4].map(c => Math.cos(r * 3.1 + c * 4.7 + 2));
+N.forEach(([t, b], i) => { card(X(i), 272, 304, 222, t, b, "9-11", { size: 32, center: true, delay: i * 160, hl: ["9", "10", "10", "11", "11"][i] }); if (i) txt(X(i) - 50, 350, "→", "9-11", { w: 50, center: true, size: 42, color: "var(--muted)", delay: i * 160 }); });
+const a = at(9, 1), b = at(9, 2); W.forEach((t, r) => travel(9, `<div style="width:290px;display:flex;justify-content:space-between;font:700 32px Mono"><span>${t}</span><span class="q">${M.ids[r]}</span></div>`, [[X(0) + 152, 230, a + r * 160], [X(0) + 152, 230, a + 100 + r * 160], [X(0) + 152, Y(r), a + 700 + r * 160]], { show: "9-11" }));
+flash(9, X(0) - 8, 264, 320, 238, b); txt(X(0), 200, "once", "9-11", { w: 304, center: true, size: 34, bold: true, delay: b });
+add(`<div class="abs" ${S("10-11")} style="${px(434, 250, 1410, 650)}border:3px dashed var(--query);border-radius:20px"></div>`); txt(434, 200, "repeated for every new token", "10-11", { w: 1410, center: true, size: 34, color: "var(--query)" });
+const c = at(10, 1), d = at(10, 2); W.forEach((t, r) => { travel(10, vech(V0(r)), [[X(0) + 250, Y(r), c + r * 200], [X(1) + 152, Y(r), c + 700 + r * 200]], { show: "10-11" }); travel(10, vech(V1(r)), [[X(1) + 152, Y(r), d + r * 60], [X(2) + 152, Y(r), d + 800 + r * 60]], { show: "10-11" }); }); [0, 1, 2].forEach(k => flash(10, X(2) - 6, 522, 316, 300, d + 900 + k * 550));
+const e = at(11, 1), f = at(11, 2), g = at(11, 3), h = at(11, 4); travel(11, frame(276, 62), [[X(2) + 152, Y(4), 0], [X(2) + 152, Y(4), 100]]); M.next.tokens.slice(0, 5).forEach((t, i) => { grow(11, X(3) + 145, Y(i) - 18, P8[i] / P8[0] * 150, 36, i ? hx.b : hx.o, .01, 1, e + 400 + i * 200, 500); txt(X(3) - 20, Y(i) - 21, t.trim(), "11-11", { size: 30, cls: "mono", w: 152, right: true, delay: e + 300 + i * 200 }); });
+travel(11, vech(V1(4)), [[X(2) + 152, Y(4), e - 300], [X(3) + 152, Y(4), e + 300]], { gone: e + 200 }); travel(11, tkh("steep", 34, hx.q), [[X(3) + 100, Y(0), f], [X(4) + 152, Y(0), f + 700], [X(4) + 152, Y(0), g], [X(4) + 152, 960, g + 350], [X(0) + 152, 960, g + 900], [X(0) + 152, Y(5) + 12, g + 1200]], { ease: "linear" });
+add(`<svg class="chart" ${S("11-11", g)} style="${px(0, 0, 1920, 1080)}"><path d="M1668,610V960H350" fill="none" stroke="var(--query)" stroke-width="4" stroke-dasharray="10 10"/></svg>`); txt(606, 970, "the new token joins the list", "11-11", { w: 1062, center: true, size: 36, color: "var(--query)", delay: g }); swarm(11, [0, 1, 2, 3, 4, 5].map(i => ({ c: hx.q, pts: [[X(0) + 300, 400, h + 200 + i * 50], [X(4) + 240, 500, h + 900 + i * 50]], gone: h + 850 + i * 50 })), 18); }
+note("The vector colours are an illustration. The scores are real output of SmolLM2-135M.", "10-11", { y: 1025 });
+// 12: written from left to right; an earlier token can't be replaced
+{ const a = at(12, 1), b = at(12, 2); let x = 100; const c = []; [...TK, " steep", ",", " and"].forEach((t, i) => { const w = t.length * 26 + 50; c.push([x + w / 2, w]); pop(12, x + w / 2, 480, tkh(t, 44), i < 5 ? 300 + i * 60 : a - 2000 + i * 420); x += w + 12; });
+arrow(100, 350, 1560, 350, "12-12", a, Q); mid("writing direction", 275, "12-12", a, { size: 36, color: "var(--query)", w: 1460 }); travel(12, icb("pen", "#ffb454", 80), [[c[5][0], 400, a - 100], [c[7][0], 400, a + 1000]]);
+travel(12, chip("change “river”", "#ff8a80", 34), [[c[7][0], 620, b], [c[1][0] + 130, 620, b + 1000]]); pop(12, c[1][0] - 60, 620, cross(110), b + 1100); card(100, 740, 840, 200, "", "A written token is never changed.", "12-12", { size: 40, delay: b }); card(980, 740, 840, 200, "", "Later tokens can correct it only by adding more text.", "12-12", { size: 40, delay: b + 1300 }); }
+// 13: the conversation is sent again and gets longer
+{ const a = at(13, 1), b = at(13, 2), c = at(13, 3); [1, 2, 3].forEach(k => { const x = 100 + (k - 1) * 440, n = 2 * k - 1, t = b + 300 + (k - 1) * 1300; box(x, 240, 400, 500, "", "13-13", 200 + k * 150); txt(x, 250, "message " + k, "13-13", { w: 400, center: true, size: 34, bold: true, delay: 200 + k * 150 });
+for (let i = 0; i < n; i++) travel(13, `<div style="width:270px;height:62px;border-radius:12px;background:${i % 2 ? "#39414d" : i === n - 1 ? hx.o : hx.b};font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center">${i % 2 ? "answer" : "question"}</div>`, [[x + (i % 2 ? 165 : 235), 330 + i * 78 - 40, t + i * 90], [x + (i % 2 ? 165 : 235), 350 + i * 78, t + 400 + i * 90]]); travel(13, ball(hx.b, 30), [[x + 390, 700, t + 900], [1580, 490, t + 1500]], { gone: t + 1450 }); });
+node(1480, 300, 340, 380, "bot", "Model", "13-13", 200, { icon: 130, sub: "the same after<br>every request" }); pop(13, 1650, 740, chip("no memory", "#ff8a80", 34), b);
+txt(100, 790, `${sq(C1)}sent again &nbsp;&nbsp; ${sq(C2)}new`, "13-13", { size: 34, delay: c }); txt(100, 860, "You pay for those tokens again, though caching can lower the price.", "13-13", { size: 42, bold: true, delay: c + 1200 }); }
 </script>
 <script src="../../build/player.js"></script>

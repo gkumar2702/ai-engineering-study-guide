@@ -12,7 +12,7 @@ Turns a narration script and HTML scenes into an MP4. Everything runs on this co
 
 A lesson folder has `lesson.py` (narration: one string per beat, and beat N is shown with step N of the scene), `scenes/<chapter id>.html`, `figures.py` (numbers computed with the guide's code) and, for topic 1, `model_figures.py` (output of a real model, saved to JSON).
 
-A `|` in the narration marks when an item should appear. `cues.py` writes the times to `scenes/cues.js`, and a scene uses them with `at(step, n)`. Topic 1 has fixed delays instead. `data-delay` (milliseconds) shows an element when it is spoken, not at the start of the step. `hold` in `lesson.py` adds silence after a question. Check the licence of any model whose output is shown: SmolLM2 (Apache 2.0) is fine, OPT is not.
+A `|` in the narration marks when an item should appear. `cues.py` writes the times to `scenes/cues.js`, and a scene uses them with `at(step, n)`. `data-delay` (milliseconds) shows an element when it is spoken, not at the start of the step. `hold` in `lesson.py` adds silence after a question. Check the licence of any model whose output is shown: SmolLM2 (Apache 2.0) is fine, OPT is not.
 
 ## Setup
 
