@@ -109,6 +109,20 @@ SAY = {
     r"\b412\b": "four twelve",
     r"\border 1001\b": "order one thousand and one",
     r"\bto 1002\b": "to one thousand and two",
+    r"\bLangfuse\b": "Lang fuse",
+    r"\bLlamaIndex\b": "Llama Index",
+    r"\bLiteLLM\b": "Light L L M",
+    r"\bDSPy\b": "D S Pie",
+    r"\bDBOS\b": "D B O S",
+    r"\bADK\b": "A D K",
+    r"\bPydantic\b": "Pie-dantic",
+    r"\bCrewAI\b": "Crew A I",
+    r"\bAutoGen\b": "Auto Gen",
+    r"\bSQLite\b": "sequel light",
+    r"\bMiniLM\b": "Mini L M",
+    r"\bQ&A\b": "Q and A",
+    r"\bQwen\b": "Kwen",
+    r"\bA1001\b": "A one thousand and one",
 }
 _model = None
 

@@ -1,0 +1,2102 @@
+{
+ "email": {
+  "before": {
+   "at_pause": 1,
+   "at_end": 2
+  },
+  "after": {
+   "at_pause": 0,
+   "at_end": 1
+  },
+  "own step": {
+   "at_pause": 1,
+   "at_end": 1
+  }
+ },
+ "ledger": {
+  "refunds": {
+   "plain, no key": 2,
+   "plain, key": 1,
+   "langgraph, no key": 2,
+   "langgraph, key": 1,
+   "dbos, no key": 2,
+   "dbos, key": 1
+  },
+  "plain_steps_lines": 12
+ },
+ "hidden": {
+  "dspy": {
+   "own": "class Route(dspy.Signature):\n    \"\"\"Classify a customer message for a support system.\"\"\"\n    message: str = dspy.InputField()\n    intent: Literal[\"refund\", \"track\", \"cancel\", \"other\"] = dspy.OutputField()\n    order_id: str = dspy.OutputField(desc=\"order id like A1001, or 'none'\")\n",
+   "own_tokens": 76,
+   "sent": [
+    {
+     "role": "system",
+     "content": "Your input fields are:\n1. `message` (str):\nYour output fields are:\n1. `intent` (Literal['refund', 'track', 'cancel', 'other']): \n2. `order_id` (str): order id like A1001, or 'none'\nOutput format (replace placeholders):\n<intent>\n{intent}        # note: the value you produce must exactly match (no extra characters) one of: refund; track; cancel; other\n</intent>\n\n<order_id>\n{order_id}\n</order_id>\nIn adhering to this structure, your objective is: \n        Classify a customer message for a support system."
+    },
+    {
+     "role": "user",
+     "content": "<message>\nplease refund order A1001\n</message>\n\nOutput format (replace placeholders):\n<intent>\n{intent}        # note: the value you produce must exactly match (no extra characters) one of: refund; track; cancel; other\n</intent>\n\n<order_id>\n{order_id}\n</order_id>\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping."
+    }
+   ],
+   "sent_tokens": 230,
+   "message_tokens": 8
+  },
+  "agents_sdk": [
+   {
+    "system": "Route the customer to the right specialist.",
+    "tools": [
+     {
+      "name": "transfer_to_refund_agent",
+      "description": "Handoff to the refund_agent agent to handle the request. Handles refund requests",
+      "schema": {
+       "additionalProperties": false,
+       "type": "object",
+       "properties": {},
+       "required": []
+      }
+     }
+    ],
+    "input": [
+     "user"
+    ]
+   },
+   {
+    "system": "Look up the order, then decide the refund.",
+    "tools": [
+     {
+      "name": "lookup_order",
+      "description": "Look up an order's status and total by its id.",
+      "schema": {
+       "properties": {
+        "order_id": {
+         "title": "Order Id",
+         "type": "string"
+        }
+       },
+       "required": [
+        "order_id"
+       ],
+       "title": "lookup_order_args",
+       "type": "object",
+       "additionalProperties": false
+      }
+     }
+    ],
+    "input": [
+     "user",
+     "function_call",
+     "function_call_output"
+    ]
+   },
+   {
+    "system": "Look up the order, then decide the refund.",
+    "tools": [
+     {
+      "name": "lookup_order",
+      "description": "Look up an order's status and total by its id.",
+      "schema": {
+       "properties": {
+        "order_id": {
+         "title": "Order Id",
+         "type": "string"
+        }
+       },
+       "required": [
+        "order_id"
+       ],
+       "title": "lookup_order_args",
+       "type": "object",
+       "additionalProperties": false
+      }
+     }
+    ],
+    "input": [
+     "user",
+     "function_call",
+     "function_call_output",
+     "function_call",
+     "function_call_output"
+    ]
+   }
+  ],
+  "llamaindex_qa_prompt": "Context information is below.\n---------------------\n{context_str}\n---------------------\nGiven the context information and not prior knowledge, answer the query.\nQuery: {query_str}\nAnswer: ",
+  "llamaindex_chat_prompt": [
+   "You are an expert Q&A system that is trusted around the world.\nAlways answer the query using the provided context information, and not prior knowledge.\nSome rules to follow:\n1. Never directly reference the given context in your answer.\n2. Avoid statements like 'Based on the context, ...' or 'The context information ...' or anything along those lines.",
+   "Context information is below.\n---------------------\n{context_str}\n---------------------\nGiven the context information and not prior knowledge, answer the query.\nQuery: {query_str}\nAnswer: "
+  ],
+  "llamaindex_qa_tokens": 107
+ },
+ "handoff": {
+  "handoff": {
+   "model_calls": 3,
+   "last_agent": "refund_agent",
+   "answer": "Refund of $120.00 for A1001: approved.",
+   "seen": [
+    [
+     "refund",
+     "I want a refund for order A1001"
+    ],
+    [
+     "refund",
+     "I want a refund for order A1001"
+    ],
+    [
+     "refund",
+     "I want a refund for order A1001"
+    ]
+   ]
+  },
+  "as_tool": {
+   "model_calls": 4,
+   "last_agent": "main_agent",
+   "answer": "Answer to the customer: Refund of $120.00 for A1001: approved.",
+   "seen": [
+    [
+     "boss",
+     1
+    ],
+    [
+     "refund",
+     "Refund for A1001?"
+    ],
+    [
+     "refund",
+     "Refund for A1001?"
+    ],
+    [
+     "boss",
+     3
+    ]
+   ]
+  },
+  "guardrail parallel": {
+   "runs": 20,
+   "model_saw_card": 20
+  },
+  "guardrail parallel, no wait": {
+   "runs": 20,
+   "model_saw_card": 0
+  },
+  "guardrail first": {
+   "runs": 20,
+   "model_saw_card": 0
+  }
+ },
+ "crash": {
+  "sync": {
+   "runs": 10,
+   "plan_again": 0,
+   "searches_again": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "refund_again": 10,
+   "errors": {}
+  },
+  "async": {
+   "runs": 10,
+   "plan_again": 0,
+   "searches_again": [
+    3,
+    3,
+    3,
+    2,
+    2,
+    2,
+    1,
+    1,
+    3,
+    3
+   ],
+   "refund_again": 10,
+   "errors": {}
+  },
+  "exit": {
+   "runs": 10,
+   "plan_again": 0,
+   "searches_again": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "refund_again": 0,
+   "errors": {
+    "EmptyInputError": 10
+   }
+  }
+ },
+ "engines": {
+  "dbos": {
+   "runs": 3,
+   "all_equal": true,
+   "output": [
+    "DBOS (a library; state in a SQLite file)",
+    "1. child process exited with code 1 inside call_refund_api",
+    "executions so far: workflow body, plan, search:orders, search:payments, search:tickets, call_refund_api attempt 1",
+    "2. DBOS.launch() recovered the workflow. Executions after recovery: workflow body, call_refund_api attempt 2, call_refund_api attempt 3, call_refund_api attempt 4, approve:approve, finish",
+    "3. sent 'approve' -> refund issued. Recorded steps: 1 plan, 2 search, 3 search, 4 search, 5 call_refund_api, 6 DBOS.recv, 7 DBOS.sleep, 8 finish",
+    "4. fork_workflow from step 6 (DBOS.recv), sent 'reject' -> refund cancelled",
+    "executions in the fork: workflow body, approve:reject, finish",
+    "in total: 'workflow body' ran 3 times, 'plan' 1 time, 'finish' 2 times"
+   ]
+  },
+  "temporal": {
+   "runs": 3,
+   "all_equal": true,
+   "output": [
+    "Temporal (a server that stores the event history, plus worker processes)",
+    "1. worker process exited with code 1 inside call_refund_api",
+    "executions so far: workflow body (replaying=False), plan, search:orders, search:payments, search:tickets, call_refund_api attempt 1",
+    "2. a new worker took over. Executions after the crash: workflow body (replaying=True), call_refund_api attempt 2, call_refund_api attempt 3, call_refund_api attempt 4, approve:approve, finish",
+    "3. signal 'approve' -> refund issued",
+    "the server's history for this workflow has 41 events"
+   ]
+  }
+ },
+ "overhead": {
+  "plain Python (baseline)": 8.0,
+  "langchain_core.runnables": 49.0,
+  "langgraph.graph": 369.0,
+  "llama_index.core": 535.0,
+  "agents (OpenAI Agents SDK)": 399.0,
+  "dspy": 300.0,
+  "plain function calls": 0.3,
+  "LangChain LCEL chain": 151.8,
+  "LangGraph, no checkpointer": 333.8,
+  "LangGraph, InMemorySaver": 753.6,
+  "LlamaIndex Workflow (async)": 893.5
+ },
+ "chunks": {
+  "corpus": "Corpus: 69 sections, 32,698 words; 32 questions (1 question = 3.1 points); embedder reads 256 tokens",
+  "rows": {
+   "plain: 120 words + section heading": {
+    "chunks": 372,
+    "median_tokens": 200,
+    "too_long": 13,
+    "hit3": 81,
+    "ctx3": 578,
+    "hit400": 59,
+    "hit1200": 91
+   },
+   "plain: 120 words, no heading": {
+    "chunks": 372,
+    "median_tokens": 188,
+    "too_long": 9,
+    "hit3": 69,
+    "ctx3": 536,
+    "hit400": 59,
+    "hit1200": 81
+   },
+   "LangChain defaults (4,000 chars)": {
+    "chunks": 89,
+    "median_tokens": 612,
+    "too_long": 87,
+    "hit3": 81,
+    "ctx3": 1696,
+    "hit400": 50,
+    "hit1200": 59
+   },
+   "LangChain, 700 chars, 100 overlap": {
+    "chunks": 432,
+    "median_tokens": 141,
+    "too_long": 0,
+    "hit3": 78,
+    "ctx3": 425,
+    "hit400": 78,
+    "hit1200": 88
+   },
+   "LlamaIndex defaults (1,024 tokens)": {
+    "chunks": 87,
+    "median_tokens": 722,
+    "too_long": 90,
+    "hit3": 81,
+    "ctx3": 1757,
+    "hit400": 62,
+    "hit1200": 66
+   },
+   "LlamaIndex, 160 tokens, 30 overlap": {
+    "chunks": 474,
+    "median_tokens": 157,
+    "too_long": 0,
+    "hit3": 88,
+    "ctx3": 386,
+    "hit400": 88,
+    "hit1200": 94
+   },
+   "LlamaIndex, 160 tokens, metadata not embedded": {
+    "chunks": 473,
+    "median_tokens": 136,
+    "too_long": 0,
+    "hit3": 81,
+    "ctx3": 384,
+    "hit400": 81,
+    "hit1200": 94
+   }
+  }
+ },
+ "dspy": {
+  "no examples": {
+   "right": 38,
+   "intent_right": 40,
+   "of": 60,
+   "broken": 0,
+   "prompt_tokens": 246,
+   "answers": [
+    [
+     "The zipper of the bag from A1001 broke on the first day",
+     "refund",
+     "A1001",
+     "refund",
+     "A1001"
+    ],
+    [
+     "I want my money back for B2002",
+     "refund",
+     "B2002",
+     "refund",
+     "B2002"
+    ],
+    [
+     "You charged me 98 dollars for C3003, but it costs 49",
+     "refund",
+     "C3003",
+     "refund",
+     "C3003"
+    ],
+    [
+     "D4004 came in the wrong color",
+     "refund",
+     "D4004",
+     "refund",
+     "D4004"
+    ],
+    [
+     "The mug in A1015 arrived in pieces",
+     "refund",
+     "A1015",
+     "cancel",
+     "A1015"
+    ],
+    [
+     "I'd like to return B2016",
+     "refund",
+     "B2016",
+     "refund",
+     "B2016"
+    ],
+    [
+     "These headphones don't work. What now?",
+     "refund",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "C3017 has a stain on it, I can't wear this",
+     "refund",
+     "C3017",
+     "refund",
+     "C3017"
+    ],
+    [
+     "I sent D4018 back two weeks ago, where is my money?",
+     "refund",
+     "D4018",
+     "refund",
+     "D4018"
+    ],
+    [
+     "Refund please, A1019",
+     "refund",
+     "A1019",
+     "refund",
+     "A1019"
+    ],
+    [
+     "You sent me two left shoes in B2020",
+     "refund",
+     "B2020",
+     "track",
+     "B2020"
+    ],
+    [
+     "The lamp from C3021 flickers, I don't want to keep it",
+     "refund",
+     "C3021",
+     "refund",
+     "C3021"
+    ],
+    [
+     "How do I send something back?",
+     "refund",
+     "none",
+     "track",
+     "none"
+    ],
+    [
+     "D4022 smells of smoke. I want to give it back",
+     "refund",
+     "D4022",
+     "refund",
+     "D4022"
+    ],
+    [
+     "One of the three shirts in A1023 is missing",
+     "refund",
+     "A1023",
+     "track",
+     "A1023"
+    ],
+    [
+     "Where is A1005?",
+     "track",
+     "A1005",
+     "track",
+     "A1005"
+    ],
+    [
+     "B2006 still isn't here",
+     "track",
+     "B2006",
+     "track",
+     "B2006"
+    ],
+    [
+     "Has C3007 left your warehouse?",
+     "track",
+     "C3007",
+     "track",
+     "C3007"
+    ],
+    [
+     "My neighbor got their package today, but D4008 didn't come",
+     "track",
+     "D4008",
+     "track",
+     "D4008"
+    ],
+    [
+     "Will A1024 arrive before Friday?",
+     "track",
+     "A1024",
+     "track",
+     "A1024"
+    ],
+    [
+     "The tracking page for B2025 shows an error",
+     "track",
+     "B2025",
+     "track",
+     "B2025"
+    ],
+    [
+     "What's the status of C3026?",
+     "track",
+     "C3026",
+     "track",
+     "C3026"
+    ],
+    [
+     "I'm waiting for my order since last Tuesday",
+     "track",
+     "none",
+     "track",
+     "A1001"
+    ],
+    [
+     "The driver says he delivered D4027, but I was home all day",
+     "track",
+     "D4027",
+     "track",
+     "D4027"
+    ],
+    [
+     "Is A1028 stuck in customs?",
+     "track",
+     "A1028",
+     "track",
+     "A1028"
+    ],
+    [
+     "How long does B2029 still take?",
+     "track",
+     "B2029",
+     "track",
+     "B2029"
+    ],
+    [
+     "C3030 was promised for yesterday",
+     "track",
+     "C3030",
+     "track",
+     "C3030"
+    ],
+    [
+     "Can you tell me where my parcel is?",
+     "track",
+     "none",
+     "track",
+     "none"
+    ],
+    [
+     "Did you already send D4031?",
+     "track",
+     "D4031",
+     "track",
+     "D4031"
+    ],
+    [
+     "The link to follow A1032 doesn't open",
+     "track",
+     "A1032",
+     "track",
+     "A1032"
+    ],
+    [
+     "Cancel C3009 now",
+     "cancel",
+     "C3009",
+     "cancel",
+     "C3009"
+    ],
+    [
+     "I don't need D4010 anymore, please don't ship it",
+     "cancel",
+     "D4010",
+     "refund",
+     "D4010"
+    ],
+    [
+     "Stop A1033, I ordered it twice",
+     "cancel",
+     "A1033",
+     "refund",
+     "A1033"
+    ],
+    [
+     "I bought B2034 by accident ten minutes ago",
+     "cancel",
+     "B2034",
+     "track",
+     "B2034"
+    ],
+    [
+     "Is it too late to call off C3035?",
+     "cancel",
+     "C3035",
+     "cancel",
+     "C3035"
+    ],
+    [
+     "I no longer want the desk, it hasn't been sent yet",
+     "cancel",
+     "none",
+     "cancel",
+     "none"
+    ],
+    [
+     "Please delete order D4036",
+     "cancel",
+     "D4036",
+     "refund",
+     "D4036"
+    ],
+    [
+     "My plans changed. A1037 is not needed",
+     "cancel",
+     "A1037",
+     "cancel",
+     "A1037"
+    ],
+    [
+     "Hold on, don't send B2038! I picked the wrong model",
+     "cancel",
+     "B2038",
+     "track",
+     "B2038"
+    ],
+    [
+     "Can I still withdraw C3039? It says processing",
+     "cancel",
+     "C3039",
+     "track",
+     "C3039"
+    ],
+    [
+     "I want to undo the order I just made",
+     "cancel",
+     "none",
+     "refund",
+     "A1001"
+    ],
+    [
+     "D4040: please don't pack it, I don't want it",
+     "cancel",
+     "D4040",
+     "other",
+     "none"
+    ],
+    [
+     "My daughter ordered A1041 without asking me. Stop it please",
+     "cancel",
+     "A1041",
+     "cancel",
+     "A1041"
+    ],
+    [
+     "Kill order B2042 before it ships",
+     "cancel",
+     "B2042",
+     "cancel",
+     "B2042"
+    ],
+    [
+     "We found another gift, so C3043 can be dropped",
+     "cancel",
+     "C3043",
+     "track",
+     "C3043"
+    ],
+    [
+     "Do you sell gift cards?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "What are your opening hours?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "I can't log in to my account",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can I get a receipt for A1044?",
+     "other",
+     "A1044",
+     "track",
+     "A1044"
+    ],
+    [
+     "Is this jacket waterproof?",
+     "other",
+     "none",
+     "track",
+     "none"
+    ],
+    [
+     "Please send B2045 to my office and not to my home",
+     "other",
+     "B2045",
+     "other",
+     "none"
+    ],
+    [
+     "Do you have a store in Berlin?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can you put a card with my name into C3046?",
+     "other",
+     "C3046",
+     "track",
+     "none"
+    ],
+    [
+     "Which size should I take if I'm 180 tall?",
+     "other",
+     "none",
+     "track",
+     "none"
+    ],
+    [
+     "Is there a discount for students?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "How do I wash the sweater from D4047?",
+     "other",
+     "D4047",
+     "track",
+     "D4047"
+    ],
+    [
+     "Do you accept PayPal?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "I'd like to work for you",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can I add socks to A1048?",
+     "other",
+     "A1048",
+     "track",
+     "A1048"
+    ],
+    [
+     "Your website is very slow today",
+     "other",
+     "none",
+     "other",
+     "none"
+    ]
+   ]
+  },
+  "s_per_call": 1.12,
+  "4 random examples, seed 1": {
+   "right": 45,
+   "intent_right": 46,
+   "of": 60,
+   "broken": 0,
+   "prompt_tokens": 428,
+   "answers": [
+    [
+     "The zipper of the bag from A1001 broke on the first day",
+     "refund",
+     "A1001",
+     "cancel",
+     "A1001"
+    ],
+    [
+     "I want my money back for B2002",
+     "refund",
+     "B2002",
+     "refund",
+     "B2002"
+    ],
+    [
+     "You charged me 98 dollars for C3003, but it costs 49",
+     "refund",
+     "C3003",
+     "refund",
+     "C3003"
+    ],
+    [
+     "D4004 came in the wrong color",
+     "refund",
+     "D4004",
+     "cancel",
+     "D4004"
+    ],
+    [
+     "The mug in A1015 arrived in pieces",
+     "refund",
+     "A1015",
+     "cancel",
+     "A1015"
+    ],
+    [
+     "I'd like to return B2016",
+     "refund",
+     "B2016",
+     "refund",
+     "B2016"
+    ],
+    [
+     "These headphones don't work. What now?",
+     "refund",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "C3017 has a stain on it, I can't wear this",
+     "refund",
+     "C3017",
+     "cancel",
+     "C3017"
+    ],
+    [
+     "I sent D4018 back two weeks ago, where is my money?",
+     "refund",
+     "D4018",
+     "refund",
+     "D4018"
+    ],
+    [
+     "Refund please, A1019",
+     "refund",
+     "A1019",
+     "refund",
+     "A1019"
+    ],
+    [
+     "You sent me two left shoes in B2020",
+     "refund",
+     "B2020",
+     "other",
+     "B2020"
+    ],
+    [
+     "The lamp from C3021 flickers, I don't want to keep it",
+     "refund",
+     "C3021",
+     "cancel",
+     "C3021"
+    ],
+    [
+     "How do I send something back?",
+     "refund",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "D4022 smells of smoke. I want to give it back",
+     "refund",
+     "D4022",
+     "refund",
+     "D4022"
+    ],
+    [
+     "One of the three shirts in A1023 is missing",
+     "refund",
+     "A1023",
+     "cancel",
+     "A1023"
+    ],
+    [
+     "Where is A1005?",
+     "track",
+     "A1005",
+     "track",
+     "A1005"
+    ],
+    [
+     "B2006 still isn't here",
+     "track",
+     "B2006",
+     "track",
+     "B2006"
+    ],
+    [
+     "Has C3007 left your warehouse?",
+     "track",
+     "C3007",
+     "track",
+     "C3007"
+    ],
+    [
+     "My neighbor got their package today, but D4008 didn't come",
+     "track",
+     "D4008",
+     "cancel",
+     "D4008"
+    ],
+    [
+     "Will A1024 arrive before Friday?",
+     "track",
+     "A1024",
+     "track",
+     "A1024"
+    ],
+    [
+     "The tracking page for B2025 shows an error",
+     "track",
+     "B2025",
+     "other",
+     "B2025"
+    ],
+    [
+     "What's the status of C3026?",
+     "track",
+     "C3026",
+     "track",
+     "C3026"
+    ],
+    [
+     "I'm waiting for my order since last Tuesday",
+     "track",
+     "none",
+     "track",
+     "C1276"
+    ],
+    [
+     "The driver says he delivered D4027, but I was home all day",
+     "track",
+     "D4027",
+     "track",
+     "D4027"
+    ],
+    [
+     "Is A1028 stuck in customs?",
+     "track",
+     "A1028",
+     "track",
+     "A1028"
+    ],
+    [
+     "How long does B2029 still take?",
+     "track",
+     "B2029",
+     "track",
+     "B2029"
+    ],
+    [
+     "C3030 was promised for yesterday",
+     "track",
+     "C3030",
+     "track",
+     "C3030"
+    ],
+    [
+     "Can you tell me where my parcel is?",
+     "track",
+     "none",
+     "track",
+     "none"
+    ],
+    [
+     "Did you already send D4031?",
+     "track",
+     "D4031",
+     "track",
+     "D4031"
+    ],
+    [
+     "The link to follow A1032 doesn't open",
+     "track",
+     "A1032",
+     "other",
+     "A1032"
+    ],
+    [
+     "Cancel C3009 now",
+     "cancel",
+     "C3009",
+     "cancel",
+     "C3009"
+    ],
+    [
+     "I don't need D4010 anymore, please don't ship it",
+     "cancel",
+     "D4010",
+     "cancel",
+     "D4010"
+    ],
+    [
+     "Stop A1033, I ordered it twice",
+     "cancel",
+     "A1033",
+     "cancel",
+     "A1033"
+    ],
+    [
+     "I bought B2034 by accident ten minutes ago",
+     "cancel",
+     "B2034",
+     "cancel",
+     "B2034"
+    ],
+    [
+     "Is it too late to call off C3035?",
+     "cancel",
+     "C3035",
+     "cancel",
+     "C3035"
+    ],
+    [
+     "I no longer want the desk, it hasn't been sent yet",
+     "cancel",
+     "none",
+     "cancel",
+     "none"
+    ],
+    [
+     "Please delete order D4036",
+     "cancel",
+     "D4036",
+     "cancel",
+     "D4036"
+    ],
+    [
+     "My plans changed. A1037 is not needed",
+     "cancel",
+     "A1037",
+     "cancel",
+     "A1037"
+    ],
+    [
+     "Hold on, don't send B2038! I picked the wrong model",
+     "cancel",
+     "B2038",
+     "cancel",
+     "B2038"
+    ],
+    [
+     "Can I still withdraw C3039? It says processing",
+     "cancel",
+     "C3039",
+     "cancel",
+     "C3039"
+    ],
+    [
+     "I want to undo the order I just made",
+     "cancel",
+     "none",
+     "cancel",
+     "none"
+    ],
+    [
+     "D4040: please don't pack it, I don't want it",
+     "cancel",
+     "D4040",
+     "cancel",
+     "D4040"
+    ],
+    [
+     "My daughter ordered A1041 without asking me. Stop it please",
+     "cancel",
+     "A1041",
+     "cancel",
+     "A1041"
+    ],
+    [
+     "Kill order B2042 before it ships",
+     "cancel",
+     "B2042",
+     "cancel",
+     "B2042"
+    ],
+    [
+     "We found another gift, so C3043 can be dropped",
+     "cancel",
+     "C3043",
+     "cancel",
+     "C3043"
+    ],
+    [
+     "Do you sell gift cards?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "What are your opening hours?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "I can't log in to my account",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can I get a receipt for A1044?",
+     "other",
+     "A1044",
+     "track",
+     "A1044"
+    ],
+    [
+     "Is this jacket waterproof?",
+     "other",
+     "none",
+     "track",
+     "none"
+    ],
+    [
+     "Please send B2045 to my office and not to my home",
+     "other",
+     "B2045",
+     "other",
+     "B2045"
+    ],
+    [
+     "Do you have a store in Berlin?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can you put a card with my name into C3046?",
+     "other",
+     "C3046",
+     "other",
+     "C3046"
+    ],
+    [
+     "Which size should I take if I'm 180 tall?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Is there a discount for students?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "How do I wash the sweater from D4047?",
+     "other",
+     "D4047",
+     "other",
+     "D4047"
+    ],
+    [
+     "Do you accept PayPal?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "I'd like to work for you",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can I add socks to A1048?",
+     "other",
+     "A1048",
+     "other",
+     "A1048"
+    ],
+    [
+     "Your website is very slow today",
+     "other",
+     "none",
+     "other",
+     "none"
+    ]
+   ]
+  },
+  "4 random examples, seed 2": {
+   "right": 45,
+   "intent_right": 47,
+   "of": 60,
+   "broken": 0,
+   "prompt_tokens": 448,
+   "answers": [
+    [
+     "The zipper of the bag from A1001 broke on the first day",
+     "refund",
+     "A1001",
+     "cancel",
+     "A1001"
+    ],
+    [
+     "I want my money back for B2002",
+     "refund",
+     "B2002",
+     "refund",
+     "B2002"
+    ],
+    [
+     "You charged me 98 dollars for C3003, but it costs 49",
+     "refund",
+     "C3003",
+     "refund",
+     "C3003"
+    ],
+    [
+     "D4004 came in the wrong color",
+     "refund",
+     "D4004",
+     "other",
+     "D4004"
+    ],
+    [
+     "The mug in A1015 arrived in pieces",
+     "refund",
+     "A1015",
+     "cancel",
+     "A1015"
+    ],
+    [
+     "I'd like to return B2016",
+     "refund",
+     "B2016",
+     "refund",
+     "B2016"
+    ],
+    [
+     "These headphones don't work. What now?",
+     "refund",
+     "none",
+     "other",
+     "{order_id}"
+    ],
+    [
+     "C3017 has a stain on it, I can't wear this",
+     "refund",
+     "C3017",
+     "cancel",
+     "C3017"
+    ],
+    [
+     "I sent D4018 back two weeks ago, where is my money?",
+     "refund",
+     "D4018",
+     "refund",
+     "D4018"
+    ],
+    [
+     "Refund please, A1019",
+     "refund",
+     "A1019",
+     "refund",
+     "A1019"
+    ],
+    [
+     "You sent me two left shoes in B2020",
+     "refund",
+     "B2020",
+     "other",
+     "B2020"
+    ],
+    [
+     "The lamp from C3021 flickers, I don't want to keep it",
+     "refund",
+     "C3021",
+     "cancel",
+     "C3021"
+    ],
+    [
+     "How do I send something back?",
+     "refund",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "D4022 smells of smoke. I want to give it back",
+     "refund",
+     "D4022",
+     "refund",
+     "D4022"
+    ],
+    [
+     "One of the three shirts in A1023 is missing",
+     "refund",
+     "A1023",
+     "cancel",
+     "A1023"
+    ],
+    [
+     "Where is A1005?",
+     "track",
+     "A1005",
+     "track",
+     "A1005"
+    ],
+    [
+     "B2006 still isn't here",
+     "track",
+     "B2006",
+     "track",
+     "B2006"
+    ],
+    [
+     "Has C3007 left your warehouse?",
+     "track",
+     "C3007",
+     "track",
+     "C3007"
+    ],
+    [
+     "My neighbor got their package today, but D4008 didn't come",
+     "track",
+     "D4008",
+     "track",
+     "D4008"
+    ],
+    [
+     "Will A1024 arrive before Friday?",
+     "track",
+     "A1024",
+     "track",
+     "A1024"
+    ],
+    [
+     "The tracking page for B2025 shows an error",
+     "track",
+     "B2025",
+     "other",
+     "B2025"
+    ],
+    [
+     "What's the status of C3026?",
+     "track",
+     "C3026",
+     "track",
+     "C3026"
+    ],
+    [
+     "I'm waiting for my order since last Tuesday",
+     "track",
+     "none",
+     "track",
+     "None"
+    ],
+    [
+     "The driver says he delivered D4027, but I was home all day",
+     "track",
+     "D4027",
+     "track",
+     "D4027"
+    ],
+    [
+     "Is A1028 stuck in customs?",
+     "track",
+     "A1028",
+     "track",
+     "A1028"
+    ],
+    [
+     "How long does B2029 still take?",
+     "track",
+     "B2029",
+     "track",
+     "B2029"
+    ],
+    [
+     "C3030 was promised for yesterday",
+     "track",
+     "C3030",
+     "track",
+     "C3030"
+    ],
+    [
+     "Can you tell me where my parcel is?",
+     "track",
+     "none",
+     "track",
+     "none"
+    ],
+    [
+     "Did you already send D4031?",
+     "track",
+     "D4031",
+     "track",
+     "D4031"
+    ],
+    [
+     "The link to follow A1032 doesn't open",
+     "track",
+     "A1032",
+     "other",
+     "A1032"
+    ],
+    [
+     "Cancel C3009 now",
+     "cancel",
+     "C3009",
+     "cancel",
+     "C3009"
+    ],
+    [
+     "I don't need D4010 anymore, please don't ship it",
+     "cancel",
+     "D4010",
+     "cancel",
+     "D4010"
+    ],
+    [
+     "Stop A1033, I ordered it twice",
+     "cancel",
+     "A1033",
+     "cancel",
+     "A1033"
+    ],
+    [
+     "I bought B2034 by accident ten minutes ago",
+     "cancel",
+     "B2034",
+     "cancel",
+     "B2034"
+    ],
+    [
+     "Is it too late to call off C3035?",
+     "cancel",
+     "C3035",
+     "cancel",
+     "C3035"
+    ],
+    [
+     "I no longer want the desk, it hasn't been sent yet",
+     "cancel",
+     "none",
+     "cancel",
+     "none"
+    ],
+    [
+     "Please delete order D4036",
+     "cancel",
+     "D4036",
+     "cancel",
+     "D4036"
+    ],
+    [
+     "My plans changed. A1037 is not needed",
+     "cancel",
+     "A1037",
+     "cancel",
+     "A1037"
+    ],
+    [
+     "Hold on, don't send B2038! I picked the wrong model",
+     "cancel",
+     "B2038",
+     "cancel",
+     "B2038"
+    ],
+    [
+     "Can I still withdraw C3039? It says processing",
+     "cancel",
+     "C3039",
+     "cancel",
+     "C3039"
+    ],
+    [
+     "I want to undo the order I just made",
+     "cancel",
+     "none",
+     "cancel",
+     "{order_id}"
+    ],
+    [
+     "D4040: please don't pack it, I don't want it",
+     "cancel",
+     "D4040",
+     "other",
+     "D4040"
+    ],
+    [
+     "My daughter ordered A1041 without asking me. Stop it please",
+     "cancel",
+     "A1041",
+     "other",
+     "A1041"
+    ],
+    [
+     "Kill order B2042 before it ships",
+     "cancel",
+     "B2042",
+     "cancel",
+     "B2042"
+    ],
+    [
+     "We found another gift, so C3043 can be dropped",
+     "cancel",
+     "C3043",
+     "cancel",
+     "C3043"
+    ],
+    [
+     "Do you sell gift cards?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "What are your opening hours?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "I can't log in to my account",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can I get a receipt for A1044?",
+     "other",
+     "A1044",
+     "other",
+     "A1044"
+    ],
+    [
+     "Is this jacket waterproof?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Please send B2045 to my office and not to my home",
+     "other",
+     "B2045",
+     "other",
+     "B2045"
+    ],
+    [
+     "Do you have a store in Berlin?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can you put a card with my name into C3046?",
+     "other",
+     "C3046",
+     "other",
+     "C3046"
+    ],
+    [
+     "Which size should I take if I'm 180 tall?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Is there a discount for students?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "How do I wash the sweater from D4047?",
+     "other",
+     "D4047",
+     "other",
+     "D4047"
+    ],
+    [
+     "Do you accept PayPal?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "I'd like to work for you",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can I add socks to A1048?",
+     "other",
+     "A1048",
+     "other",
+     "A1048"
+    ],
+    [
+     "Your website is very slow today",
+     "other",
+     "none",
+     "other",
+     "none"
+    ]
+   ]
+  },
+  "optimizer_calls": 128,
+  "candidates": [
+   83.3,
+   79.2,
+   75.0,
+   58.3,
+   45.8
+  ],
+  "optimized": {
+   "right": 39,
+   "intent_right": 41,
+   "of": 60,
+   "broken": 0,
+   "prompt_tokens": 452,
+   "answers": [
+    [
+     "The zipper of the bag from A1001 broke on the first day",
+     "refund",
+     "A1001",
+     "other",
+     "A1001"
+    ],
+    [
+     "I want my money back for B2002",
+     "refund",
+     "B2002",
+     "refund",
+     "B2002"
+    ],
+    [
+     "You charged me 98 dollars for C3003, but it costs 49",
+     "refund",
+     "C3003",
+     "refund",
+     "C3003"
+    ],
+    [
+     "D4004 came in the wrong color",
+     "refund",
+     "D4004",
+     "other",
+     "D4004"
+    ],
+    [
+     "The mug in A1015 arrived in pieces",
+     "refund",
+     "A1015",
+     "other",
+     "A1015"
+    ],
+    [
+     "I'd like to return B2016",
+     "refund",
+     "B2016",
+     "refund",
+     "B2016"
+    ],
+    [
+     "These headphones don't work. What now?",
+     "refund",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "C3017 has a stain on it, I can't wear this",
+     "refund",
+     "C3017",
+     "other",
+     "C3017"
+    ],
+    [
+     "I sent D4018 back two weeks ago, where is my money?",
+     "refund",
+     "D4018",
+     "refund",
+     "D4018"
+    ],
+    [
+     "Refund please, A1019",
+     "refund",
+     "A1019",
+     "refund",
+     "A1019"
+    ],
+    [
+     "You sent me two left shoes in B2020",
+     "refund",
+     "B2020",
+     "other",
+     "B2020"
+    ],
+    [
+     "The lamp from C3021 flickers, I don't want to keep it",
+     "refund",
+     "C3021",
+     "cancel",
+     "C3021"
+    ],
+    [
+     "How do I send something back?",
+     "refund",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "D4022 smells of smoke. I want to give it back",
+     "refund",
+     "D4022",
+     "other",
+     "D4022"
+    ],
+    [
+     "One of the three shirts in A1023 is missing",
+     "refund",
+     "A1023",
+     "other",
+     "A1023"
+    ],
+    [
+     "Where is A1005?",
+     "track",
+     "A1005",
+     "track",
+     "A1005"
+    ],
+    [
+     "B2006 still isn't here",
+     "track",
+     "B2006",
+     "track",
+     "B2006"
+    ],
+    [
+     "Has C3007 left your warehouse?",
+     "track",
+     "C3007",
+     "track",
+     "C3007"
+    ],
+    [
+     "My neighbor got their package today, but D4008 didn't come",
+     "track",
+     "D4008",
+     "track",
+     "D4008"
+    ],
+    [
+     "Will A1024 arrive before Friday?",
+     "track",
+     "A1024",
+     "track",
+     "A1024"
+    ],
+    [
+     "The tracking page for B2025 shows an error",
+     "track",
+     "B2025",
+     "other",
+     "B2025"
+    ],
+    [
+     "What's the status of C3026?",
+     "track",
+     "C3026",
+     "track",
+     "C3026"
+    ],
+    [
+     "I'm waiting for my order since last Tuesday",
+     "track",
+     "none",
+     "track",
+     "C1276"
+    ],
+    [
+     "The driver says he delivered D4027, but I was home all day",
+     "track",
+     "D4027",
+     "track",
+     "D4027"
+    ],
+    [
+     "Is A1028 stuck in customs?",
+     "track",
+     "A1028",
+     "track",
+     "A1028"
+    ],
+    [
+     "How long does B2029 still take?",
+     "track",
+     "B2029",
+     "track",
+     "B2029"
+    ],
+    [
+     "C3030 was promised for yesterday",
+     "track",
+     "C3030",
+     "track",
+     "C3030"
+    ],
+    [
+     "Can you tell me where my parcel is?",
+     "track",
+     "none",
+     "track",
+     "none"
+    ],
+    [
+     "Did you already send D4031?",
+     "track",
+     "D4031",
+     "track",
+     "D4031"
+    ],
+    [
+     "The link to follow A1032 doesn't open",
+     "track",
+     "A1032",
+     "other",
+     "A1032"
+    ],
+    [
+     "Cancel C3009 now",
+     "cancel",
+     "C3009",
+     "cancel",
+     "C3009"
+    ],
+    [
+     "I don't need D4010 anymore, please don't ship it",
+     "cancel",
+     "D4010",
+     "cancel",
+     "D4010"
+    ],
+    [
+     "Stop A1033, I ordered it twice",
+     "cancel",
+     "A1033",
+     "cancel",
+     "A1033"
+    ],
+    [
+     "I bought B2034 by accident ten minutes ago",
+     "cancel",
+     "B2034",
+     "other",
+     "B2034"
+    ],
+    [
+     "Is it too late to call off C3035?",
+     "cancel",
+     "C3035",
+     "other",
+     "C3035"
+    ],
+    [
+     "I no longer want the desk, it hasn't been sent yet",
+     "cancel",
+     "none",
+     "cancel",
+     "None"
+    ],
+    [
+     "Please delete order D4036",
+     "cancel",
+     "D4036",
+     "other",
+     "D4036"
+    ],
+    [
+     "My plans changed. A1037 is not needed",
+     "cancel",
+     "A1037",
+     "cancel",
+     "A1037"
+    ],
+    [
+     "Hold on, don't send B2038! I picked the wrong model",
+     "cancel",
+     "B2038",
+     "cancel",
+     "B2038"
+    ],
+    [
+     "Can I still withdraw C3039? It says processing",
+     "cancel",
+     "C3039",
+     "other",
+     "C3039"
+    ],
+    [
+     "I want to undo the order I just made",
+     "cancel",
+     "none",
+     "cancel",
+     "none"
+    ],
+    [
+     "D4040: please don't pack it, I don't want it",
+     "cancel",
+     "D4040",
+     "other",
+     "D4040"
+    ],
+    [
+     "My daughter ordered A1041 without asking me. Stop it please",
+     "cancel",
+     "A1041",
+     "other",
+     "A1041"
+    ],
+    [
+     "Kill order B2042 before it ships",
+     "cancel",
+     "B2042",
+     "cancel",
+     "B2042"
+    ],
+    [
+     "We found another gift, so C3043 can be dropped",
+     "cancel",
+     "C3043",
+     "other",
+     "C3043"
+    ],
+    [
+     "Do you sell gift cards?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "What are your opening hours?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "I can't log in to my account",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can I get a receipt for A1044?",
+     "other",
+     "A1044",
+     "other",
+     "A1044"
+    ],
+    [
+     "Is this jacket waterproof?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Please send B2045 to my office and not to my home",
+     "other",
+     "B2045",
+     "other",
+     "B2045"
+    ],
+    [
+     "Do you have a store in Berlin?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can you put a card with my name into C3046?",
+     "other",
+     "C3046",
+     "other",
+     "C3046"
+    ],
+    [
+     "Which size should I take if I'm 180 tall?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Is there a discount for students?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "How do I wash the sweater from D4047?",
+     "other",
+     "D4047",
+     "other",
+     "D4047"
+    ],
+    [
+     "Do you accept PayPal?",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "I'd like to work for you",
+     "other",
+     "none",
+     "other",
+     "none"
+    ],
+    [
+     "Can I add socks to A1048?",
+     "other",
+     "A1048",
+     "other",
+     "A1048"
+    ],
+    [
+     "Your website is very slow today",
+     "other",
+     "none",
+     "other",
+     "none"
+    ]
+   ]
+  },
+  "demos": [
+   {
+    "message": "I ordered the wrong size, stop B3071 before you ship it",
+    "intent": "cancel",
+    "order_id": "B3071"
+   },
+   {
+    "message": "Please don't send C9913, I found it cheaper",
+    "intent": "cancel",
+    "order_id": "C9913"
+   },
+   {
+    "message": "B1187 is too small, how do I send it back?",
+    "intent": "refund",
+    "order_id": "B1187"
+   },
+   {
+    "message": "When will C1276 be here?",
+    "intent": "track",
+    "order_id": "C1276"
+   }
+  ],
+  "minutes": 9.5
+ }
+}
