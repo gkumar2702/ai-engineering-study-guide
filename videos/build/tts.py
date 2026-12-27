@@ -92,6 +92,12 @@ SAY = {
     r"\bGPTQ\b": "G P T Q",
     r"\bAWQ\b": "A W Q",
     r"\bclaude-sonnet-5-6\b": "Claude Sonnet five six",
+    r"\bQLoRA\b": "Q Lora",
+    r"\bLoRA\b": "Lora",
+    r"\bNF4\b": "N F four",
+    r"\bGRPO\b": "G R P O",
+    r"\bMETR\b": "meter",
+    r"\bA1234\b": "A one two three four",
 }
 _model = None
 

@@ -1,0 +1,40 @@
+// Helpers that all scenes of this lesson share (they come from the scenes of lesson 8). Load after kit.js; the scene defines SCENE first.
+root.style.fontVariantNumeric = "tabular-nums";
+const s1 = n => `${n}-${n}`, R = "var(--warn)", Q = "var(--query)", OK = "var(--value)", MU = "var(--muted)", KEY = "var(--key)";
+// colours as numbers, for animations that change a colour
+const hx = { b: "#3987e5", o: "#c98500", g: "#199e70", r: "#ff8a80", d: "#39414d", p: "#1e232b", q: "#ffb454", v: "#7fd99a" };
+const mid = (t, y, sh, d, o = {}) => txt(100, y, t, sh, { size: 46, bold: true, w: 1720, center: true, delay: d, ...o });
+const box = (x, y, w, h, t, sh, d, o = {}) => add(`<div class="abs" ${S(sh, d)} style="${px(x, y, w, h)}background:${o.bg || "var(--panel)"};border:3px ${o.dash ? "dashed" : "solid"} ${o.c || "var(--line)"};border-radius:${o.r ?? 14}px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${o.size || 34}px;font-weight:700;line-height:1.25;${o.tc ? `color:${o.tc};` : ""}">${t}</div>`);
+const rect = (x, y, w, h, c, sh, d, r = 6) => add(`<div class="abs" ${S(sh, d)} style="${px(x, y, w, h)}background:${c};border-radius:${r}px"></div>`);
+// html appears around x, y (centre) without going beyond its size
+const put = (step, x, y, html, t, o = {}) => { const el = wrap(`<div class="abs" style="${px(x, y)}width:0;height:0"><div style="transform:translate(-50%,-50%);white-space:nowrap;width:max-content"><div>${html}</div></div></div>`, o.show || s1(step), t); anim(el.firstElementChild.firstElementChild, step, [{ transform: "scale(.5)" }, { transform: "scale(1)" }], { delay: t, dur: o.dur || 350, ease: "ease-out" }); return el; };
+// a bar that grows from share a to share b of its size
+const grow = (step, x, y, w, h, c, a, b, t, dur, o = {}) => { const el = wrap(`<div class="abs" style="${px(x, y, w, h)}background:${c};border-radius:${o.r ?? 6}px;transform-origin:${o.up ? "bottom" : "left"};${o.css || ""}"></div>`, o.show || s1(step), o.from ?? t), k = o.up ? "scaleY" : "scaleX"; return anim(el, step, [{ transform: `${k}(${a})` }, { transform: `${k}(${b})` }], { delay: t, dur, ease: o.ease || "ease-out" }); };
+// a rectangle that changes its colour at time t
+const cell = (step, x, y, w, h, c0, c1, t, o = {}) => { const el = wrap(`<div class="abs" style="${px(x, y, w, h)}background:${c0};border-radius:${o.r ?? 6}px"></div>`, o.show || s1(step), o.from || 0); return anim(el, step, [{ backgroundColor: c0 }, { backgroundColor: c1 }], { delay: t, dur: o.dur || 300 }); };
+// a rectangle that moves from one place and size [x, y, w, h] to another
+const move = (step, a, b, css, html, t, dur, o = {}) => { const el = wrap(`<div class="abs" style="${css}">${html}</div>`, o.show || s1(step), o.from || 0), f = r => ({ left: r[0] + "px", top: r[1] + "px", width: r[2] + "px", height: r[3] + "px" }); return anim(el, step, [f(a), f(b)], { delay: t, dur, ease: "ease-in-out" }); };
+// html that is visible from `from` on and disappears at t
+const fade = (step, html, from, t, o = {}) => anim(wrap(`<div class="abs" style="left:0;top:0">${html}</div>`, o.show || s1(step), from), step, [{ opacity: 1 }, { opacity: 0 }], { delay: t, dur: o.dur || 300 });
+const path = (step, d, t, dur, c = Q, w = 5, o = {}) => { const el = wrap(`<svg class="chart" style="${px(0, 0, 1920, 1080)}"><path pathLength="1" d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-dasharray="1"/></svg>`, o.show || s1(step), t); return anim(el.firstElementChild, step, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { delay: t, dur, ease: o.ease || "ease-out" }); };
+// a line through screen points, drawn by a moving dot; returns the time at which each point is reached. o.ease "linear" for time axes
+const trace = (step, pts, t, dur, c, o = {}) => { const e = o.ease || "ease-in-out", L = [0]; path(step, "M" + pts.map(p => p.map(n => n.toFixed(1)).join(",")).join("L"), t, dur, c, 6, { ...o, ease: e }); pts.forEach((p, i) => i && L.push(L[i - 1] + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]))); const f = L.map(l => l / L[L.length - 1]);
+  travel(step, dot(c, 26), pts.map((p, i) => [...p, t + f[i] * dur]), { ease: "linear", show: o.show }); MOVES[MOVES.length - 1].t.easing = e; return f.map(v => { if (e === "linear") return t + v * dur; let a = 0, b = 1; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; m * m * (3 - 2 * m) < v ? a = m : b = m; } return t + a * dur; }); };
+const dot = (c = hx.b, z = 36) => `<div style="width:${z}px;height:${z}px;border-radius:50%;background:${c}"></div>`;
+const blk = (w, h, c, t = "", z = 32, o = "") => `<div style="width:${w}px;height:${h}px;border-radius:10px;background:${c};font:700 ${z}px/1 Inter;display:flex;align-items:center;justify-content:center;${o}">${t}</div>`;
+// numbers with decimals or commas that change until the last one stays
+const roll = (step, x, y, w, vals, t, dur, o = {}) => vals.forEach((v, i) => { const n = vals.length, el = wrap(`<div class="abs" style="${px(x, y, w)}text-align:${o.align || "center"};font-size:${o.size || 70}px;font-weight:700;white-space:nowrap;color:${o.color || "var(--text)"}">${v}</div>`, s1(step), t), a = i / n, b = (i + 1) / n; anim(el, step, [{ opacity: i ? 0 : 1, offset: 0 }, { opacity: i ? 0 : 1, offset: a }, { opacity: 1, offset: a }, ...(i < n - 1 ? [{ opacity: 1, offset: b }, { opacity: 0, offset: b }, { opacity: 0, offset: 1 }] : [{ opacity: 1, offset: 1 }])], { delay: t, dur }); });
+const vals = (end, n, f, clock) => Array.from({ length: n + 1 }, (_, i) => f(end * (clock ? i / n : 1 - Math.pow(1 - i / n, 3))));
+// a switch that is turned on (or off) at time t
+const toggle = (step, x, y, t, on = true, from = 0) => { cell(step, x, y, 120, 60, on ? hx.d : hx.g, on ? hx.g : hx.d, t, { r: 30, from }); const k = wrap(`<div class="abs" style="${px(x + 6, y + 6, 48, 48)}background:#eef0f3;border-radius:50%"></div>`, s1(step), from); anim(k, step, [{ transform: `translateX(${on ? 0 : 60}px)` }, { transform: `translateX(${on ? 60 : 0}px)` }], { delay: t, dur: 300, ease: "ease-in-out" }); };
+// a column of icons, words or boxes in the middle of a rectangle: used for labels under things
+const lab = (x, y, w, t, sh, d, o = {}) => txt(x, y, t, sh, { w, center: true, size: 34, bold: true, delay: d, ...o });
+const hatch = (c = "255,138,128") => `background:repeating-linear-gradient(45deg,rgba(${c},.28) 0 8px,transparent 8px 20px);border:3px dashed rgb(${c});`;
+// an arrow from (x1, y1) to (x2, y2), drawn at time t
+const arrow = (step, x1, y1, x2, y2, t, c = MU, o = {}) => { const a = Math.atan2(y2 - y1, x2 - x1), p = (d, s) => `${x2 - d * Math.cos(a + s)},${y2 - d * Math.sin(a + s)}`; path(step, `M${x1},${y1}L${x2},${y2}`, t, o.dur || 400, c, o.w || 5, o); path(step, `M${p(22, .45)}L${x2},${y2}L${p(22, -.45)}`, t + (o.dur || 400) - 100, 150, c, o.w || 5, o); };
+// axes of a chart: x and y give the screen position of a value
+const axes = (sh, X, Y, xs, ys, xl, yl, o = {}) => { const x0 = o.x0, x1 = o.x1, y0 = Y(ys[0][0]); ys.forEach(([v, t]) => { rect(x0, Y(v) - 1, x1 - x0, 2, v === ys[0][0] ? "var(--muted)" : "var(--line)", sh, o.delay || 0, 0); txt(x0 - 130, Y(v) - 20, t, sh, { w: 112, right: true, size: 30, color: MU, delay: o.delay }); }); xs.forEach(([v, t]) => txt(X(v) - 100, y0 + 14, t, sh, { w: 200, center: true, size: 30, color: MU, delay: o.delay })); txt(x0, y0 + 58, xl, sh, { w: x1 - x0, center: true, size: 32, color: MU, delay: o.delay }); txt(x0 - 100, Y(ys[ys.length - 1][0]) - 62, yl, sh, { size: 32, color: MU, delay: o.delay }); };
+// a small repeatable random number (Math.random would change the picture in every render)
+// length of the speech of a step in ms, about 1 s after the last cue if it is not known
+const SPOKEN = s => at(s, (CUES[SCENE]?.[s] || [0]).length) + 400;
+const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;

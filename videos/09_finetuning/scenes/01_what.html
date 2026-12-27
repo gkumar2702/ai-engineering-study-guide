@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><title>1 · What fine-tuning changes</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="cues.js"></script><script src="../../build/kit.js"></script>
+<script>const SCENE = "01_what", F = FIGURES;</script><script src="helpers.js"></script>
+<script>
+chapter("1 · What fine-tuning changes");
+heads({ 0: "A message becomes data", 1: "Three ways to change a model", 2: "What training does", 3: "Not from zero", 4: "What we will do", 5: "The plan" });
+const J1 = `{<span class="q">"intent"</span>: "track", <span class="q">"order_id"</span>: "A1234"}`;
+// a block of weights: rows x cols cells; returns the screen position of each
+const grid = (x, y, cols, rows, z, g) => Array.from({ length: cols * rows }, (_, i) => [x + i % cols * (z + g), y + Math.floor(i / cols) * (z + g)]);
+// 0
+{ const [a, b, c] = ats(0, 3); box(100, 230, 800, 130, "", "0-0", 0, { c: C1 }); put(0, 170, 295, ic("mail", 70, KEY), 0); typed(0, 240, 268, "Status of package A1234?", 700, 1900, { size: 46, bold: true });
+  box(1080, 230, 740, 330, "", "0-0", a, {}); txt(1120, 245, "our program needs", "0-0", { size: 34, color: MU, delay: a }); [["What does the customer want?", 310, a + 1300], ["Which order?", 440, b]].forEach(([t, y, d]) => { txt(1120, y, t, "0-0", { size: 32, delay: d }); box(1120, y + 44, 660, 66, "", "0-0", d, { dash: true, bg: "transparent", r: 10 }); });
+  travel(0, chip("track", "var(--query)", 40), [[420, 290, a + 2300], [1450, 387, a + 3100]]); travel(0, chip("A1234", "var(--query)", 40), [[720, 290, b + 300], [1450, 517, b + 1100]]);
+  box(420, 640, 1080, 120, "", "0-0", c, { c: OK }); wrap(`<div class="mono abs" style="${px(460, 675)}font-size:40px;white-space:pre">${J1}</div>`, "0-0", c + 500); arrow(0, 500, 370, 700, 630, c, KEY); arrow(0, 1450, 570, 1250, 630, c + 300, KEY); lab(420, 590, 1080, "JSON", "0-0", c, { color: OK });
+  for (let i = 0; i < 11; i++) { const t = c + 2100 + i * 230; travel(0, ic("mail", 54, KEY), [[60, 880, t], [900, 880, t + 1100]], { gone: t + 1000, ease: "linear" }); travel(0, `<div class="mono" style="font-size:36px;font-weight:700;color:var(--value)">{ }</div>`, [[1020, 880, t + 1100], [1860, 880, t + 2200]], { gone: t + 2100, ease: "linear" }); }
+  put(0, 960, 880, ic("bot", 110), c + 1800); note("Example. This shop and its messages are invented", "0-0"); }
+// 1
+{ const [a, b, c, d] = ats(1, 4), G = grid(1010, 330, 12, 9, 46, 10); box(980, 300, 700, 540, "", "1-1", 0, { bg: "transparent", c: "var(--line)" }); lab(980, 240, 700, "the model", "1-1", 0, { size: 40 }); const r = rnd(7);
+  G.forEach(([x, y], i) => { const v = r(), k = r(); cell(1, x, y, 46, 46, ["#24405f", "#2f6099", "#39414d"][i % 3], v < .75 ? ["#c98500", "#ffb454", "#8a5f0c"][Math.floor(k * 3)] : "#39414d", c + 700 + i % 12 * 90 + Math.floor(i / 12) * 60, { dur: 500 }); });
+  lab(980, 860, 700, "its weights", "1-1", c, { size: 40, color: Q });
+  [["pen", "1. Change the prompt", a, 260], ["db", "2. Give it documents (RAG)", b, 480], ["tool", "3. Change the weights", c, 700]].forEach(([i, t, dl, y], k) => { node(100, y, 620, 180, i, t, "1-1", dl, { c: k === 2 ? C2 : C1, size: 40, icon: 66 }); if (k < 2) for (let n = 0; n < 5; n++) travel(1, k ? ic("doc", 50, KEY) : blk(90, 16, hx.b), [[730, y + 90, dl + 600 + n * 260], [960, 560, dl + 1500 + n * 260]], { gone: dl + 1450 + n * 260 }); });
+  arrow(1, 730, 790, 965, 700, c + 400, Q); mid("Fine-tuning: change the weights with your own examples", 925, "1-1", d, { color: Q, size: 44 }); }
+// 2: probability of the right answer rises while weights move
+{ const [a, b, c, d] = ats(2, 4), r = rnd(11), N = 14; lab(700, 215, 520, "some of its weights", "2-2", 0, { size: 36 }); rect(700, 620, 520, 3, MU, "2-2", 0, 0);
+  for (let i = 0; i < N; i++) { const h0 = 60 + r() * 260, h1 = Math.max(30, h0 + (r() - .5) * 60), h2 = Math.max(30, h1 + (r() - .5) * 200), x = 706 + i * 37, el = wrap(`<div class="abs" style="${px(x, 280, 30, 340)}background:${hx.b};border-radius:5px 5px 0 0;transform-origin:bottom"></div>`, "2-2", 0); const k = h => `scaleY(${h / 340})`, T = d + 1000 - c; anim(el, 2, [{ transform: k(h0) }, { transform: k(h1), offset: 700 / T }, { transform: k(h1), offset: (d - c) / T }, { transform: k(h2) }], { delay: c, dur: T, ease: "ease-in-out" }); }
+  box(100, 290, 440, 120, "“Status of A1234?”", "2-2", a, { c: C1, size: 38 }); arrow(2, 545, 350, 690, 400, a + 300, KEY); arrow(2, 1225, 440, 1330, 440, a + 1000, KEY); lab(100, 235, 440, "example", "2-2", a, { color: KEY });
+  const P = [["track", .22, .3, .97, hx.g], ["cancel", .41, .37, .01, hx.d], ["refund", .37, .33, .02, hx.d]]; lab(1350, 215, 470, "answer of the model", "2-2", a + 1000); P.forEach(([l, p0, p1, p2, col], i) => { const y = 290 + i * 112; txt(1340, y + 8, l, "2-2", { size: 36, w: 130, right: true, delay: a + 1000 }); const T = d + 1000 - c, el = wrap(`<div class="abs" style="${px(1490, y, 330, 64)}background:${col};border-radius:6px;transform-origin:left"></div>`, "2-2", a + 1000); anim(el, 2, [{ transform: `scaleX(${p0})` }, { transform: `scaleX(${p1})`, offset: 700 / T }, { transform: `scaleX(${p1})`, offset: (d - c) / T }, { transform: `scaleX(${p2})` }], { delay: c, dur: T, ease: "ease-in-out" }); });
+  put(2, 1300, 322, tick(56), b + 500); txt(1240, 640, "right answer: track", "2-2", { size: 38, bold: true, color: OK, w: 580, center: true, delay: b }); flash(2, 1330, 280, 500, 84, b + 300, OK);
+  const msgs = 24; for (let i = 0; i < msgs; i++) travel(2, blk(58, 34, i % 3 ? hx.b : hx.o), [[80 + i % 20 * 30, 790 + (i % 5) * 36, d + i * 70], [660, 470, d + 700 + i * 70]], { gone: d + 640 + i * 70 }); mid("many examples → a new behaviour", 830, "2-2", d + 1600, { size: 50, color: Q }); note("Illustration", "2-2"); }
+// 3
+{ const [a, b, c] = ats(3, 3), r = rnd(5); node(1250, 330, 400, 300, "brain", "Model", "3-3", 0, { c: C1, size: 44, icon: 110 }); lab(100, 225, 1000, "first training: huge amounts of text", "3-3", a, { size: 40 });
+  swarm(3, Array.from({ length: 170 }, (_, i) => { const x = 110 + r() * 900, y = 310 + r() * 340, g0 = rect(x - 13, y - 13, 26, 26, "#1e2733", "3-3", a, 6), t = a + 300 + i * 22; return { pts: [[x, y, a], [x, y, t], [1260, 480, t + 700]], gone: t + 600, c: i % 4 ? hx.b : hx.d }; }), 26); lab(100, 660, 1000, "for example 2 trillion tokens", "3-3", a + 2600, { color: KEY, size: 40 });
+  flash(3, 1240, 320, 420, 320, b + 200, Q); lab(1150, 655, 600, "fine-tuning starts here", "3-3", b, { color: Q, size: 40 }); lab(100, 770, 1000, "fine-tuning: your examples", "3-3", c, { size: 40 });
+  swarm(3, Array.from({ length: 12 }, (_, i) => ({ pts: [[380 + i * 38, 860, c + 200 + i * 40], [380 + i * 38, 860, c + 1200 + i * 150], [1300, 620, c + 1900 + i * 150]], c: hx.o, gone: c + 1850 + i * 150 })), 26); lab(100, 900, 1000, "a few hundred to a few thousand", "3-3", c + 700, { color: Q, size: 40 }); note("2 trillion tokens: SmolLM2-135M, the small model that we use (model card)", "3-3"); }
+// 4
+{ const [a, b, c] = ats(4, 3); node(100, 300, 420, 330, "bot", "SmolLM2-135M", "4-4", 0, { c: C1, size: 40, icon: 120, sub: "open licence" }); counter(4, 600, 330, 900, 0, 135, a, 1400, { size: 150, align: "left", post: " million" }); txt(600, 520, "weights", "4-4", { size: 50, bold: true, delay: a + 300 });
+  const B = [["Examples in<br>the prompt", b, C1], ["Full<br>fine-tuning", c, C2], ["LoRA, some<br>layers", c + 500, C2], ["LoRA, all<br>large layers", c + 1000, C2], ["4 bits<br>and LoRA", c + 1500, C2]]; B.forEach(([t, dl, col], i) => { box(100 + i * 350, 720, 320, 180, t, "4-4", dl, { c: col, size: 38 }); arrow(4, 310, 640, 260 + i * 350, 712, dl, col); }); note("Laptop: Apple M3 with 8 GB of memory", "4-4"); }
+// 5
+{ const t = [at(5, 1), at(5, 2), at(5, 3), at(5, 4), at(5, 5), at(5, 6)]; [["Is it the right tool?", "2", t[0], "list"], ["Training, LoRA, memory", "3 – 5", t[1], "brain"], ["Our test", "6", t[2], "chart"], ["The data", "7 – 8", t[3], "db"], ["Preferences and scores", "9 – 10", t[4], "star"], ["Into the service", "11 – 12", t[5], "server"]].forEach(([l, ch, d, i], k) => { const x = 100 + k % 3 * 590, y = 260 + Math.floor(k / 3) * 350; node(x, y, 540, 270, i, l, "5-5", d, { c: k === 3 ? C2 : C1, size: 42, icon: 90, sub: "chapter" + (ch.length > 1 ? "s " : " ") + ch }); if (k % 3) arrow(5, x - 48, y + 135, x - 6, y + 135, d, MU); }); path(5, "M1550,535V570H370V600", t[3] - 200, 500, MU, 5); }
+</script>
+<script src="../../build/player.js"></script>
