@@ -123,6 +123,9 @@ SAY = {
     r"\bQ&A\b": "Q and A",
     r"\bQwen\b": "Kwen",
     r"\bA1001\b": "A one thousand and one",
+    r"\bGPT-2\b": "G P T two",
+    r"\bSHAP\b": "shap",
+    r"\bShapley\b": "Shaplee",
 }
 _model = None
 
