@@ -718,7 +718,7 @@ When the task has a result you can check automatically, the model gets it right 
 The options changed in December 2026 (checked on 20 Dec 2026):
 - **OpenAI** shut down its self-serve fine-tuning API on 15 Dec 2026; the job endpoints now return 410. Models already fine-tuned keep serving until their base model shuts down ([deprecations](https://developers.openai.com/api/docs/deprecations)).
 - **Microsoft Foundry**, which now includes Azure OpenAI, still documents supervised fine-tuning through its Managed Training ([fine-tuning guide](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/fine-tuning)).
-- **Google Vertex AI** offers supervised tuning for several Gemini models, including Gemini 3.8 Flash and 3.5 Flash ([supported models](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini-use-supervised-tuning)).
+- **Gemini Enterprise Agent Platform (formerly Vertex AI)** offers supervised tuning for several Gemini models, including Gemini 3.8 Flash and 3.5 Flash ([supported models](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini-use-supervised-tuning)).
 - **Amazon Bedrock** offers supervised fine-tuning, reinforcement fine-tuning and distillation. The only Claude model in its fine-tuning table is Claude 3 Haiku, in us-west-2, a model Anthropic retired on its own platforms in April 2026 ([Bedrock fine-tuning](https://docs.aws.amazon.com/bedrock/latest/userguide/custom-model-fine-tuning.html)).
 - **The Claude API** itself documents no fine-tuning.
 - **Open models** with LoRA or QLoRA ([9.12.6](#9126-the-same-with-peft-and-trl)), trained on your own GPUs or a GPU cloud.
