@@ -31,6 +31,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../01-llm-basics.md#common-misconceptions) and answer each one
 - [ ] Read [1.1 How one request flows through the model](../01-llm-basics.md#11-how-one-request-flows-through-the-model)
 - [ ] Read [1.2 Key concepts](../01-llm-basics.md#12-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [LLM Basics: How a Large Language Model Works, Step by Step](https://youtu.be/rd89_vralvo) (33 min)
 
 ## 2. Depth and videos
 

@@ -29,6 +29,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../07-ai-security.md#common-misconceptions) and answer each one
 - [ ] Read [7.1 Threat model](../07-ai-security.md#71-threat-model)
 - [ ] Read [7.3 Key concepts](../07-ai-security.md#73-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [AI Security Explained: Prompt Injection, Data Leaks and Safe AI Agents](https://youtu.be/PeimmbL8Pc0) (28 min)
 
 ## 2. Depth and videos
 

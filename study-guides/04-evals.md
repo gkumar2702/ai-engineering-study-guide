@@ -29,6 +29,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../04-evals.md#common-misconceptions) and answer each one
 - [ ] Read [4.1 The eval loop](../04-evals.md#41-the-eval-loop)
 - [ ] Read [4.3 Key concepts](../04-evals.md#43-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [LLM Evals Explained: Test Sets, LLM Judges, Statistics, RAG and Agent Evals](https://youtu.be/ICwgSHPL8eU) (32 min)
 
 ## 2. Depth and videos
 

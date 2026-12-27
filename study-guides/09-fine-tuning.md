@@ -31,6 +31,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../09-fine-tuning.md#common-misconceptions) and answer each one
 - [ ] Read [9.1 Prompting, RAG or fine-tuning](../09-fine-tuning.md#91-prompting-rag-or-fine-tuning)
 - [ ] Read [9.3 Key concepts](../09-fine-tuning.md#93-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [Fine-Tuning Explained: LoRA, QLoRA, DPO, and When You Don't Need Them](https://youtu.be/dJKAY3pOVkw) (34 min)
 
 ## 2. Depth and videos
 

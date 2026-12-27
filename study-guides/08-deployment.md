@@ -31,6 +31,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../08-deployment.md#common-misconceptions) and answer each one
 - [ ] Read [8.1 API or self-hosting](../08-deployment.md#81-api-or-self-hosting)
 - [ ] Read [8.3 Key concepts](../08-deployment.md#83-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [LLM Deployment Explained: GPU Memory, Batching, Scaling and Safe Releases](https://youtu.be/AeRX1yhlo7w) (35 min)
 
 ## 2. Depth and videos
 

@@ -29,6 +29,7 @@ If the livestream clashes with the morning, keep the study block and watch the r
 - [ ] Cover the "What is true" column of [Common misconceptions](../03-ai-agents-memory-and-mcp.md#common-misconceptions) and answer each one
 - [ ] Read [3.1 Workflows vs agents](../03-ai-agents-memory-and-mcp.md#31-workflows-vs-agents)
 - [ ] Read [3.3 Key concepts](../03-ai-agents-memory-and-mcp.md#33-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [AI Agents Explained: Tools, MCP, Memory, Safe Actions and robots.txt](https://youtu.be/bmxkaaWjA6M) (34 min)
 
 ## 2. Depth and videos
 

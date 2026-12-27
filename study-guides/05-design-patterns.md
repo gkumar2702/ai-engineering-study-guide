@@ -31,6 +31,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../05-design-patterns.md#common-misconceptions) and answer each one
 - [ ] Read [5.1 The seven patterns at a glance](../05-design-patterns.md#51-the-seven-patterns-at-a-glance)
 - [ ] Read [5.3 Key concepts](../05-design-patterns.md#53-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [LLM Design Patterns Explained: Caching, Guardrails, User Feedback and Observability](https://youtu.be/GR6AqHK4zaw) (28 min)
 
 ## 2. Depth and videos
 

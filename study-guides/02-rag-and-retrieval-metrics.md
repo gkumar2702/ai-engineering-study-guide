@@ -31,6 +31,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../02-rag-and-retrieval-metrics.md#common-misconceptions) and answer each one
 - [ ] Read [2.1 The RAG pipeline](../02-rag-and-retrieval-metrics.md#21-the-rag-pipeline)
 - [ ] Read [2.2 Key concepts](../02-rag-and-retrieval-metrics.md#22-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [RAG Explained: Chunking, Vector Search, Reranking and Evaluation, Step by Step](https://youtu.be/8ybST_Ywjqs) (33 min)
 
 ## 2. Depth and videos
 

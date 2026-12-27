@@ -10,20 +10,20 @@ The topics come from a list of 160+ concepts across 8 areas (20 per area, each a
 
 ## Contents
 
-| # | Topic | Start with | Contents | Videos |
-| --- | --- | --- | --- | --- |
-| 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 26 concepts, 24 Q&A, 6 code samples | 12 (16.5 h) |
-| 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 24 Q&A, 8 code samples | 8 (10.4 h) |
-| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct, AI crawlers and llms.txt | 30 concepts, 38 Q&A, 10 code samples | 10 (6.2 h) |
-| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 29 concepts, 28 Q&A, 5 code samples | 8 (5.1 h) |
-| 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 25 concepts, 27 Q&A, 6 code samples | 8 (3 h) |
-| 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 28 Q&A, 6 code samples | 10 (6.3 h) |
-| 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 27 concepts, 29 Q&A, 4 code samples | 7 (3.9 h) |
-| 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching, model pinning | 27 concepts, 33 Q&A, 10 code samples | 6 (1.8 h) |
-| 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback, RL environments | 26 concepts, 43 Q&A, 16 code samples | 13 (6.4 h) |
-| 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 27 Q&A, 6 code samples | 12 (4.3 h) |
-| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 29 Q&A, 7 code samples | 9 (11.8 h) |
-| 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 30 Q&A, 9 code samples | 11 (8.2 h) |
+| # | Topic | Start with | Contents | Videos | Lesson video |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 26 concepts, 24 Q&A, 6 code samples | 12 (16.5 h) | [33 min](https://youtu.be/rd89_vralvo) |
+| 2 | [RAG and retrieval metrics](02-rag-and-retrieval-metrics.md) | Embeddings, cosine similarity, chunking | 22 concepts, 24 Q&A, 8 code samples | 8 (10.4 h) | [33 min](https://youtu.be/8ybST_Ywjqs) |
+| 3 | [AI agents, memory and MCP](03-ai-agents-memory-and-mcp.md) | Tool calling, agent loop, ReAct, AI crawlers and llms.txt | 30 concepts, 38 Q&A, 10 code samples | 10 (6.2 h) | [34 min](https://youtu.be/bmxkaaWjA6M) |
+| 4 | [Evals](04-evals.md) | Golden datasets, error analysis, LLM as a judge | 29 concepts, 28 Q&A, 5 code samples | 8 (5.1 h) | [32 min](https://youtu.be/ICwgSHPL8eU) |
+| 5 | [Seven AI engineering design patterns](05-design-patterns.md) | RAG, caching, guardrails | 25 concepts, 27 Q&A, 6 code samples | 8 (3 h) | [28 min](https://youtu.be/GR6AqHK4zaw) |
+| 6 | [AI system design](06-ai-system-design.md) | Model routing, fallbacks, semantic caching | 25 concepts, 28 Q&A, 6 code samples | 10 (6.3 h) | [29 min](https://youtu.be/eyj_TWrQY6E) |
+| 7 | [AI security](07-ai-security.md) | Prompt injection, indirect injection, jailbreaks | 27 concepts, 29 Q&A, 4 code samples | 7 (3.9 h) | [28 min](https://youtu.be/PeimmbL8Pc0) |
+| 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching, model pinning | 27 concepts, 33 Q&A, 10 code samples | 6 (1.8 h) | [35 min](https://youtu.be/AeRX1yhlo7w) |
+| 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback, RL environments | 26 concepts, 43 Q&A, 16 code samples | 13 (6.4 h) | [34 min](https://youtu.be/dJKAY3pOVkw) |
+| 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 27 Q&A, 6 code samples | 12 (4.3 h) | [34 min](https://youtu.be/3jfcZvQYEvE) |
+| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 29 Q&A, 7 code samples | 9 (11.8 h) | not uploaded yet |
+| 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 30 Q&A, 9 code samples | 11 (8.2 h) | not uploaded yet |
 
 **[Weekly study guides](study-guides/README.md):** one page per topic with tick boxes for each session, every interview question, and the week's case study.
 

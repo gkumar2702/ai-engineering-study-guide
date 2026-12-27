@@ -31,6 +31,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../10-backend.md#common-misconceptions) and answer each one
 - [ ] Read [10.1 The request path of an AI service](../10-backend.md#101-the-request-path-of-an-ai-service)
 - [ ] Read [10.2 Key concepts](../10-backend.md#102-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [Backend for AI Engineers: APIs, Postgres, Caching, Queues, and Streaming](https://youtu.be/3jfcZvQYEvE) (34 min)
 
 ## 2. Depth and videos
 

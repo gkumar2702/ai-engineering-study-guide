@@ -31,6 +31,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../06-ai-system-design.md#common-misconceptions) and answer each one
 - [ ] Read [6.1 How to run a design interview](../06-ai-system-design.md#61-how-to-run-a-design-interview)
 - [ ] Read [6.3 Key concepts](../06-ai-system-design.md#63-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [AI System Design Explained: Cost, Rate Limits, Model Routing, Retries and Outages](https://youtu.be/eyj_TWrQY6E) (29 min)
 
 ## 2. Depth and videos
 
