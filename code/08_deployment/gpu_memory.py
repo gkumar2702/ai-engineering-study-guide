@@ -34,12 +34,13 @@ PRECISION = {"FP16/BF16": 2, "INT8/FP8": 1, "INT4": 0.5}
 
 
 def concurrency(model: Model, gpu_gb: float, weight_bytes: float, context_tokens: int,
-                utilization: float = 0.9, overhead_gb: float = 2.0) -> tuple[float, int]:
+                utilization: float = 0.9, overhead_gb: float = 2.0, gpus: int = 1) -> tuple[float, int]:
     """KV cache budget in GB and the number of sequences of context_tokens that fit in it.
+    gpu_gb is the memory of all GPUs together; overhead_gb is needed on each of them.
     utilization 0.9 is a conservative share of GPU memory (vLLM's gpu_memory_utilization defaults to 1.0 with its
     extensible KV cache, on by default on CUDA and ROCm, and 0.92 otherwise); overhead covers activations and the
     CUDA context."""
-    budget = gpu_gb * utilization - model.weights_gb(weight_bytes) - overhead_gb
+    budget = gpu_gb * utilization - model.weights_gb(weight_bytes) - overhead_gb * gpus
     if budget <= 0:
         return budget, 0
     return budget, int(budget * GB // (model.kv_bytes_per_token() * context_tokens))
@@ -68,10 +69,10 @@ if __name__ == "__main__":
               f"{m.kv_bytes_per_token() / 1024:>10.0f} KiB{m.kv_bytes_per_token() * 8192 / GB:>14.2f} GB")
     mha = Model("Llama-3.1-8B if every head kept its own K and V", 8.03, 32, 32, 128)
     print(f"\nWithout grouped-query attention (32 KV heads instead of 8): {mha.kv_bytes_per_token() / 1024:.0f} KiB per token")
-    print("\nConcurrent 4k-token requests that fit (90% of GPU memory, 2 GB overhead, FP16 KV cache):")
+    print("\nConcurrent 4k-token requests that fit (90% of GPU memory, 2 GB overhead per GPU, FP16 KV cache):")
     for m, gpu, prec in [(MODELS[2], 24, "FP16/BF16"), (MODELS[2], 80, "FP16/BF16"), (MODELS[2], 24, "INT4"),
                          (MODELS[3], 80, "FP16/BF16"), (MODELS[3], 80, "INT4"), (MODELS[3], 160, "FP16/BF16"),
                          (MODELS[3], 320, "FP16/BF16")]:
-        budget, n = concurrency(m, gpu, PRECISION[prec], 4096)
+        budget, n = concurrency(m, gpu, PRECISION[prec], 4096, gpus=max(1, gpu // 80))
         note = "does not fit" if n == 0 else f"{n:>4} requests"
         print(f"  {m.name:<14} {prec:<9} weights on {gpu:>3} GB{"" if gpu <= 80 else f" ({gpu // 80} GPUs)":<9}: KV budget {budget:6.1f} GB -> {note}")

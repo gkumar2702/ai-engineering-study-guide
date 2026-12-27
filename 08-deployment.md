@@ -39,7 +39,7 @@ Deployment questions cover two paths: calling a hosted model through an API, or 
 
 ## 8.1 API or self-hosting
 
-| Factor | Hosted API (Claude, other providers, or the same models through Bedrock or Vertex AI) | Self-hosted open model (vLLM, SGLang, TensorRT-LLM on your GPUs) |
+| Factor | Hosted API (Claude, other providers, or the same models through Amazon Bedrock or Google's Gemini Enterprise Agent Platform, formerly Vertex AI) | Self-hosted open model (vLLM, SGLang, TensorRT-LLM on your GPUs) |
 | --- | --- | --- |
 | Quality | Frontier models | Open models; often enough for narrow tasks, especially after fine-tuning |
 | Cost shape | Per token; no cost when idle | Per GPU-hour; cost per request depends on utilization ([8.12.5](#8125-cost-per-1000-requests)) |
@@ -135,7 +135,7 @@ Results from [8.12.1](#8121-gpu-memory-calculator):
 | Model | FP16 weights | INT4 weights | KV cache per token | Concurrent 4k-token requests |
 | --- | --- | --- | --- | --- |
 | Llama 3.1 8B | 16.1 GB | 4.0 GB | 128 KiB | 6 on 24 GB, 100 on 80 GB, 29 on 24 GB with INT4 weights |
-| Llama 3.1 70B | 141 GB | 35 GB | 320 KiB | Doesn't fit on 80 GB in FP16; 25 with INT4 weights; 107 on four 80 GB GPUs |
+| Llama 3.1 70B | 141 GB | 35 GB | 320 KiB | Doesn't fit on 80 GB in FP16; 25 with INT4 weights; 103 on four 80 GB GPUs |
 
 ## 8.5 Inference optimizations
 
@@ -164,7 +164,7 @@ Results from [8.12.1](#8121-gpu-memory-calculator):
 | [Text Generation Inference](https://github.com/huggingface/text-generation-inference) | Hugging Face's server | Existing deployments only; the repository is now archived |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ollama](https://github.com/ollama/ollama) | C/C++ inference with [GGUF](https://huggingface.co/docs/hub/gguf) files, CPU and Apple GPU support | Laptops, edge devices, local development |
 | [KServe](https://kserve.github.io/website/), [Ray Serve](https://docs.ray.io/en/latest/serve/index.html) | Platforms that run engines on Kubernetes or Ray with scaling and routing | Many models, existing Kubernetes or Ray clusters |
-| Managed endpoints (Bedrock, Vertex AI, cloud GPU platforms) | The provider runs the servers; some offer open models and serverless GPUs | Self-hosted models without running the infrastructure |
+| Managed endpoints (Bedrock, Gemini Enterprise Agent Platform, cloud GPU platforms) | The provider runs the servers; some offer open models and serverless GPUs | Self-hosted models without running the infrastructure |
 
 **GGUF and local models.** GGUF stores tensors and metadata (tokenizer, architecture, quantization type) in one file. Quantization types are named by bits and method, such as Q4_K (4-bit weights in blocks of 32 with 6-bit scales, about 4.5 bits per weight) and Q8_0. A 7–8B model at Q4 needs about 5 GB and runs on a laptop at interactive speed, which is useful for development, offline use and data that can't leave the device.
 
@@ -176,7 +176,7 @@ Results from [8.12.1](#8121-gpu-memory-calculator):
 | [Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) | Content filters (including prompt attacks), denied topics, word filters, filters that block or mask sensitive information such as PII, contextual grounding checks (is the answer supported by the source?) and Automated Reasoning checks against written rules, on inputs and outputs | Input and output checks in [topic 5](05-design-patterns.md#55-guardrails-and-defensive-ux) and [topic 7](07-ai-security.md) |
 | [AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | Runs agents in production: a serverless runtime with session isolation, short- and long-term memory, a gateway that turns APIs and Lambda functions into MCP tools, identity, a code interpreter, a browser, and observability. It works with LangGraph, CrewAI and other frameworks, and with models outside Bedrock. Newer components add policies, evaluations and a registry | The agent loop, memory and MCP plumbing in [topic 3](03-ai-agents-memory-and-mcp.md) |
 
-Google Cloud's Vertex AI and Microsoft's Azure AI Foundry offer the same kinds of services. The trade-off is the usual one for managed services: faster to start and inside your cloud's access controls and contracts, but less control over each stage (chunking, reranking, prompts) and a closer tie to one cloud.
+Google Cloud's Gemini Enterprise Agent Platform (formerly Vertex AI) and Microsoft's Azure AI Foundry offer the same kinds of services. The trade-off is the usual one for managed services: faster to start and inside your cloud's access controls and contracts, but less control over each stage (chunking, reranking, prompts) and a closer tie to one cloud.
 
 ## 8.7 Scaling: autoscaling, cold starts, regions
 
@@ -354,7 +354,7 @@ When one or more of these holds: data must stay in your environment; volume on a
 <details>
 <summary><b>Q2. Compare the cost of self-hosting with an API for a given workload.</b></summary>
 
-API cost per request = tokens × prices. Self-hosted cost per request = GPU cost per hour ÷ requests served per hour, and requests served depends on throughput at your latency target times utilization. In [8.12.5](#8125-cost-per-1000-requests), with 1,500 input and 300 output tokens, Claude Haiku 5.5 costs $0.30 per 1,000 requests. An assumed $3-per-hour GPU serving an 8B model at 10 requests a second costs $0.09 per 1,000 at 90% utilization, but $0.83 at 10%. Two always-on replicas cost $144 a day, equal to Haiku at 480,000 requests a day. Below that volume the API is cheaper, before counting engineering time; against Sonnet 5.5 the break-even is 24,000 requests a day, but then the comparison is also a quality question. Measure your real throughput before deciding.
+API cost per request = tokens × prices. Self-hosted cost per request = GPU cost per hour ÷ requests served per hour, and requests served depends on throughput at your latency target times utilization. In [8.12.5](#8125-cost-per-1000-requests), with 1,500 input and 300 output tokens, Claude Haiku 5.5 costs $0.30 per 1,000 requests. An assumed $4.50-per-hour GPU serving an 8B model at 10 requests a second costs $0.14 per 1,000 at 90% utilization, but $1.25 at 10%. Two always-on replicas cost $216 a day, equal to Haiku at 720,000 requests a day. Below that volume the API is cheaper, before counting engineering time; against Sonnet 5.5 the break-even is 36,000 requests a day, but then the comparison is also a quality question. Measure your real throughput before deciding.
 
 </details>
 
@@ -375,7 +375,7 @@ For development without a GPU server, for offline or on-device use (laptops, pho
 <details>
 <summary><b>Q5. When would you use a managed platform such as AWS Bedrock instead of calling a model provider's API directly, or instead of self-hosting?</b></summary>
 
-Use **Bedrock (or Vertex AI)** when the company already runs on that cloud: requests stay inside its network and region, access goes through existing IAM roles, usage is on the same bill and committed spend, and security review is shorter because the cloud provider is already approved. You also get several model families behind one API, so switching or adding a fallback model is a configuration change, plus managed services for RAG (Knowledge Bases), guardrails and agents (AgentCore) when the team doesn't want to build them. Call the **provider's API directly** when you need the newest models and features first (they can arrive on the provider's own API before the cloud platforms), or provider-specific features, and the data-handling terms are acceptable. **Self-host** when the reasons in Q1 apply: data can't leave your environment, volume is high and steady, or a small fine-tuned model is enough. The managed RAG and agent services save weeks at the start, but check that you can still tune chunking, reranking and prompts, and run your own evals on them ([topic 4](04-evals.md)); move to your own pipeline when evals show the defaults are the limit.
+Use **Bedrock (or Google's Gemini Enterprise Agent Platform, formerly Vertex AI)** when the company already runs on that cloud: requests stay inside its network and region, access goes through existing IAM roles, usage is on the same bill and committed spend, and security review is shorter because the cloud provider is already approved. You also get several model families behind one API, so switching or adding a fallback model is a configuration change, plus managed services for RAG (Knowledge Bases), guardrails and agents (AgentCore) when the team doesn't want to build them. Call the **provider's API directly** when you need the newest models and features first (they can arrive on the provider's own API before the cloud platforms), or provider-specific features, and the data-handling terms are acceptable. **Self-host** when the reasons in Q1 apply: data can't leave your environment, volume is high and steady, or a small fine-tuned model is enough. The managed RAG and agent services save weeks at the start, but check that you can still tune chunking, reranking and prompts, and run your own evals on them ([topic 4](04-evals.md)); move to your own pipeline when evals show the defaults are the limit.
 
 </details>
 
@@ -426,7 +426,7 @@ A small draft model (or extra prediction heads, as in Medusa or EAGLE) proposes 
 <details>
 <summary><b>Q12. A 70B model doesn't fit on one GPU. What are the options?</b></summary>
 
-Quantize the weights (INT4 brings 141 GB down to about 35 GB, which fits on one 80 GB GPU with room for 25 concurrent 4k-token requests); use tensor parallelism to split each layer across 2–8 GPUs in one server (in [8.12.1](#8121-gpu-memory-calculator), two 80 GB GPUs in BF16 leave almost no KV cache room, four leave room for 107 requests); use pipeline parallelism across servers for even larger models; or use a smaller model, possibly fine-tuned or distilled, if evals allow. Tensor parallelism needs fast links between GPUs (NVLink), since GPUs exchange data at every layer.
+Quantize the weights (INT4 brings 141 GB down to about 35 GB, which fits on one 80 GB GPU with room for 25 concurrent 4k-token requests); use tensor parallelism to split each layer across 2–8 GPUs in one server (in [8.12.1](#8121-gpu-memory-calculator), two 80 GB GPUs in BF16 leave no room for the KV cache, four leave room for 103 requests); use pipeline parallelism across servers for even larger models; or use a smaller model, possibly fine-tuned or distilled, if evals allow. Tensor parallelism needs fast links between GPUs (NVLink), since GPUs exchange data at every layer.
 
 </details>
 
@@ -562,7 +562,7 @@ A pinned snapshot ID. An alias can be moved to a new model by the provider, so b
 <details>
 <summary><b>Q30. Your pinned model retires in 60 days. What's your plan?</b></summary>
 
-Week 1: find every place the ID is used (config, code, Bedrock or Vertex deployments, which may have different retirement dates; the provider's usage export helps), choose the replacement the provider recommends or another candidate, and read its migration guide for removed parameters and behaviour changes. Weeks 1–3: run the offline eval set on the new model with the current prompts, look at the failures, and adjust prompts or output parsing where needed; compare cost and latency too. Weeks 3–5: shadow traffic, then a canary with automatic rollback to the old ID, which still works. Promote with at least two weeks left, so there is time to fix a problem found late. Afterwards, remove the old ID from config and add a scheduled check that warns long before the next retirement.
+Week 1: find every place the ID is used (config, code, Bedrock or Gemini Enterprise Agent Platform deployments, which may have different retirement dates; the provider's usage export helps), choose the replacement the provider recommends or another candidate, and read its migration guide for removed parameters and behaviour changes. Weeks 1–3: run the offline eval set on the new model with the current prompts, look at the failures, and adjust prompts or output parsing where needed; compare cost and latency too. Weeks 3–5: shadow traffic, then a canary with automatic rollback to the old ID, which still works. Promote with at least two weeks left, so there is time to fix a problem found late. Afterwards, remove the old ID from config and add a scheduled check that warns long before the next retirement.
 
 </details>
 
@@ -640,12 +640,13 @@ PRECISION = {"FP16/BF16": 2, "INT8/FP8": 1, "INT4": 0.5}
 
 
 def concurrency(model: Model, gpu_gb: float, weight_bytes: float, context_tokens: int,
-                utilization: float = 0.9, overhead_gb: float = 2.0) -> tuple[float, int]:
+                utilization: float = 0.9, overhead_gb: float = 2.0, gpus: int = 1) -> tuple[float, int]:
     """KV cache budget in GB and the number of sequences of context_tokens that fit in it.
+    gpu_gb is the memory of all GPUs together; overhead_gb is needed on each of them.
     utilization 0.9 is a conservative share of GPU memory (vLLM's gpu_memory_utilization defaults to 1.0 with its
     extensible KV cache, on by default on CUDA and ROCm, and 0.92 otherwise); overhead covers activations and the
     CUDA context."""
-    budget = gpu_gb * utilization - model.weights_gb(weight_bytes) - overhead_gb
+    budget = gpu_gb * utilization - model.weights_gb(weight_bytes) - overhead_gb * gpus
     if budget <= 0:
         return budget, 0
     return budget, int(budget * GB // (model.kv_bytes_per_token() * context_tokens))
@@ -662,17 +663,17 @@ Llama-3.1-70B       141.2 GB  70.6 GB  35.3 GB       320 KiB          2.68 GB
 
 Without grouped-query attention (32 KV heads instead of 8): 512 KiB per token
 
-Concurrent 4k-token requests that fit (90% of GPU memory, 2 GB overhead, FP16 KV cache):
+Concurrent 4k-token requests that fit (90% of GPU memory, 2 GB overhead per GPU, FP16 KV cache):
   Llama-3.1-8B   FP16/BF16 weights on  24 GB         : KV budget    3.5 GB ->    6 requests
   Llama-3.1-8B   FP16/BF16 weights on  80 GB         : KV budget   53.9 GB ->  100 requests
   Llama-3.1-8B   INT4      weights on  24 GB         : KV budget   15.6 GB ->   29 requests
   Llama-3.1-70B  FP16/BF16 weights on  80 GB         : KV budget  -71.2 GB -> does not fit
   Llama-3.1-70B  INT4      weights on  80 GB         : KV budget   34.7 GB ->   25 requests
-  Llama-3.1-70B  FP16/BF16 weights on 160 GB (2 GPUs): KV budget    0.8 GB -> does not fit
-  Llama-3.1-70B  FP16/BF16 weights on 320 GB (4 GPUs): KV budget  144.8 GB ->  107 requests
+  Llama-3.1-70B  FP16/BF16 weights on 160 GB (2 GPUs): KV budget   -1.2 GB -> does not fit
+  Llama-3.1-70B  FP16/BF16 weights on 320 GB (4 GPUs): KV budget  138.8 GB ->  103 requests
 ```
 
-The KV cache formula matches the cache gpt2 actually allocated, to the byte. Llama 3.1 70B in BF16 doesn't fit on one 80 GB GPU, and on two it leaves only 0.8 GB for the KV cache, not enough for one 4k-token request. Qwen2.5-3B's cache is a quarter of Qwen3-4B's because it has 2 KV heads instead of 8.
+The KV cache formula matches the cache gpt2 actually allocated, to the byte. Llama 3.1 70B in BF16 doesn't fit on one 80 GB GPU, and on two the weights and the 2 GB of overhead on each GPU already need 1.2 GB more than the 90% that may be used, so nothing is left for the KV cache. Qwen2.5-3B's cache is a quarter of Qwen3-4B's because it has 2 KV heads instead of 8.
 
 ### 8.12.2 Batching and KV cache allocation
 
@@ -834,7 +835,7 @@ File: [`cost_compare.py`](code/08_deployment/cost_compare.py)
 ```python
 IN_TOKENS, OUT_TOKENS = 1500, 300                     # per request (a RAG answer)
 API = {"Claude Haiku 5.5": (0.10, 0.50), "Claude Sonnet 5.5": (2.00, 10.00)}   # $ per million input / output tokens
-GPU_PER_HOUR = 3.00                                   # assumed on-demand price of one 80 GB GPU; check current prices
+GPU_PER_HOUR = 4.50                                   # assumed on-demand price of one 80 GB GPU; check current prices
 GPU_REQ_PER_S = 10                                    # assumed requests/s for an 8B model at the latency target
 MIN_REPLICAS = 2                                      # always on, so one failure doesn't take the service down
 
@@ -865,24 +866,24 @@ mps        32        17.4      1112    1.84s                0.0016
 mps        64        23.0      1470    2.79s                0.0012
 
 Part 2: 1,500 input + 300 output tokens per request
-Assumed GPU: $3.00/hour, 10 requests/s at full load, 2 replicas minimum
+Assumed GPU: $4.50/hour, 10 requests/s at full load, 2 replicas minimum
 
   Claude Haiku 5.5               $  0.300 per 1,000 requests
   Claude Sonnet 5.5              $  6.000 per 1,000 requests
 
   Self-hosted 8B model           utilization  $ per 1,000
-                                         10%        0.833
-                                         25%        0.333
-                                         50%        0.167
-                                         90%        0.093
+                                         10%        1.250
+                                         25%        0.500
+                                         50%        0.250
+                                         90%        0.139
 
-  Sensitivity at 50% utilization: 5 req/s -> $0.333, 10 req/s -> $0.167, 20 req/s -> $0.083
-  2 GPUs cost $144/day; equal to Claude Haiku 5.5 at 480,000 requests/day
-  2 GPUs cost $144/day; equal to Claude Sonnet 5.5 at 24,000 requests/day
+  Sensitivity at 50% utilization: 5 req/s -> $0.500, 10 req/s -> $0.250, 20 req/s -> $0.125
+  2 GPUs cost $216/day; equal to Claude Haiku 5.5 at 720,000 requests/day
+  2 GPUs cost $216/day; equal to Claude Sonnet 5.5 at 36,000 requests/day
   Capacity of 2 GPUs: 1,728,000 requests/day at full load
 ```
 
-Part 1 is measured: batching 64 requests gave about 8× the throughput of one request on the CPU and 28× on the Apple GPU, cutting cost per request by the same factors, while each request took longer. Timings vary between runs: on 13 Dec batch 8 on the Apple GPU ran slower than batch 4, and on 20 Dec it didn't. Part 2 uses assumed GPU prices and throughput: self-hosting beats Claude Haiku 5.5 only above about 28% utilization, and two always-on replicas need 480,000 requests a day to cost less than Haiku. Against Sonnet 5.5 the break-even is 24,000 requests a day, if a small model's quality is good enough for the task.
+Part 1 is measured: batching 64 requests gave about 8× the throughput of one request on the CPU and 28× on the Apple GPU, cutting cost per request by the same factors, while each request took longer. Timings vary between runs: on 13 Dec batch 8 on the Apple GPU ran slower than batch 4, and on 20 Dec it didn't. Part 2 uses assumed GPU prices and throughput: self-hosting beats Claude Haiku 5.5 only above about 42% utilization, and two always-on replicas need 720,000 requests a day to cost less than Haiku. Against Sonnet 5.5 the break-even is 36,000 requests a day, if a small model's quality is good enough for the task.
 
 ### 8.12.6 Canary releases and drift
 
@@ -1191,7 +1192,7 @@ For a lead teaching this topic to analysts and data scientists who know Python, 
 | --- | --- | --- |
 | The GPU's compute speed sets how fast tokens come out | At small batch sizes, memory bandwidth does: each step reads all the weights. An 8B model in BF16 on an H100 needs at least 4.8 ms a step | [8.4](#84-gpu-memory-and-the-formulas-behind-it) |
 | The model's size decides how many users a GPU can serve | Usually the KV cache does: Llama 3.1 8B fits 6 concurrent 4k-token requests on 24 GB, 100 on 80 GB | [8.12.1](#8121-gpu-memory-calculator) |
-| Self-hosting is cheaper than an API | Only at high, steady use: two always-on GPUs cost as much as 480,000 Haiku 5.5 requests a day | [8.12.5](#8125-cost-per-1000-requests) |
+| Self-hosting is cheaper than an API | Only at high, steady use: two always-on GPUs cost as much as 720,000 Haiku 5.5 requests a day | [8.12.5](#8125-cost-per-1000-requests) |
 | Quantization makes a model faster | Only with kernels written for the format; the INT8 model in 8.12.3 was no faster on CPU. And 4-bit with one scale per tensor broke the model | [8.12.3](#8123-quantization) |
 | Speculative decoding trades quality for speed | With greedy decoding the output is identical; with sampling a rejection rule keeps the target's distribution | [8.12.4](#8124-speculative-decoding) |
 | Pinning the model ID or weights pins the outputs | Precision, engine version and the provider's serving stack can still change them: bfloat16 changed GPT-2's output on all 5 prompts | [Pinning model versions](#pinning-model-versions) |
@@ -1268,7 +1269,7 @@ The choice between (b) and the original is a trade-off between exposure to bad r
   - Haiku 5.5 at batch prices ($0.05 and $0.25 per million tokens): 2M × (800 × 0.05 + 10 × 0.25) ÷ 10⁶ = **$85 a day**.
   - At standard prices, $170.
 - **Self-hosted cost:**
-  - The minimum of two always-on GPUs at the $3 an hour assumed in 8.12.5 is **$144 a day**, before engineering time and on-call.
+  - The minimum of two always-on GPUs at the $4.50 an hour assumed in 8.12.5 is **$216 a day**, before engineering time and on-call.
   - The job is nightly, so one GPU started for the batch is cheaper, if the measured throughput finishes it in time. Classification is mostly prefill (800 tokens in, 10 out), so measure input tokens per second, not output.
 - **Quality:**
   - Compare the fine-tuned 8B model and Haiku with prompting on the same labelled set: per-class precision and recall.

@@ -24,6 +24,13 @@ def test_model_that_does_not_fit_reports_zero():
     assert concurrency(Model("big", 70.6, 80, 8, 128), 80, 2, 4096)[1] == 0
 
 
+def test_overhead_is_counted_on_every_gpu():
+    llama = next(m for m in MODELS if m.name == "Llama-3.1-70B")
+    assert concurrency(llama, 160, 2, 4096, gpus=2)[1] == 0
+    budget, n = concurrency(llama, 320, 2, 4096, gpus=4)
+    assert budget == pytest.approx(320 * 0.9 - 141.2 - 4 * 2) and n == 103
+
+
 def test_continuous_batching_beats_static_at_moderate_load():
     arrivals, out_len = workload(400, 3, seed=2)
     static, cont = simulate(arrivals, out_len, False), simulate(arrivals, out_len, True)

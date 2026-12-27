@@ -18,7 +18,7 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 # ---- Part 2 assumptions ---------------------------------------------------------------------------------
 IN_TOKENS, OUT_TOKENS = 1500, 300                     # per request (a RAG answer)
 API = {"Claude Haiku 5.5": (0.10, 0.50), "Claude Sonnet 5.5": (2.00, 10.00)}   # $ per million input / output tokens
-GPU_PER_HOUR = 3.00                                   # assumed on-demand price of one 80 GB GPU; check current prices
+GPU_PER_HOUR = 4.50                                   # assumed on-demand price of one 80 GB GPU; check current prices
 GPU_REQ_PER_S = 10                                    # assumed requests/s for an 8B model at the latency target
 MIN_REPLICAS = 2                                      # always on, so one failure doesn't take the service down
 
