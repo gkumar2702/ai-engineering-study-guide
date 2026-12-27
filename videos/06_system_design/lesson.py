@@ -105,7 +105,7 @@ CHAPTERS = [
         "27. Three times three times three. |And they arrive at the worst moment, when the provider is already overloaded. |So try again in only one place, and switch it off in the others.",
         "The next problem is the timing. |A thousand clients fail at the same moment. All of them wait for half a second, and come back together. |If each one waits for a random time instead, the busiest moment has 322 requests, not a thousand. |This randomness is called jitter.",
         "Is that enough? Let's simulate a bad day. |A server can handle 100 requests a second. It gets 80. |At second 20, it stops for ten seconds. |Each client waits for two seconds, and then tries again, up to three times.",
-        "Without retries, some customers get no answer. But about half a minute after the outage, everything is normal again.",
+        "Without retries, nobody gets an answer during the outage. |And for about 25 seconds after it, still nobody does, because the server first works on the old requests in the line. |After 35 seconds, everything is normal again.",
         "Pause and think. With retries, with jitter, what does this curve look like?",
         "It never comes back. |Two and a half minutes later, still nobody gets an answer, although the server has been working again all the time.",
         "Why? Each customer now sends up to three requests. That's 240 a second, for a server that can handle 100. |The waiting line gets longer and longer. |When the server reaches a request, the client has already given up. So it works without a break, for nobody.",

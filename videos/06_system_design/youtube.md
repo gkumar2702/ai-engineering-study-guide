@@ -17,10 +17,10 @@ Chapters:
 10:44 Which model for which question?
 13:23 How long do people wait?
 15:36 When the provider fails
-20:08 Many customers, one system
-22:16 Work that can wait
-24:56 The complete answer
-27:20 Common mistakes and recap
+20:16 Many customers, one system
+22:24 Work that can wait
+25:03 The complete answer
+27:28 Common mistakes and recap
 
 The traffic, the number of tokens, the speed and the cost of a mistake are assumptions for the example. Cost and load are calculated from them. The outage, waiting-line, circuit-breaker, slow-request and shared-system results are simulations made for this lesson. The routing test uses 32 questions from the written guide and 40 new ones. All of them were written and labelled by hand, and the lengths of the new ones were chosen so that they give no hint. It is a small example, not a benchmark. Prices and limits are from 26 December 2026 and can change.
 
