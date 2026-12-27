@@ -19,6 +19,17 @@ import tts
 norm = lambda s: re.sub(r"[^a-z0-9 ]", " ", re.sub(r"['’]", "", s.lower())).split()
 
 
+def times(beat: str, clip: dict, positions: list[int]) -> list[float]:
+    """Seconds at which the text at these character positions of a beat is spoken. clip: transcription from words.json."""
+    heard = [(t, n) for t, w in clip["w"] for n in norm(w)]
+    script = norm(tts.spoken(beat))
+    pairs = [(0, 0.0)]                                               # script word -> second
+    for a, b, n in difflib.SequenceMatcher(None, script, [w for _, w in heard], False).get_matching_blocks():
+        pairs += [(a + k, heard[b + k][0]) for k in range(n)]
+    pairs.append((len(script), clip["dur"]))
+    return [float(np.interp(len(norm(tts.spoken(beat[:p]))), *zip(*pairs))) for p in positions]
+
+
 def main(lesson_dir: Path):
     import importlib.util
     spec = importlib.util.spec_from_file_location("lesson", lesson_dir / "lesson.py")
@@ -41,12 +52,7 @@ def main(lesson_dir: Path):
                 store.write_text(json.dumps(words))
             heard = [(t, n) for t, w in words[wav.stem]["w"] for n in norm(w)]
             script = norm(tts.spoken(beat))
-            pairs = [(0, 0.0)]                                       # script word -> second
-            for a, b, n in difflib.SequenceMatcher(None, script, [w for _, w in heard], False).get_matching_blocks():
-                pairs += [(a + k, heard[b + k][0]) for k in range(n)]
-            pairs.append((len(script), words[wav.stem]["dur"]))
-            marks = [len(norm(tts.spoken(beat[:m.start()]))) for m in re.finditer(r"\|", beat)]
-            cues[ch["id"]].append([round(1000 * float(np.interp(m, *zip(*pairs)))) for m in marks])
+            cues[ch["id"]].append([round(1000 * t) for t in times(beat, words[wav.stem], [m.start() for m in re.finditer(r"\|", beat)])])
             diff = [(" ".join(script[a:b]), " ".join(w for _, w in heard[c:d])) for op, a, b, c, d in
                     difflib.SequenceMatcher(None, script, [w for _, w in heard], False).get_opcodes() if op != "equal"]
             if diff:

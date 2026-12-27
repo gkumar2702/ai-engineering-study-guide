@@ -1,0 +1,1793 @@
+{
+ "batch": [
+  {
+   "batch": 1,
+   "seconds": 3.571,
+   "tokens_per_s": 17.9
+  },
+  {
+   "batch": 2,
+   "seconds": 3.989,
+   "tokens_per_s": 32.1
+  },
+  {
+   "batch": 4,
+   "seconds": 4.961,
+   "tokens_per_s": 51.6
+  },
+  {
+   "batch": 8,
+   "seconds": 7.202,
+   "tokens_per_s": 71.1
+  },
+  {
+   "batch": 16,
+   "seconds": 6.264,
+   "tokens_per_s": 163.5
+  },
+  {
+   "batch": 32,
+   "seconds": 8.654,
+   "tokens_per_s": 236.7
+  },
+  {
+   "batch": 64,
+   "seconds": 13.538,
+   "tokens_per_s": 302.6
+  }
+ ],
+ "quant": {
+  "rows": [
+   {
+    "name": "original",
+    "perplexity": 36.61,
+    "tokens": 9434,
+    "texts": [
+     " narrow, and the water was very shallow. The water was so shallow that the boat could not go very far. The",
+     " know the price of the pair of shoes and the number of pairs of shoes you have.\n\nThe price of a",
+     " Tokyo. It is the largest city in the world. It is also the most populous city in the world. Tokyo is",
+     " 100 degrees Celsius.\n\nThe boiling point of water is 100 degrees Celsius.\n\n",
+     " be at least 8 characters long, contain a mix of uppercase and lowercase letters, numbers, and symbols, and",
+     " Neil Armstrong. He was the first person to walk on the moon. He was the first person to walk on the moon",
+     " wheat, which is a grain.\n\nThe word \"wheat\" is a noun.\n\nThe word \"bread",
+     " you can use a credit card to pay for your groceries.\n\nCredit cards are a great way to save money."
+    ]
+   },
+   {
+    "name": "8-bit, one scale per row",
+    "perplexity": 36.64,
+    "tokens": 9434,
+    "texts": [
+     " narrow, and the water was very shallow. The water was so shallow that the boat could not go very far. The",
+     " know the price of the pair of shoes and the number of pairs of shoes you have.\n\nThe price of a",
+     " Tokyo. It is the largest city in the world. It is also the most populous city in the world. Tokyo is",
+     " 100 degrees Celsius.\n\nThe boiling point of water is 100 degrees Celsius.\n\n",
+     " be at least 8 characters long, contain a mix of uppercase and lowercase letters, numbers, and symbols, and",
+     " Neil Armstrong. He was the first person to walk on the moon. He was born in 1930.",
+     " wheat, which is a grain.\n\nThe word \"wheat\" is a noun.\n\nThe word \"bread",
+     " you can use a credit card to pay for your groceries.\n\nCredit cards are a great way to save money."
+    ]
+   },
+   {
+    "name": "4-bit, one scale per matrix",
+    "perplexity": 12813755.0,
+    "tokens": 9434,
+    "texts": [
+     "alese generationsbaumgienegiene livesalam focus focal focal focal focalweyweywey understoodWhatweyasersaserscroscarillanceend",
+     "few ription Nretteaution aution  one neighbLoc so onepherd words anyWriteCLUDING1 however liance ",
+     "ipleipleiple):\"):• resins+,+,•+,• resins ): resins�+, resinsawanawan lost\"):+,jah",
+     " Healthwise Chantxamiliarighthouseuckinghamparency McCle #odont offental Xentialsand Xilspertahlillation Ansachel Xils",
+     "heedilandfew< chenIIlocalposure Pupilsurnsoplasm spars Leakageгvironments Himal sidesiffeylecomingsaranadaysften",
+     "ildatra following todayildasi releasingalamtetetetetetete code and todayildildildildild AI",
+     "� testingtechfastq local based�� Option�arnarvarv human based based incomplete\n\n web Vinational�� proven",
+     " of long band�Inst-... -utralons •optera Thousand alwaysmingtonCONCourse others societyhor -*- business  is"
+    ]
+   },
+   {
+    "name": "4-bit, one scale per row",
+    "perplexity": 119.68,
+    "tokens": 9434,
+    "texts": [
+     " narrow and steeply banked on both sides of the way. The bank was about 100 yards wide and",
+     " return both the left and right shoes together. Return both the left and right shoes together if there are no shoes remaining.",
+     " Tokyo where Tokyo Tower is located at the top of this city. Tokyo Tower is the highest building in Tokyo Japan where Tokyo",
+     " about 100 degrees Celsius. If you're boiling water, you're boiling it. If you're boiling water",
+     " be at least 6 characters and include a capital letter, a lower case letter, and a lower case letter. You",
+     " a U.S. Air Force pilot who died shortly after takeoff. The last person to step on the surface of the",
+     " wheat, barley, and rye, and is usually enriched with salt, yeast, and sometimes sugar. Bread is baked in",
+     " you might want to consider a low-cost, but effective, solution: a home-based, low-tech,"
+    ]
+   },
+   {
+    "name": "4-bit, one scale per 64 weights",
+    "perplexity": 45.02,
+    "tokens": 9434,
+    "texts": [
+     " steep and the water was very deep. The boat was very heavy and the water was very rough. The boat was very",
+     " know the price of the pair of shoes and the number of pairs of shoes you want to buy.\n\nThe price",
+     " Tokyo, which is located in the Kanto region. The capital of Japan is Tokyo, which is located in the Kant",
+     " 100 degrees Celsius, so you can't use a 100 degree Celsius thermometer.\n\nThe",
+     " be at least 8 characters long, contain a mix of upper and lower case letters, numbers and special characters.\n",
+     " Neil Armstrong. He was 100 years old. He was 100 years old. He was ",
+     " wheat, barley, rye, oats, and other grains. It's usually cooked in a variety of ways, such as",
+     " you can use the 1000000000000000000"
+    ]
+   }
+  ],
+  "matrix": {
+   "n": 2457600,
+   "max": 4.21875,
+   "std": 0.17719078063964844,
+   "hist": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    2,
+    5,
+    4,
+    8,
+    13,
+    30,
+    268,
+    5924,
+    92882,
+    578293,
+    1102219,
+    578980,
+    92762,
+    5843,
+    285,
+    41,
+    16,
+    9,
+    4,
+    1,
+    2,
+    3,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "zero": 0.9118823409080505
+  }
+ },
+ "precision": {
+  "same_setup_changed": 0,
+  "bfloat16": {
+   "changed": 14,
+   "n": 20,
+   "first": [
+    7,
+    82,
+    null,
+    null,
+    24,
+    null,
+    17,
+    54,
+    null,
+    18,
+    96,
+    5,
+    null,
+    2,
+    7,
+    null,
+    18,
+    36,
+    19,
+    4
+   ],
+   "example": [
+    [
+     "The river bank was very",
+     " narrow, and the water was very shallow. The water was so shallow that the boat could not go very far. The boat was very heavy, and the boatmen had to carry it. The boat",
+     " narrow, and the water was very deep. The river was very wide, and the water was very deep. The river was very wide, and the water was very deep. The river was very wide"
+    ],
+    [
+     "A good password should",
+     " be at least 8 characters long, contain a mix of uppercase and lowercase letters, numbers, and symbols, and should not be based on personal information such as your birthday or pet's name.",
+     " be at least 8 characters long, contain a mix of uppercase and lowercase letters, numbers, and symbols, and be at least 6 characters long.\n\n## How do you make a"
+    ],
+    [
+     "Bread is made from",
+     " wheat, which is a grain.\n\nThe word \"wheat\" is a noun.\n\nThe word \"bread\" is a verb.\n\nThe word \"bread\" is a noun.",
+     " wheat, which is a grain.\n\nThe word \"wheat\" is a noun, and the word \"grain\" is a noun.\n\nThe word \"bread\" is a noun, and"
+    ],
+    [
+     "Before you travel to another country,",
+     " you should check the visa requirements for the country you are visiting.\n\nIf you are traveling to a country with a visa-free entry, you will need to apply for a visa.\n\n",
+     " you should check the visa requirements for the country you are visiting.\n\nIf you are a US citizen, you will need a visa to enter the country.\n\nIf you are a UK citizen"
+    ]
+   ]
+  },
+  "float16": {
+   "changed": 3,
+   "n": 20,
+   "first": [
+    31,
+    null,
+    null,
+    null,
+    24,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    5,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "example": [
+    [
+     "A good password should",
+     " be at least 8 characters long, contain a mix of uppercase and lowercase letters, numbers, and symbols, and should not be based on personal information such as your birthday or pet's name.",
+     " be at least 8 characters long, contain a mix of uppercase and lowercase letters, numbers, and symbols, and be at least 6 characters long.\n\n## How do you calculate password"
+    ],
+    [
+     "A healthy breakfast includes",
+     " a variety of foods that provide energy and nutrients.\n\nA healthy breakfast includes a variety of foods that provide energy and nutrients.\n\nA healthy breakfast includes a variety of foods that provide energy and",
+     " a variety of foods that are high in protein, fiber, and healthy fats.\n\nA healthy breakfast includes a variety of foods that are high in protein, fiber, and healthy fats.\n\n"
+    ]
+   ]
+  }
+ },
+ "spec": {
+  "k": {
+   "2": {
+    "copy with a small change": {
+     "rounds": 53,
+     "accepted": 89,
+     "tokens": 142
+    },
+    "explain something": {
+     "rounds": 164,
+     "accepted": 192,
+     "tokens": 354
+    },
+    "write a story": {
+     "rounds": 196,
+     "accepted": 191,
+     "tokens": 384
+    }
+   },
+   "4": {
+    "copy with a small change": {
+     "rounds": 34,
+     "accepted": 108,
+     "tokens": 142
+    },
+    "explain something": {
+     "rounds": 130,
+     "accepted": 227,
+     "tokens": 354
+    },
+    "write a story": {
+     "rounds": 165,
+     "accepted": 222,
+     "tokens": 384
+    }
+   },
+   "8": {
+    "copy with a small change": {
+     "rounds": 24,
+     "accepted": 118,
+     "tokens": 142
+    },
+    "explain something": {
+     "rounds": 112,
+     "accepted": 245,
+     "tokens": 354
+    },
+    "write a story": {
+     "rounds": 153,
+     "accepted": 234,
+     "tokens": 384
+    }
+   }
+  },
+  "times": [
+   {
+    "task": "copy with a small change",
+    "tokens": 36,
+    "plain": 2.815,
+    "assisted": 2.478,
+    "assisted_tokens": 36,
+    "same": true,
+    "text": "The boots can be returned within 30 days. The boots must be unworn. Please put the boots back into the original box and send the box to our warehouse.<|im_end|>"
+   },
+   {
+    "task": "copy with a small change",
+    "tokens": 41,
+    "plain": 3.105,
+    "assisted": 3.363,
+    "assisted_tokens": 41,
+    "same": true,
+    "text": "Sure, here is the list with 'pears' added at the end: apples, bananas, oranges, grapes, lemons, melons, cherries, plums, peaches, strawberries, pears.<|im_end|>"
+   },
+   {
+    "task": "copy with a small change",
+    "tokens": 34,
+    "plain": 2.645,
+    "assisted": 2.132,
+    "assisted_tokens": 34,
+    "same": true,
+    "text": "The delivery arrived on Monday. The box was open, and one of the two lamps was broken. I would like to get a new lamp or my money back.<|im_end|>"
+   },
+   {
+    "task": "copy with a small change",
+    "tokens": 31,
+    "plain": 2.401,
+    "assisted": 2.11,
+    "assisted_tokens": 31,
+    "same": true,
+    "text": "The new lamps arrive on Friday. On Friday morning, two people unpack the boxes. All customers who ordered a lamp get a message on Friday evening.<|im_end|>"
+   },
+   {
+    "task": "explain something",
+    "tokens": 96,
+    "plain": 7.368,
+    "assisted": 12.669,
+    "assisted_tokens": 96,
+    "same": true,
+    "text": "Sure, I'd be happy to explain!\n\nA refund is when you get your money back after you've bought something. Here's a simple way to think about it:\n\n1. You buy something, like a toy or a book.\n2. You're not happy with it, or maybe it's not what you expected.\n3. You ask for a refund.\n4. The store or seller gives you your money back.\n\nIt's like"
+   },
+   {
+    "task": "explain something",
+    "tokens": 96,
+    "plain": 7.286,
+    "assisted": 10.025,
+    "assisted_tokens": 96,
+    "same": true,
+    "text": "Sure, I'd be happy to explain the difference between a debit card and a credit card.\n\n1. Debit Card: A debit card is linked to your bank account. When you use a debit card, the money is automatically deducted from your account. This means that you are essentially spending your own money. Debit cards are often used for everyday purchases, like groceries, gas, or dining out.\n\n2. Credit Card: A credit card, on the other"
+   },
+   {
+    "task": "explain something",
+    "tokens": 66,
+    "plain": 5.131,
+    "assisted": 6.579,
+    "assisted_tokens": 66,
+    "same": true,
+    "text": "The sky appears blue due to a phenomenon called Rayleigh scattering. This is a type of light scattering that occurs when sunlight enters the Earth's atmosphere and encounters molecules of gases like nitrogen and oxygen. These molecules scatter the shorter blue wavelengths of light more than the longer red wavelengths. This is why we see the sky as blue.<|im_end|>"
+   },
+   {
+    "task": "explain something",
+    "tokens": 96,
+    "plain": 7.314,
+    "assisted": 13.552,
+    "assisted_tokens": 96,
+    "same": true,
+    "text": "A refrigerator works by using a refrigeration cycle to cool the interior. Here's a simplified explanation:\n\n1. The compressor: The compressor is the heart of the refrigerator. It compresses the refrigerant, which is a gas, causing it to become hot.\n\n2. The condenser: The hot refrigerant gas then passes through the condenser coils, which are usually located at the back or bottom of the refrigerator. Here, the heat from the gas is transferred to the surrounding air, causing the"
+   },
+   {
+    "task": "write a story",
+    "tokens": 96,
+    "plain": 7.434,
+    "assisted": 11.573,
+    "assisted_tokens": 96,
+    "same": true,
+    "text": "Title: The Lost Canine in the Harbor Town\n\nOnce upon a time, in the quaint harbor town of Seabrook, lived a lovable dog named Max. Max was a golden retriever with a heart of gold and a tail that wagged with joy. He was known throughout the town for his friendly nature and his ability to find the best spots to play.\n\nOne sunny afternoon, Max wandered away from home. He was chasing a seagull when"
+   },
+   {
+    "task": "write a story",
+    "tokens": 96,
+    "plain": 7.559,
+    "assisted": 12.644,
+    "assisted_tokens": 96,
+    "same": true,
+    "text": "In winter's hush, where snowflakes fall,\nA silent dance, in the moon's pale call.\nThe world is hushed, in a frosty sleep,\nAs winter's reign, in its icy sweep.\n\nBare trees stand tall, in the cold, white light,\nTheir branches bare, in the winter's might.\nThe world is hushed, in a silent night,\nAs winter's reign, in its icy light."
+   },
+   {
+    "task": "write a story",
+    "tokens": 96,
+    "plain": 7.333,
+    "assisted": 12.082,
+    "assisted_tokens": 96,
+    "same": false,
+    "text": "Let's invent a new holiday called \"Luminaria\"!\n\nLuminaria is a holiday celebrated on the 25th of December, the day after Christmas. It's a time to celebrate the joy of light and the spirit of giving.\n\nHere's how people celebrate Luminaria:\n\n1. **Gift Exchange**: On the eve of Luminaria, people prepare their homes for the holiday. They clean and decorate their homes with lights,"
+   },
+   {
+    "task": "write a story",
+    "tokens": 96,
+    "plain": 7.571,
+    "assisted": 11.311,
+    "assisted_tokens": 96,
+    "same": true,
+    "text": "Detective Jameson sat in the dimly lit carriage, his eyes fixed on the worn leather seat in front of him. The train rumbled on, carrying him from the bustling streets of New York to the sleepy town of Ravenswood, where a string of mysterious disappearances had left the local police baffled. Jameson, a seasoned detective with a keen mind and a sharp instinct, had been called in to help unravel the tangled threads of the case.\n\nAs"
+   }
+  ],
+  "trace": [
+   {
+    "task": "copy with a small change",
+    "rounds": [
+     {
+      "draft": [
+       "The",
+       " shoes",
+       " can",
+       " be"
+      ],
+      "ok": 1,
+      "own": " boots"
+     },
+     {
+      "draft": [
+       " can",
+       " be",
+       " returned",
+       " within"
+      ],
+      "ok": 4,
+      "own": " "
+     },
+     {
+      "draft": [
+       "3",
+       "0",
+       " days",
+       "."
+      ],
+      "ok": 4,
+      "own": " The"
+     },
+     {
+      "draft": [
+       " boots",
+       " must",
+       " be",
+       " unw"
+      ],
+      "ok": 4,
+      "own": "orn"
+     },
+     {
+      "draft": [
+       ".",
+       " Please",
+       " put",
+       " the"
+      ],
+      "ok": 4,
+      "own": " boots"
+     },
+     {
+      "draft": [
+       " back",
+       " into",
+       " the",
+       " original"
+      ],
+      "ok": 4,
+      "own": " box"
+     },
+     {
+      "draft": [
+       " and",
+       " send",
+       " the",
+       " box"
+      ],
+      "ok": 4,
+      "own": " to"
+     },
+     {
+      "draft": [
+       " our",
+       " warehouse",
+       ".",
+       "\n"
+      ],
+      "ok": 3,
+      "own": "<|im_end|>"
+     }
+    ]
+   },
+   {
+    "task": "copy with a small change",
+    "rounds": [
+     {
+      "draft": [
+       "Pe",
+       "aches",
+       ",",
+       " pl"
+      ],
+      "ok": 0,
+      "own": "Sure"
+     },
+     {
+      "draft": [
+       ",",
+       " here",
+       " is",
+       " the"
+      ],
+      "ok": 4,
+      "own": " list"
+     },
+     {
+      "draft": [
+       " and",
+       " the",
+       " addition",
+       " of"
+      ],
+      "ok": 0,
+      "own": " with"
+     },
+     {
+      "draft": [
+       " the",
+       " added",
+       " '",
+       "pe"
+      ],
+      "ok": 0,
+      "own": " '"
+     },
+     {
+      "draft": [
+       "pe",
+       "ars",
+       "'",
+       " at"
+      ],
+      "ok": 3,
+      "own": " added"
+     },
+     {
+      "draft": [
+       " at",
+       " the",
+       " end",
+       ":"
+      ],
+      "ok": 4,
+      "own": " apples"
+     },
+     {
+      "draft": [
+       ",",
+       " bananas",
+       ",",
+       " oranges"
+      ],
+      "ok": 4,
+      "own": ","
+     },
+     {
+      "draft": [
+       " grapes",
+       ",",
+       " lemons",
+       ","
+      ],
+      "ok": 4,
+      "own": " mel"
+     },
+     {
+      "draft": [
+       "ons",
+       ",",
+       " cherries",
+       ","
+      ],
+      "ok": 4,
+      "own": " pl"
+     },
+     {
+      "draft": [
+       "ums",
+       ",",
+       " peaches",
+       ","
+      ],
+      "ok": 4,
+      "own": " strawberries"
+     },
+     {
+      "draft": [
+       ".",
+       "\n",
+       "\n",
+       "So"
+      ],
+      "ok": 0,
+      "own": ","
+     },
+     {
+      "draft": [
+       " pears",
+       ".",
+       "\n",
+       "\n"
+      ],
+      "ok": 2,
+      "own": "<|im_end|>"
+     }
+    ]
+   },
+   {
+    "task": "copy with a small change",
+    "rounds": [
+     {
+      "draft": [
+       "The",
+       " delivery",
+       " arrived",
+       " on"
+      ],
+      "ok": 4,
+      "own": " Monday"
+     },
+     {
+      "draft": [
+       ".",
+       " The",
+       " box",
+       " was"
+      ],
+      "ok": 4,
+      "own": " open"
+     },
+     {
+      "draft": [
+       ",",
+       " and",
+       " one",
+       " of"
+      ],
+      "ok": 4,
+      "own": " the"
+     },
+     {
+      "draft": [
+       " two",
+       " lamps",
+       " was",
+       " bro"
+      ],
+      "ok": 3,
+      "own": " broken"
+     },
+     {
+      "draft": [
+       ".",
+       " I",
+       " would",
+       " like"
+      ],
+      "ok": 4,
+      "own": " to"
+     },
+     {
+      "draft": [
+       " get",
+       " a",
+       " new",
+       " lamp"
+      ],
+      "ok": 4,
+      "own": " or"
+     },
+     {
+      "draft": [
+       " my",
+       " money",
+       " back",
+       "."
+      ],
+      "ok": 4,
+      "own": "<|im_end|>"
+     }
+    ]
+   },
+   {
+    "task": "copy with a small change",
+    "rounds": [
+     {
+      "draft": [
+       "On",
+       " Monday",
+       " morning",
+       ","
+      ],
+      "ok": 0,
+      "own": "The"
+     },
+     {
+      "draft": [
+       " new",
+       " lamps",
+       " arrive",
+       " on"
+      ],
+      "ok": 4,
+      "own": " Friday"
+     },
+     {
+      "draft": [
+       ".",
+       " On",
+       " Friday",
+       " morning"
+      ],
+      "ok": 4,
+      "own": ","
+     },
+     {
+      "draft": [
+       " two",
+       " people",
+       " unpack",
+       " the"
+      ],
+      "ok": 4,
+      "own": " boxes"
+     },
+     {
+      "draft": [
+       ".",
+       " All",
+       " customers",
+       " who"
+      ],
+      "ok": 4,
+      "own": " ordered"
+     },
+     {
+      "draft": [
+       " a",
+       " lamp",
+       " get",
+       " a"
+      ],
+      "ok": 4,
+      "own": " message"
+     },
+     {
+      "draft": [
+       " on",
+       " Friday",
+       " evening",
+       "."
+      ],
+      "ok": 4,
+      "own": "<|im_end|>"
+     }
+    ]
+   },
+   {
+    "task": "explain something",
+    "rounds": [
+     {
+      "draft": [
+       "A",
+       " refund",
+       " is",
+       " a"
+      ],
+      "ok": 0,
+      "own": "Sure"
+     },
+     {
+      "draft": [
+       ",",
+       " let",
+       " me",
+       " break"
+      ],
+      "ok": 1,
+      "own": " I"
+     },
+     {
+      "draft": [
+       " can",
+       " help",
+       " with",
+       " that"
+      ],
+      "ok": 0,
+      "own": "'d"
+     },
+     {
+      "draft": [
+       " be",
+       " happy",
+       " to",
+       " explain"
+      ],
+      "ok": 4,
+      "own": "!"
+     },
+     {
+      "draft": [
+       "\n",
+       "\n",
+       "A",
+       " refund"
+      ],
+      "ok": 4,
+      "own": " is"
+     },
+     {
+      "draft": [
+       " when",
+       " you",
+       " give",
+       " someone"
+      ],
+      "ok": 2,
+      "own": " get"
+     },
+     {
+      "draft": [
+       " a",
+       " refund",
+       " for",
+       " something"
+      ],
+      "ok": 0,
+      "own": " your"
+     },
+     {
+      "draft": [
+       " money",
+       " back",
+       " after",
+       " buying"
+      ],
+      "ok": 3,
+      "own": " you"
+     },
+     {
+      "draft": [
+       "'ve",
+       " used",
+       " something",
+       " that"
+      ],
+      "ok": 1,
+      "own": " bought"
+     },
+     {
+      "draft": [
+       " something",
+       " you",
+       " didn",
+       "'t"
+      ],
+      "ok": 1,
+      "own": "."
+     },
+     {
+      "draft": [
+       " It",
+       "'s",
+       " like",
+       " getting"
+      ],
+      "ok": 0,
+      "own": " Here"
+     },
+     {
+      "draft": [
+       "'s",
+       " how",
+       " it",
+       " works"
+      ],
+      "ok": 1,
+      "own": " a"
+     }
+    ]
+   },
+   {
+    "task": "explain something",
+    "rounds": [
+     {
+      "draft": [
+       "A",
+       " debit",
+       " card",
+       " and"
+      ],
+      "ok": 0,
+      "own": "Sure"
+     },
+     {
+      "draft": [
+       ",",
+       " I",
+       "'d",
+       " be"
+      ],
+      "ok": 4,
+      "own": " happy"
+     },
+     {
+      "draft": [
+       " to",
+       " explain",
+       " the",
+       " difference"
+      ],
+      "ok": 4,
+      "own": " between"
+     },
+     {
+      "draft": [
+       " a",
+       " debit",
+       " card",
+       " and"
+      ],
+      "ok": 4,
+      "own": " a"
+     },
+     {
+      "draft": [
+       " credit",
+       " card",
+       ".",
+       "\n"
+      ],
+      "ok": 3,
+      "own": "\n\n"
+     },
+     {
+      "draft": [
+       "1",
+       ".",
+       " **",
+       "Deb"
+      ],
+      "ok": 2,
+      "own": " De"
+     },
+     {
+      "draft": [
+       "bit",
+       " Card",
+       ":",
+       " A"
+      ],
+      "ok": 4,
+      "own": " debit"
+     },
+     {
+      "draft": [
+       " card",
+       " is",
+       " a",
+       " type"
+      ],
+      "ok": 2,
+      "own": " linked"
+     },
+     {
+      "draft": [
+       " to",
+       " a",
+       " bank",
+       " account"
+      ],
+      "ok": 1,
+      "own": " your"
+     },
+     {
+      "draft": [
+       " bank",
+       " account",
+       " and",
+       " can"
+      ],
+      "ok": 2,
+      "own": "."
+     },
+     {
+      "draft": [
+       " When",
+       " you",
+       " make",
+       " a"
+      ],
+      "ok": 2,
+      "own": " use"
+     },
+     {
+      "draft": [
+       " a",
+       " debit",
+       " card",
+       ","
+      ],
+      "ok": 4,
+      "own": " the"
+     }
+    ]
+   },
+   {
+    "task": "explain something",
+    "rounds": [
+     {
+      "draft": [
+       "The",
+       " sky",
+       " is",
+       " blue"
+      ],
+      "ok": 2,
+      "own": " appears"
+     },
+     {
+      "draft": [
+       " blue",
+       " because",
+       " of",
+       " a"
+      ],
+      "ok": 1,
+      "own": " due"
+     },
+     {
+      "draft": [
+       " to",
+       " a",
+       " phenomenon",
+       " known"
+      ],
+      "ok": 3,
+      "own": " called"
+     },
+     {
+      "draft": [
+       " Ray",
+       "leigh",
+       " scattering",
+       "."
+      ],
+      "ok": 4,
+      "own": " This"
+     },
+     {
+      "draft": [
+       " occurs",
+       " when",
+       " light",
+       " from"
+      ],
+      "ok": 0,
+      "own": " is"
+     },
+     {
+      "draft": [
+       " a",
+       " result",
+       " of",
+       " the"
+      ],
+      "ok": 1,
+      "own": " type"
+     },
+     {
+      "draft": [
+       " of",
+       " light",
+       " scattering",
+       " that"
+      ],
+      "ok": 4,
+      "own": " occurs"
+     },
+     {
+      "draft": [
+       " when",
+       " sunlight",
+       " enters",
+       " our"
+      ],
+      "ok": 3,
+      "own": " the"
+     },
+     {
+      "draft": [
+       " Earth",
+       "'s",
+       " atmosphere",
+       "."
+      ],
+      "ok": 3,
+      "own": " and"
+     },
+     {
+      "draft": [
+       " encounters",
+       " tiny",
+       " particles",
+       ","
+      ],
+      "ok": 1,
+      "own": " molecules"
+     },
+     {
+      "draft": [
+       " and",
+       " particles",
+       ".",
+       " When"
+      ],
+      "ok": 0,
+      "own": " of"
+     },
+     {
+      "draft": [
+       " gases",
+       " such",
+       " as",
+       " nitrogen"
+      ],
+      "ok": 1,
+      "own": " like"
+     }
+    ]
+   },
+   {
+    "task": "explain something",
+    "rounds": [
+     {
+      "draft": [
+       "A",
+       " refrigerator",
+       " keeps",
+       " food"
+      ],
+      "ok": 2,
+      "own": " works"
+     },
+     {
+      "draft": [
+       " by",
+       " using",
+       " a",
+       " combination"
+      ],
+      "ok": 3,
+      "own": " refrigeration"
+     },
+     {
+      "draft": [
+       " cycle",
+       " to",
+       " keep",
+       " food"
+      ],
+      "ok": 2,
+      "own": " cool"
+     },
+     {
+      "draft": [
+       " food",
+       " and",
+       " liquids",
+       "."
+      ],
+      "ok": 0,
+      "own": " the"
+     },
+     {
+      "draft": [
+       " contents",
+       " of",
+       " the",
+       " refrigerator"
+      ],
+      "ok": 0,
+      "own": " interior"
+     },
+     {
+      "draft": [
+       " of",
+       " the",
+       " appliance",
+       "."
+      ],
+      "ok": 0,
+      "own": "."
+     },
+     {
+      "draft": [
+       " Here",
+       "'s",
+       " a",
+       " simplified"
+      ],
+      "ok": 4,
+      "own": " explanation"
+     },
+     {
+      "draft": [
+       ":",
+       "\n\n",
+       "1",
+       "."
+      ],
+      "ok": 4,
+      "own": " The"
+     },
+     {
+      "draft": [
+       " refrigerator",
+       "'s",
+       " compressor",
+       " compresses"
+      ],
+      "ok": 0,
+      "own": " compressor"
+     },
+     {
+      "draft": [
+       " compresses",
+       " the",
+       " refrigerant",
+       ","
+      ],
+      "ok": 0,
+      "own": ":"
+     },
+     {
+      "draft": [
+       " This",
+       " is",
+       " the",
+       " heart"
+      ],
+      "ok": 0,
+      "own": " The"
+     },
+     {
+      "draft": [
+       " compressor",
+       " compresses",
+       " the",
+       " refrigerant"
+      ],
+      "ok": 1,
+      "own": " is"
+     }
+    ]
+   },
+   {
+    "task": "write a story",
+    "rounds": [
+     {
+      "draft": [
+       "In",
+       " the",
+       " bustling",
+       " docks"
+      ],
+      "ok": 0,
+      "own": "Title"
+     },
+     {
+      "draft": [
+       ":",
+       " The",
+       " Lost",
+       " Dog"
+      ],
+      "ok": 3,
+      "own": " Can"
+     },
+     {
+      "draft": [
+       "ine",
+       "\n",
+       "\n",
+       "In"
+      ],
+      "ok": 1,
+      "own": " in"
+     },
+     {
+      "draft": [
+       " the",
+       " Wh",
+       "arf",
+       "\n"
+      ],
+      "ok": 1,
+      "own": " Harbor"
+     },
+     {
+      "draft": [
+       "\n",
+       "\n",
+       "In",
+       " the"
+      ],
+      "ok": 0,
+      "own": " Town"
+     },
+     {
+      "draft": [
+       "\n",
+       "\n",
+       "In",
+       " the"
+      ],
+      "ok": 2,
+      "own": "Once"
+     },
+     {
+      "draft": [
+       " upon",
+       " a",
+       " time",
+       ","
+      ],
+      "ok": 4,
+      "own": " in"
+     },
+     {
+      "draft": [
+       " a",
+       " bustling",
+       " harbor",
+       " town"
+      ],
+      "ok": 0,
+      "own": " the"
+     },
+     {
+      "draft": [
+       " bustling",
+       " harbor",
+       " town",
+       " of"
+      ],
+      "ok": 0,
+      "own": " quaint"
+     },
+     {
+      "draft": [
+       " harbor",
+       " town",
+       " of",
+       " Rav"
+      ],
+      "ok": 3,
+      "own": " Seab"
+     },
+     {
+      "draft": [
+       "ro",
+       "ok",
+       ",",
+       " there"
+      ],
+      "ok": 3,
+      "own": " lived"
+     },
+     {
+      "draft": [
+       " a",
+       " beloved",
+       " dog",
+       " named"
+      ],
+      "ok": 1,
+      "own": " l"
+     }
+    ]
+   },
+   {
+    "task": "write a story",
+    "rounds": [
+     {
+      "draft": [
+       "Winter",
+       "'s",
+       " chill",
+       ","
+      ],
+      "ok": 0,
+      "own": "In"
+     },
+     {
+      "draft": [
+       " winter",
+       "'s",
+       " gentle",
+       " hue"
+      ],
+      "ok": 2,
+      "own": " h"
+     },
+     {
+      "draft": [
+       "ush",
+       ",",
+       "\n",
+       "A"
+      ],
+      "ok": 2,
+      "own": " where"
+     },
+     {
+      "draft": [
+       " shadows",
+       " play",
+       ",",
+       "\n"
+      ],
+      "ok": 0,
+      "own": " snowfl"
+     },
+     {
+      "draft": [
+       "akes",
+       " dance",
+       " and",
+       " fall"
+      ],
+      "ok": 1,
+      "own": " fall"
+     },
+     {
+      "draft": [
+       " like",
+       " diamonds",
+       ",",
+       "\n"
+      ],
+      "ok": 0,
+      "own": ","
+     },
+     {
+      "draft": [
+       "\n",
+       "A",
+       " gentle",
+       " breeze"
+      ],
+      "ok": 2,
+      "own": " silent"
+     },
+     {
+      "draft": [
+       " night",
+       ",",
+       " a",
+       " night"
+      ],
+      "ok": 0,
+      "own": " dance"
+     },
+     {
+      "draft": [
+       " of",
+       " nature",
+       "'s",
+       " still"
+      ],
+      "ok": 0,
+      "own": ","
+     },
+     {
+      "draft": [
+       " a",
+       " gentle",
+       " sway",
+       ","
+      ],
+      "ok": 0,
+      "own": " in"
+     },
+     {
+      "draft": [
+       " the",
+       " still",
+       ",",
+       "\n"
+      ],
+      "ok": 1,
+      "own": " moon"
+     },
+     {
+      "draft": [
+       "'s",
+       " light",
+       ",",
+       "\n"
+      ],
+      "ok": 1,
+      "own": " pale"
+     }
+    ]
+   },
+   {
+    "task": "write a story",
+    "rounds": [
+     {
+      "draft": [
+       "In",
+       "vent",
+       " a",
+       " new"
+      ],
+      "ok": 0,
+      "own": "Let"
+     },
+     {
+      "draft": [
+       "'s",
+       " create",
+       " a",
+       " new"
+      ],
+      "ok": 1,
+      "own": " invent"
+     },
+     {
+      "draft": [
+       " a",
+       " new",
+       " holiday",
+       " that"
+      ],
+      "ok": 3,
+      "own": " called"
+     },
+     {
+      "draft": [
+       " \"",
+       "E",
+       "clipse",
+       ".\""
+      ],
+      "ok": 1,
+      "own": "L"
+     },
+     {
+      "draft": [
+       "umin",
+       "aria",
+       "\"",
+       "!"
+      ],
+      "ok": 4,
+      "own": "\n"
+     },
+     {
+      "draft": [
+       "\n",
+       "L",
+       "umin",
+       "aria"
+      ],
+      "ok": 4,
+      "own": " is"
+     },
+     {
+      "draft": [
+       " a",
+       " magical",
+       " holiday",
+       " that"
+      ],
+      "ok": 1,
+      "own": " holiday"
+     },
+     {
+      "draft": [
+       " that",
+       " celebrates",
+       " the",
+       " light"
+      ],
+      "ok": 0,
+      "own": " celebrated"
+     },
+     {
+      "draft": [
+       " on",
+       " the",
+       " ",
+       "1"
+      ],
+      "ok": 3,
+      "own": "2"
+     },
+     {
+      "draft": [
+       "1",
+       "st",
+       " of",
+       " January"
+      ],
+      "ok": 0,
+      "own": "5"
+     },
+     {
+      "draft": [
+       "th",
+       " of",
+       " August",
+       ","
+      ],
+      "ok": 2,
+      "own": " December"
+     },
+     {
+      "draft": [
+       ",",
+       " which",
+       " is",
+       " the"
+      ],
+      "ok": 1,
+      "own": " the"
+     }
+    ]
+   },
+   {
+    "task": "write a story",
+    "rounds": [
+     {
+      "draft": [
+       "The",
+       " train",
+       " cre",
+       "aked"
+      ],
+      "ok": 0,
+      "own": "Det"
+     },
+     {
+      "draft": [
+       "ective",
+       " James",
+       "on",
+       " stood"
+      ],
+      "ok": 3,
+      "own": " sat"
+     },
+     {
+      "draft": [
+       " at",
+       " his",
+       " desk",
+       ","
+      ],
+      "ok": 0,
+      "own": " in"
+     },
+     {
+      "draft": [
+       " the",
+       " worn",
+       ",",
+       " cre"
+      ],
+      "ok": 1,
+      "own": " dim"
+     },
+     {
+      "draft": [
+       "ly",
+       " lit",
+       " station",
+       ","
+      ],
+      "ok": 2,
+      "own": " carriage"
+     },
+     {
+      "draft": [
+       ",",
+       " the",
+       " cre",
+       "aking"
+      ],
+      "ok": 1,
+      "own": " his"
+     },
+     {
+      "draft": [
+       " eyes",
+       " scanning",
+       " the",
+       " crowded"
+      ],
+      "ok": 1,
+      "own": " fixed"
+     },
+     {
+      "draft": [
+       " on",
+       " the",
+       " window",
+       " as"
+      ],
+      "ok": 2,
+      "own": " worn"
+     },
+     {
+      "draft": [
+       " wooden",
+       " floor",
+       "boards",
+       " as"
+      ],
+      "ok": 0,
+      "own": " leather"
+     },
+     {
+      "draft": [
+       " seat",
+       " as",
+       " he",
+       " g"
+      ],
+      "ok": 1,
+      "own": " in"
+     },
+     {
+      "draft": [
+       " front",
+       " of",
+       " him",
+       "."
+      ],
+      "ok": 4,
+      "own": " The"
+     },
+     {
+      "draft": [
+       " train",
+       "'s",
+       " ch",
+       "au"
+      ],
+      "ok": 1,
+      "own": " r"
+     }
+    ]
+   }
+  ]
+ },
+ "tie": {
+  "float32": {
+   " provide": 0.18377,
+   " are": 0.18331
+  },
+  "float16": {
+   " provide": 0.183,
+   " are": 0.183
+  }
+ }
+}

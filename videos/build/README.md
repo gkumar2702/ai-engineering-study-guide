@@ -8,7 +8,8 @@ Turns a narration script and HTML scenes into an MP4. Everything runs on this co
 | `kit.js`, `player.js`, `theme.css` | Drawing helpers, step player with a check for text that doesn't fit, styles |
 | `cues.py` | Finds when each `\|` in the narration is spoken, and lists words the transcription heard differently |
 | `render.py` | Captures the scenes, matches them to the narration, writes one MP4 per chapter |
-| `assemble.py` | Joins the chapters and prints the YouTube chapter times |
+| `assemble.py` | Joins the chapters at -14 LUFS (YouTube's level) and prints the YouTube chapter times |
+| `subtitles.py` | Writes the SRT subtitles from the script and the word times. Run it after the render |
 
 A lesson folder has `lesson.py` (narration: one string per beat, and beat N is shown with step N of the scene), `scenes/<chapter id>.html`, `figures.py` (numbers computed with the guide's code) and, for topic 1, `model_figures.py` (output of a real model, saved to JSON).
 

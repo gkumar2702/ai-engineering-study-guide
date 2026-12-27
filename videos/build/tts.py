@@ -84,6 +84,14 @@ SAY = {
     r"\bManus\b": "Mah-nus",
     r"\bH100\b": "H one hundred",
     r"\b8B\b": "eight B",
+    r"\bvLLM\b": "V L L M",
+    r"\bSGLang\b": "S G Lang",
+    r"\bllama\.cpp\b": "llama C P P",
+    r"\bOllama\b": "Oh-llama",
+    r"\bGGUF\b": "G G U F",
+    r"\bGPTQ\b": "G P T Q",
+    r"\bAWQ\b": "A W Q",
+    r"\bclaude-sonnet-5-6\b": "Claude Sonnet five six",
 }
 _model = None
 

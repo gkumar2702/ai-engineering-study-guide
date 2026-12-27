@@ -23,7 +23,7 @@ for ch in lesson.CHAPTERS:
 out.parent.mkdir(parents=True, exist_ok=True)
 # video is copied from the silent beat clips, so it can't drift; audio is encoded once from the WAV files, so there are no gaps between chapters
 ff("-f", "concat", "-safe", 0, "-i", work / "video.txt", "-f", "concat", "-safe", 0, "-i", work / "audio.txt",
-   "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", 48000,
+   "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", 48000,
    "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out)
 (work / "chapters.txt").write_text("\n".join(chapters) + "\n")
 print("\n".join(chapters), f"\ntotal {start / 60:.1f} min", out)
