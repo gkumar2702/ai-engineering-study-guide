@@ -109,10 +109,10 @@ Classical ML libraries still matter: for tabular prediction (churn, fraud, prici
 
 - **State**: a `TypedDict` or Pydantic model. Each node returns a partial update. A reducer such as `Annotated[list, operator.add]` says how updates combine, which matters when parallel branches write the same key.
 - **Edges**: fixed edges, conditional edges (a function returns the next node), and `Send` for dynamic fan-out (one branch per item, run in parallel, results merged by the reducer).
-- **Checkpointer**: saves a checkpoint after each step under a `thread_id`. `InMemorySaver` for tests, SQLite or Postgres savers for production. Durability modes: `"sync"` writes before the next step starts, `"async"` (the default) writes while the next step runs, `"exit"` writes only when the run ends. With `"async"`, a crash can lose the last step's checkpoint, so that step runs again on resume.
+- **Checkpointer**: saves a checkpoint after each step under a `thread_id`. `InMemorySaver` for tests, SQLite or Postgres savers for production. Durability modes: `"sync"` writes before the next step starts, `"async"` (the default) writes while the next step runs, `"exit"` writes only when the run ends. With `"async"`, a crash can lose the checkpoints of one or more finished steps, so those steps run again on resume.
 - **Interrupts**: `interrupt(payload)` inside a node stops the run and saves state; `Command(resume=value)` continues it, and the node re-runs from its start with `interrupt` returning the value. Code before the `interrupt` call in that node therefore runs twice, so keep side effects after it or in a separate node.
-- **Retries and limits**: `RetryPolicy` per node (attempts, backoff, which exceptions), node timeouts and caching, and `recursion_limit` per run as the stop condition for loops.
-- **Time travel**: `get_state_history` lists checkpoints. Invoking from an old checkpoint replays it, re-running every node after it (in [11.13.2](#11132-langgraph-crash-resume-retry-fork), resuming an old approval checkpoint with a new answer replayed the stored answer and re-ran `finish`). `update_state(config, values, as_node=...)` creates a fork with changed state.
+- **Retries and limits**: `RetryPolicy` per node (attempts, backoff, which exceptions), node timeouts and caching, and `recursion_limit` per run as the stop condition for loops. The default is 10,007 steps in LangGraph 1.3.3, too high to protect you from the cost of a loop, so set your own.
+- **Time travel**: `get_state_history` lists checkpoints. Invoking from an old checkpoint replays it, re-running every node after it (in [11.13.2](#11132-langgraph-crash-resume-retry-fork), resuming an old approval checkpoint with a new answer replayed the stored answer and re-ran `finish`; invoking it with `None` instead asks for the approval again). `update_state(config, values, as_node=...)` creates a fork with changed state.
 - **Streaming**: `stream_mode="updates"` (each node's output), `"values"` (full state), `"messages"` (model tokens), `"custom"`.
 
 In [11.13.2](#11132-langgraph-crash-resume-retry-fork) a child process is killed inside a node; a new process opens the same SQLite file and continues from that node, without re-running the planning step or the three parallel searches. That is the main reason to use LangGraph over a plain loop: long-running, interruptible agents whose state must survive restarts and deploys. LangSmith's deployment option (Agent Server) runs graphs as a service with persistence and APIs; Temporal, DBOS and other durable-execution engines solve the same problem for general code; [11.13.7](#11137-the-same-flow-on-dbos-and-temporal) runs the same flow on DBOS and Temporal and compares the three.
@@ -121,7 +121,7 @@ In [11.13.2](#11132-langgraph-crash-resume-retry-fork) a child process is killed
 
 **LlamaIndex** focuses on connecting models to data: loaders (LlamaHub), parsers (LlamaParse for complex PDFs), node parsers (chunkers), indexes (`VectorStoreIndex`, summary, keyword, property graph), retrievers, rerankers, query engines (retrieve then synthesise) and chat engines, plus **Workflows**, an event-driven way to write multi-step applications: each step receives an event and returns another event, which triggers the next step.
 
-Know the defaults, because they decide quality before any tuning: `SentenceSplitter` makes 1,024-token chunks with 200 tokens of overlap, and retrievers return the top 2. LangChain's `RecursiveCharacterTextSplitter` defaults to 4,000 characters with 200 overlap. Common embedding models read 256–512 tokens and silently cut the rest. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), with all-MiniLM-L6-v2 (256 tokens), 87–91% of default-size chunks were longer than the embedder reads. Hit rates at top-3 looked similar (84% for the defaults, 78–88% for sized chunks), but only because each default chunk is about 600–725 tokens: within a budget of 400 tokens of retrieved context, default chunks found the answer for 53–62% of questions and chunks sized to the embedder for 78–88%.
+Know the defaults, because they decide quality before any tuning: `SentenceSplitter` makes 1,024-token chunks with 200 tokens of overlap, and retrievers return the top 2. LangChain's `RecursiveCharacterTextSplitter` defaults to 4,000 characters with 200 overlap. Common embedding models read 256–512 tokens and silently cut the rest. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), with all-MiniLM-L6-v2 (256 tokens), 87–90% of default-size chunks were longer than the embedder reads. Hit rates at top-3 looked similar (81% for the defaults, 78–88% for sized chunks), but only because each default chunk is about 610–720 tokens: within a budget of 400 tokens of retrieved context, default chunks found the answer for 50–62% of questions and chunks sized to the embedder for 78–88%.
 
 LlamaIndex also embeds each node's metadata with its text by default (`file: …`, `section: …` in the demo), and counts it toward the chunk size; LangChain embeds only `page_content`. Metadata such as titles and section headings can help retrieval, but it also uses part of the embedder's input, and fields such as ids or dates can add noise. Control it per document with `excluded_embed_metadata_keys`.
 
@@ -143,7 +143,7 @@ Pick by ingestion needs: if the hard part is parsing many document types and bui
 
 **Handoff vs agent-as-tool.** A handoff transfers the conversation: the receiving agent sees the history and answers the user. An agent used as a tool runs on a sub-task and returns a result to the caller, which keeps control and the user conversation. Use handoffs for routing to specialists; use agents-as-tools when an orchestrator must combine results ([topic 3](03-ai-agents-memory-and-mcp.md) covers orchestrator-worker).
 
-**Guardrails run in parallel by default** in the OpenAI Agents SDK, to save latency. In [11.13.3](#11133-openai-agents-sdk-with-a-scripted-model), a message with a card number was blocked either way, but in parallel mode the model had already received it once; with `run_in_parallel=False` the guardrail finished first and the model was never called. Use blocking guardrails for anything that must not reach the model or trigger tools, such as personal data or prompt injection checks ([topic 7](07-ai-security.md)).
+**Guardrails run in parallel by default** in the OpenAI Agents SDK, to save latency. In [11.13.3](#11133-openai-agents-sdk-with-a-scripted-model), a message with a card number was blocked either way, but in parallel mode the model had already received it once, because the guardrail in the demo takes 50 ms; with `run_in_parallel=False` the guardrail finished first and the model was never called. With a guardrail that takes no time, the model was not called in 20 of 20 runs. Parallel mode is therefore a race that you can't rely on. Use blocking guardrails for anything that must not reach the model or trigger tools, such as personal data or prompt injection checks ([topic 7](07-ai-security.md)).
 
 **Multi-agent costs.** Each extra agent adds model calls, latency and places where context is lost between agents. Start with one agent and good tools; split when one prompt can't hold the instructions for all tasks, when tasks need different tools or permissions, or when sub-tasks can run in parallel.
 
@@ -293,7 +293,7 @@ LangGraph is a low-level library for stateful graphs: nodes, edges, typed state 
 <details>
 <summary><b>Q7. How does LangGraph's checkpointing work, and what happens when the process crashes?</b></summary>
 
-After each step (a "superstep" in which one or more nodes run), the checkpointer saves the state, the next nodes to run, and pending writes from completed parallel branches, under a `thread_id`. To resume, you open the same checkpointer, compile the same graph, and invoke with `None` and that thread id; it continues from the saved step. In [11.13.2](#11132-langgraph-crash-resume-retry-fork), a child process was killed inside the refund node; the new process skipped the plan and the three searches and re-ran only the refund node. The durability mode matters: `"sync"` writes before the next step, `"async"` (default) can lose the last step's checkpoint on a crash so it re-runs, and `"exit"` saves only at the end. Because a node can run more than once, its side effects must be idempotent.
+After each step (a "superstep" in which one or more nodes run), the checkpointer saves the state, the next nodes to run, and pending writes from completed parallel branches, under a `thread_id`. To resume, you open the same checkpointer, compile the same graph, and invoke with `None` and that thread id; it continues from the saved step. In [11.13.2](#11132-langgraph-crash-resume-retry-fork), a child process was killed inside the refund node; the new process skipped the plan and the three searches and re-ran only the refund node. The durability mode matters: `"sync"` writes before the next step, `"async"` (default) can lose the checkpoints of one or more finished steps on a crash, so they re-run (in exercise 2, sometimes even the plan), and `"exit"` saves only at the end. Because a node can run more than once, its side effects must be idempotent.
 </details>
 
 <details>
@@ -311,7 +311,7 @@ Several edges from one node, or a conditional edge that returns a list of `Send`
 <details>
 <summary><b>Q10. How do you stop a LangGraph agent from looping forever?</b></summary>
 
-Several layers: `recursion_limit` in the run config caps the number of steps and raises `GraphRecursionError` (the demo's loop stopped at 6); a step or tool-call counter in state that a conditional edge checks to route to a final answer or to a human; per-node timeouts and retry policies with a maximum number of attempts; a token or cost budget checked in the model node; and detection of repeated identical tool calls. Agent SDKs have the same idea as `max_turns` (the OpenAI Agents SDK raised `MaxTurnsExceeded` after 3 tool calls with `max_turns=4`). Stop conditions should produce a useful result or escalation, not just an exception.
+Several layers: `recursion_limit` in the run config caps the number of steps and raises `GraphRecursionError` (the demo's loop stopped at 6; the default in LangGraph 1.3.3 is 10,007, so set your own); a step or tool-call counter in state that a conditional edge checks to route to a final answer or to a human; per-node timeouts and retry policies with a maximum number of attempts; a token or cost budget checked in the model node; and detection of repeated identical tool calls. Agent SDKs have the same idea as `max_turns` (the OpenAI Agents SDK raised `MaxTurnsExceeded` after 3 tool calls with `max_turns=4`). Stop conditions should produce a useful result or escalation, not just an exception.
 </details>
 
 ### RAG frameworks
@@ -325,7 +325,7 @@ Loaders and connectors for many sources, parsers for PDFs and tables (LlamaParse
 <details>
 <summary><b>Q12. Your RAG system built with framework defaults retrieves poorly. Where do you look first?</b></summary>
 
-At chunk size against the embedding model's input limit: many embedders read 256 or 512 tokens and silently truncate, while LlamaIndex defaults to 1,024-token chunks and LangChain's recursive splitter to 4,000 characters. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), 87–91% of default chunks exceeded MiniLM's 256 tokens, and within a 400-token context budget the defaults found the answer for 53–62% of questions against 78–88% for chunks sized to the embedder. Then top-k (LlamaIndex returns 2 by default), missing hybrid search for exact terms such as ids, missing reranking, and lost metadata such as section headings. I would measure each change with a retrieval evaluation set rather than by looking at answers.
+At chunk size against the embedding model's input limit: many embedders read 256 or 512 tokens and silently truncate, while LlamaIndex defaults to 1,024-token chunks and LangChain's recursive splitter to 4,000 characters. In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), 87–90% of default chunks exceeded MiniLM's 256 tokens, and within a 400-token context budget the defaults found the answer for 50–62% of questions against 78–88% for chunks sized to the embedder. Then top-k (LlamaIndex returns 2 by default), missing hybrid search for exact terms such as ids, missing reranking, and lost metadata such as section headings. I would measure each change with a retrieval evaluation set rather than by looking at answers.
 </details>
 
 <details>
@@ -363,7 +363,7 @@ A handoff transfers control: the receiving agent takes over the conversation, se
 <details>
 <summary><b>Q18. Guardrails in agent SDKs: parallel or blocking?</b></summary>
 
-Parallel guardrails run alongside the agent's first model call and cancel the run if they trip, which saves latency on the common case where input is fine. Blocking guardrails finish before the agent starts. In [11.13.3](#11133-openai-agents-sdk-with-a-scripted-model), a message with a card number was blocked in both modes, but in the parallel (default) mode the model had already received it once. Use blocking for checks whose purpose is to keep data from the model or to prevent tool calls (personal data, prompt injection, policy violations), and parallel for checks where a wasted call is acceptable (topic relevance). Output guardrails always run after generation, so they can't prevent cost, only the response.
+Parallel guardrails run alongside the agent's first model call and cancel the run if they trip, which saves latency on the common case where input is fine. Blocking guardrails finish before the agent starts. In [11.13.3](#11133-openai-agents-sdk-with-a-scripted-model), a message with a card number was blocked in both modes, but in the parallel (default) mode the model had already received it once. That depends on timing: the demo's guardrail takes 50 ms, and with an instant one the model was never called. Use blocking for checks whose purpose is to keep data from the model or to prevent tool calls (personal data, prompt injection, policy violations), and parallel for checks where a wasted call is acceptable (topic relevance). Output guardrails always run after generation, so they can't prevent cost, only the response.
 </details>
 
 <details>
@@ -520,7 +520,7 @@ All scripts are in [`code/11_frameworks/`](code/11_frameworks/) and were run on 
 
 ### 11.13.1 One retrieval task in three frameworks
 
-File: [`rag_frameworks.py`](code/11_frameworks/rag_frameworks.py). The corpus is the explanatory sections of topics 1–10 of this guide (Q&A, code, link tables and teaching notes removed). Because the corpus is the guide itself, the figures change when topics 1–10 are edited: on 13 Dec 2026 it was 66 sections and 22,079 words, and the output below is from 23 Dec 2026, after new material was added to topics 3, 4, 7 and 9 (on 20 Dec it was 69 sections and 30,959 words, and the ranking of the pipelines was the same). One question's answer phrase was a perplexity figure that changed when topic 8 was re-run; it now matches wording instead of a measured number. Each of the 32 questions is paraphrased and has a phrase that the answer contains; a question is a hit if a retrieved chunk contains it. All pipelines use the same embedding model and cosine similarity; only chunking differs.
+File: [`rag_frameworks.py`](code/11_frameworks/rag_frameworks.py). The corpus is the explanatory sections of topics 1–10 of this guide (Q&A, code, link tables and teaching notes removed). Because the corpus is the guide itself, the figures change when topics 1–10 are edited: on 13 Dec 2026 it was 66 sections and 22,079 words, and the output below is from 27 Dec 2026, after more material was added (on 20 Dec it was 69 sections and 30,959 words, on 23 Dec 32,467 words). In the runs since 20 Dec, the sized chunks beat the defaults at a fixed budget each time. One question's answer phrase was a perplexity figure that changed when topic 8 was re-run; it now matches wording instead of a measured number. Each of the 32 questions is paraphrased and has a phrase that the answer contains; a question is a hit if a retrieved chunk contains it. All pipelines use the same embedding model and cosine similarity; only chunking differs.
 
 ```python
 def langchain_retriever(sections, chunk_size: int | None = None, chunk_overlap: int | None = None):
@@ -577,22 +577,22 @@ def llamaindex_retriever(sections, chunk_size: int | None = None, chunk_overlap:
 ```
 
 ```text
-Corpus: 69 sections, 32,467 words; 32 questions (1 question = 3.1 points); embedder reads 256 tokens
+Corpus: 69 sections, 32,698 words; 32 questions (1 question = 3.1 points); embedder reads 256 tokens
 
 pipeline                                      chunks med tok   >256  hit@3  ctx@3 hit<=400 hit<=1200 build s query ms
-plain: 120 words + section heading               370     200    13%    78%    579      56%       88%     1.2      4.6
-plain: 120 words, no heading                     370     188     9%    69%    539      56%       88%     1.1      4.3
-LangChain defaults (4,000 chars)                  89     603    87%    84%   1706      53%       62%     1.1      5.2
-LangChain, 700 chars, 100 overlap                429     141     0%    78%    426      78%       84%     1.0      7.6
-LlamaIndex defaults (1,024 tokens)                86     725    91%    84%   1720      62%       66%     3.8      5.4
-LlamaIndex, 160 tokens, 30 overlap               471     157     0%    88%    385      88%       94%     1.4      8.8
+plain: 120 words + section heading               372     200    13%    81%    578      59%       91%     1.1      3.9
+plain: 120 words, no heading                     372     188     9%    69%    536      59%       81%     1.1      3.9
+LangChain defaults (4,000 chars)                  89     612    87%    81%   1696      50%       59%     0.7      4.1
+LangChain, 700 chars, 100 overlap                432     141     0%    78%    425      78%       88%     1.0      7.2
+LlamaIndex defaults (1,024 tokens)                87     722    90%    81%   1757      62%       66%     1.1      4.7
+LlamaIndex, 160 tokens, 30 overlap               474     157     0%    88%    386      88%       94%     1.3      7.9
 Some nodes are missing content, skipping them...
-LlamaIndex, 160 tokens, metadata not embedded    470     136     0%    81%    385      81%       97%     1.2      8.6
+LlamaIndex, 160 tokens, metadata not embedded    473     136     0%    81%    384      81%       94%     1.2      8.0
 ```
 
 `med tok` and `>256` describe the text each embedder receives (for LlamaIndex, the chunk plus its metadata); `>256` is the share longer than the 256 tokens all-MiniLM-L6-v2 reads, and the rest of those chunks is never embedded. `ctx@3` is the average number of tokens in the top 3 chunks. `hit<=400` and `hit<=1200` take chunks in rank order until the next one would exceed that many tokens, always keeping the first, so a single default chunk of about 600 tokens still counts at the 400 budget. LlamaIndex's message about missing content refers to one empty node it skipped.
 
-At top-3 the pipelines look similar (69–88%), because default chunks are more than 4 times longer and so cover more text. With the context capped, chunks sized to the embedder win clearly: at 400 tokens, 78–88% against 53–62%; at 1,200 tokens, 84–97% against 62–66%. The default pipelines need about 1,700 tokens of context to reach the hit rate the small chunks reach with about 400. Adding the section heading to plain chunks raised top-3 from 69% to 78% but made no difference at a fixed budget, because the headings use tokens. Turning off LlamaIndex's metadata embedding lowered its sized-chunk result at 400 tokens from 88% to 81%, so most of its lead over LangChain's sized chunks (78%) came from embedding the section headings rather than from the framework; the remaining difference is 1 question. With 32 questions, one question is 3.1 points, so differences under about 10 points between rows are not reliable; the default-versus-sized gap at a fixed budget is larger than that in all four comparisons. Build times are about 1 s (the 3.8 s above was 1.2 s in a second run), and query times (4–9 ms) are mostly the time to embed the question on this laptop.
+At top-3 the pipelines look similar (69–88%), because default chunks are more than 4 times longer and so cover more text. With the context capped, chunks sized to the embedder win clearly: at 400 tokens, 78–88% against 50–62%; at 1,200 tokens, 88–94% against 59–66%. The default pipelines need about 1,700 tokens of context to reach the hit rate the small chunks reach with about 400. The plain 120-word chunks (median 200 tokens) reached only 59% at 400 tokens, where usually one or two of them fit, but 91% at 1,200 tokens, so the best size also depends on the budget. Adding the section heading to them raised top-3 from 69% to 81% and the result at 1,200 tokens from 81% to 91%, but made no difference at 400 tokens. Turning off LlamaIndex's metadata embedding lowered its sized-chunk result at 400 tokens from 88% to 81%, so most of its lead over LangChain's sized chunks (78%) came from embedding the section headings rather than from the framework; the remaining difference is 1 question. With 32 questions, one question is 3.1 points, so differences under about 10 points between rows are not reliable; the default-versus-sized gap at a fixed budget is larger than that in all four comparisons. Build times are about 1 s, and query times (4–8 ms) are mostly the time to embed the question on this laptop.
 
 ### 11.13.2 LangGraph: crash, resume, retry, fork
 
@@ -669,10 +669,10 @@ def build(checkpointer):
 1. The child process ran the plan and the three parallel searches, then died inside `call_refund_api` with `os._exit`, which skips all cleanup.
 2. The parent opened the same SQLite file: the next node was `call_refund_api`, and the plan and searches did not run again. The refund API then failed twice with `ConnectionError`; the node's `RetryPolicy` ran it a third time, and it succeeded. The run stopped at the approval interrupt.
 3. Resuming with "approve" finished the run with all three search results in `evidence`, merged by the `operator.add` reducer.
-4. Invoking the earlier checkpoint with `Command(resume="reject")` did not change the outcome: the checkpoint already held the "approve" answer, which was replayed, and `finish` ran again. `update_state(..., as_node="approve")` created a fork with the decision changed, which ended in "refund cancelled" and became the thread's latest state. `finish` ran three times in total, so any side effect in it would have happened three times.
+4. Invoking the earlier checkpoint with `Command(resume="reject")` did not change the outcome: the checkpoint already held the "approve" answer, which was replayed, and `finish` ran again. `update_state(..., as_node="approve")` created a fork with the decision changed, which ended in "refund cancelled" and became the thread's latest state. `finish` ran three times in total, so any side effect in it would have happened three times. There is a second way to get a new decision: invoke the old checkpoint with `None` instead of `Command(resume=...)`. The run then pauses at the interrupt again, and `Command(resume="reject")` on the thread ends in "refund cancelled" (checked on 27 Dec 2026 with LangGraph 1.3.3).
 5. A graph whose only edge loops back stopped at the recursion limit of 6.
 
-The run uses `durability="sync"` so the checkpoint before the crash is on disk; with the default `"async"`, the last step can be lost in a crash and would run again.
+The run uses `durability="sync"` so the checkpoint before the crash is on disk; with the default `"async"`, one or more finished steps can be lost in a crash and would run again. The steps of this demo take almost no time, which makes that more likely than with real steps that take seconds.
 
 ### 11.13.3 OpenAI Agents SDK with a scripted model
 
@@ -712,7 +712,7 @@ card number, guardrail first         -> blocked {'card_number': True}; before th
 model that keeps calling tools       -> MaxTurnsExceeded after 3 tool calls: Max turns (4) exceeded
 ```
 
-The scripted model plays both agents: the triage agent hands refund requests off, the refund agent calls `lookup_order` through the SDK's tool runner and answers from the result, and a greeting stays with the triage agent. Both guardrail modes block the card number; with the default parallel mode the model had already received the message once, and with `run_in_parallel=False` it was never called. The guardrail sleeps 50 ms to stand in for a classifier call, so the scripted model answered first. In the SDK's runner (0.27, and unchanged in 0.28), parallel mode gathers the guardrail and the first model call and waits for both before acting on the model's output, so the handoff was not executed; the cost of parallel mode is that the input, and the tokens for that call, were sent to the model. A model that keeps calling tools is stopped by `max_turns`.
+The scripted model plays both agents: the triage agent hands refund requests off, the refund agent calls `lookup_order` through the SDK's tool runner and answers from the result, and a greeting stays with the triage agent. Both guardrail modes block the card number; with the default parallel mode the model had already received the message once, and with `run_in_parallel=False` it was never called. The guardrail sleeps 50 ms to stand in for a classifier call, so the scripted model answered first. Without the sleep, the result is different: on 27 Dec 2026, in 20 runs each, the model received the card number 20 times with the 50 ms guardrail, 0 times with the same check and no sleep, and 0 times with `run_in_parallel=False`. In the SDK's runner (0.27, and unchanged in 0.28), parallel mode gathers the guardrail and the first model call and waits for both before acting on the model's output, so the handoff was not executed; the cost of parallel mode is that the input, and the tokens for that call, were sent to the model. A model that keeps calling tools is stopped by `max_turns`.
 
 ### 11.13.4 DSPy signatures and optimizers
 
@@ -959,11 +959,11 @@ For a lead teaching this topic to analysts and data scientists who have used pan
 | Belief | What is true | Where |
 | --- | --- | --- |
 | A framework is required to build an LLM application | Most patterns in this guide take 100–200 lines without one. Use a framework where it removes real work: durable state, ingestion, tracing | [11.1](#111-do-you-need-a-framework) |
-| The framework's defaults are reasonable starting points | 87–91% of default chunks were longer than the embedder reads; within 400 tokens of context they found the answer for 53–62% of questions against 78–88% for sized chunks | [11.13.1](#11131-one-retrieval-task-in-three-frameworks) |
+| The framework's defaults are reasonable starting points | 87–90% of default chunks were longer than the embedder reads; within 400 tokens of context they found the answer for 50–62% of questions against 78–88% for sized chunks | [11.13.1](#11131-one-retrieval-task-in-three-frameworks) |
 | Higher top-k hit rate means better retrieval | Bigger chunks cover more text per hit. Compare at a fixed token budget | Q13 |
 | A durable-execution engine resumes at the line where the process died | DBOS and Temporal run the workflow code again from its first line and return recorded results for finished steps; LangGraph runs the interrupted node again from its start | [11.13.7](#11137-the-same-flow-on-dbos-and-temporal), Q29 |
 | A checkpointer means each step runs exactly once | Steps after the last saved checkpoint run again after a crash, and resuming an interrupt re-runs its node from the start | [11.4](#114-langchain-and-langgraph), Q7, Q8 |
-| A guardrail keeps data away from the model | In the OpenAI Agents SDK's default parallel mode, the model had already received the card number when the guardrail blocked the run | [11.13.3](#11133-openai-agents-sdk-with-a-scripted-model) |
+| A guardrail keeps data away from the model | In the OpenAI Agents SDK's default parallel mode, the model can already have received the card number when the guardrail blocks the run. It did when the guardrail took 50 ms, and it didn't when the guardrail was instant | [11.13.3](#11133-openai-agents-sdk-with-a-scripted-model) |
 | Framework overhead makes applications slow | 0.15–0.9 ms per call against hundreds of milliseconds for a model call. Import time (0.3–0.5 s) matters only for cold starts and CLIs | [11.13.5](#11135-import-time-and-per-call-overhead) |
 
 ### The hardest idea, explained
@@ -985,14 +985,14 @@ The rule is the same as for an Airflow task: a checkpointer decides where a run 
 
 ### Exercises
 
-**1. By hand: what the embedder sees, and what fits in the budget.** In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), LlamaIndex's default chunks have a median of 668 tokens and all-MiniLM-L6-v2 reads 256. The sized chunks have a median of 157 tokens. (a) What share of a median default chunk is never embedded? (b) With a 400-token context budget (chunks taken in rank order until the next one would exceed it, always keeping the first), how many default chunks and how many sized chunks fit? (c) Why can the defaults still score well at top-3?
+**1. By hand: what the embedder sees, and what fits in the budget.** In [11.13.1](#11131-one-retrieval-task-in-three-frameworks), LlamaIndex's default chunks have a median of 722 tokens and all-MiniLM-L6-v2 reads 256. The sized chunks have a median of 157 tokens. (a) What share of a median default chunk is never embedded? (b) With a 400-token context budget (chunks taken in rank order until the next one would exceed it, always keeping the first), how many default chunks and how many sized chunks fit? (c) Why can the defaults still score well at top-3?
 
 <details>
 <summary>Answer</summary>
 
-- **(a)** 1 − 256/668 = **62%** of the chunk is cut off before embedding. Its vector describes only the first 256 tokens, so a question about the rest of the chunk has to match on unrelated text.
+- **(a)** 1 − 256/722 = **65%** of the chunk is cut off before embedding. Its vector describes only the first 256 tokens, so a question about the rest of the chunk has to match on unrelated text.
 - **(b) Default chunks:** **1** chunk, which already exceeds the budget; the rule keeps it anyway. **Sized chunks:** **2** (314 tokens). A third would bring it to 471.
-- **(c)** Three default chunks average about 1,720 tokens, more than 4 times the text of three sized chunks (about 385). A chunk can contain the answer phrase even when its embedding matched something else in it. That is why the comparison uses a fixed budget: the budget is what you pay for and what the model has to read.
+- **(c)** Three default chunks average about 1,760 tokens, more than 4 times the text of three sized chunks (about 386). A chunk can contain the answer phrase even when its embedding matched something else in it. That is why the comparison uses a fixed budget: the budget is what you pay for and what the model has to read.
 
 </details>
 
@@ -1015,7 +1015,7 @@ exit   next = ()                     langgraph.errors.EmptyInputError: Received 
 - **`"async"`:** what repeats depends on which background writes reached the disk before the process died. That differed between runs: in one run even the plan re-ran, in others two or three searches.
 - **`"exit"`:** no checkpoint was written, so there is nothing to resume. The caller would have to start the run again from its input.
 
-Use `"sync"` for steps with side effects or expensive model calls. Accept `"async"` where re-running the last step is cheap and safe.
+Use `"sync"` for steps with side effects or expensive model calls. Accept `"async"` where re-running the last few steps is cheap and safe.
 
 </details>
 
