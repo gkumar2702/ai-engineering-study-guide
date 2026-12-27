@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>1 · From click to answer</title>
+<link rel="stylesheet" href="../../build/theme.css">
+<div id="root"></div>
+<script src="figures.js"></script><script src="cues.js"></script><script src="../../build/kit.js"></script>
+<script>const SCENE = "01_click", F = FIGURES;</script><script src="helpers.js"></script>
+<script>
+chapter("1 · From click to answer");
+heads({ 0: "One click, no answer", 1: "The way of one request", 2: "Two special parts", 3: "How long does it take?", 4: "Why this matters more with AI", 5: "Our plan" });
+// 0
+{ const T = ats(0, 5); B(0, 140, 230, 760, 690, "", 0, { c: C1, bg: "#10141a" }); T0(0, 200, 265, "Online shop", 0, { size: 44 }); put(0, 300, 430, ic("box", 130, KEY), 100); T0(0, 410, 380, "Shoes, size 42<br>$49", 100, { size: 44 });
+  cell(0, 260, 730, 520, 130, hx.b, hx.d, T[0], { r: 18 }); L(0, 260, 762, 520, "Pay", 0, { size: 50 });
+  travel(0, dot(hx.q, 44), [[860, 900, 100], [560, 795, 900]], { gone: 1700 }); flash(0, 250, 720, 540, 150, 950);
+  put(0, 400, 610, ic("clock", 80, Q), T[1]); roll(0, 470, 565, 260, ["1 s", "2 s", "3 s"], T[1], T[2] - T[1] + 400, { size: 60, color: Q });
+  travel(0, dot(hx.q, 44), [[860, 900, T[2] - 300], [640, 795, T[2] + 500]], { gone: T[3] }); flash(0, 250, 720, 540, 150, T[2] + 550, R);
+  B(0, 1040, 260, 340, 190, "one<br>payment?", T[3] + 600, { c: C1, size: 44 }); B(0, 1440, 260, 340, 190, "two<br>payments?", T[3] + 1200, { c: R, size: 44 });
+  N(0, 1040, 540, 340, 260, "bot", "language model", T[4], { size: 38 }); put(0, 1330, 600, cross(100), T[4] + 1200); N(0, 1440, 540, 340, 260, "server", "the backend", T[4] + 2600, { c: OK, size: 44, icon: 100 }); }
+// 1
+const way = (st, d) => { N(st, 100, 440, 230, 220, "user", "customer", d); N(st, 460, 440, 250, 220, "globe", "load<br>balancer", d); [0, 1, 2].forEach(i => N(st, 860, 250 + i * 220, 270, 180, "server", "server " + (i + 1), d, { icon: 60, c: i === 1 ? C1 : undefined })); };
+{ const T = ats(1, 6); [[100, 230, "user", "customer", 0], [460, 250, "globe", "load<br>balancer", T[0]]].forEach(([x, w, i, l, d]) => N(1, x, 440, w, 220, i, l, d)); [0, 1, 2].forEach(i => N(1, 860, 250 + i * 220, 270, 180, "server", "server " + (i + 1), T[0] + 2600 + i * 200, { icon: 60, c: i === 1 ? C1 : undefined }));
+  N(1, 1300, 240, 230, 190, "key", "who?", T[1], { c: C2 }); N(1, 1590, 240, 230, 190, "clock", "too many?", T[2], { c: C2, size: 34 }); N(1, 1300, 480, 520, 170, "star", "cache", T[3], { c: C3, icon: 60 }); N(1, 1300, 710, 520, 170, "db", "database", T[4], { c: C1, icon: 60 });
+  const p = dot(hx.q, 44); travel(1, p, [[215, 400, 300], [215, 400, T[0]], [585, 400, T[0] + 1200], [585, 400, T[0] + 3300], [995, 440, T[0] + 4100], [995, 440, T[1]], [1415, 215, T[1] + 700], [1415, 215, T[2]], [1705, 215, T[2] + 600], [1705, 215, T[3]], [1270, 565, T[3] + 800], [1270, 565, T[4]], [1270, 795, T[4] + 500], [1270, 795, T[5]], [215, 720, T[5] + 1300]], { turn: [T[5], dot(hx.v, 44)] });
+  L(1, 100, 760, 250, "answer", T[5] + 1200, { color: OK, size: 40 }); path(1, "M330,550H455", 200, 300, MU, 4); path(1, "M710,550H855", T[0] + 2700, 300, MU, 4); }
+// 2
+{ const [a, b, c] = ats(2, 3); N(2, 100, 460, 300, 240, "server", "server", 0, { c: C1, size: 44 }); N(2, 760, 250, 420, 230, "bot", "language model", a, { c: C2, size: 44, icon: 90 }); N(2, 760, 680, 420, 230, "list", "queue", b + 1000, { c: C3, size: 44, icon: 90 }); arrow(2, 410, 540, 745, 380, a, Q); arrow(2, 410, 630, 745, 780, b + 1000, Q);
+  T0(2, 1230, 270, "seconds", a + 2000, { size: 50, color: Q }); put(2, 1290, 410, ic("clock", 90, Q), a + 2000); T0(2, 1480, 270, "money", a + 3700, { size: 50, color: Q }); put(2, 1550, 410, ic("card", 90, Q), a + 3700);
+  [0, 1, 2].forEach(i => { N(2, 1380, 580 + i * 130, 400, 115, "", "worker " + (i + 1), c + i * 200, { c: C3 }); [0, 1].forEach(k => go(2, "job", hx.o, [[590, 720, b + 1500 + i * 400 + k * 500], [970, 795, b + 2200 + i * 400 + k * 500], [970, 795, c + 50 + i * 100 + k * 400], [1440, 637 + i * 130, c + 500 + i * 100 + k * 400]], { gone: c + 600 + i * 100 + k * 400 })); }); }
+// 3
+{ const [a, b, c, d] = ats(3, 4), ls = [["cache", "0.06 ms", a, 6, hx.g], ["database", "0.09 ms", b, 9, hx.b], ["model", "5,540 ms", c, 1130, hx.o]]; ls.forEach(([l, t, tm, w, k], i) => hb(3, 240 + i * 120, l, w, t, k, tm + 1500, { lw: 240, h: 80, dur: i === 2 ? 5000 : 500, ease: "linear" }));
+  L(3, 100, 610, 1720, "If the database is 1 millimeter:", d, { size: 42, color: KEY }); put(3, 130, 830, `<div style="width:7px;height:60px;background:${hx.b}"></div>`, d + 800); L(3, 60, 880, 200, "1 mm", d + 800, { color: KEY }); grow(3, 250, 800, 1500, 60, hx.o, 0, 1, d + 2500, 3000, { ease: "linear" }); roll(3, 700, 880, 700, vals(59, 20, v => Math.round(v) + " m"), d + 2500, 3000, { size: 60, color: Q }); note("Our tests on one laptop; the model is simulated. The top bars and the lower picture are not to scale", s1(3)); }
+// 4
+{ const T = ats(4, 5), y = 260; [["globe", "connections break"], ["user", "people click again"], ["code", "programs try again"], ["card", "each call costs money"]].forEach(([i, l], k) => { const x = 100 + k * 440; N(4, x, y, 400, 320, i, l, T[k], { c: k === 3 ? C2 : C1, size: 40, icon: 110 }); });
+  path(4, "M225,335L385,465", T[0] + 800, 500, hx.r, 10); [0, 1, 2].forEach(i => travel(4, dot(hx.q, 40), [[740 + i * 50, 640, T[1] + i * 300], [740 + i * 20, 400, T[1] + 500 + i * 300]], { gone: T[1] + 900 + i * 300 })); for (let i = 0; i < 6; i++) travel(4, dot(hx.b, 34), [[1180, 640, T[2] + i * 250], [1180, 420, T[2] + 500 + i * 250]], { gone: T[2] + 700 + i * 250 }); for (let i = 0; i < 6; i++) go(4, "$", hx.o, [[1430 + i * 65, 640, T[3] + i * 200], [1430 + i * 65, 700, T[3] + 500 + i * 200]]); mid("The old rules are even more important.", 830, s1(4), T[4], { size: 54, color: OK }); }
+// 5
+{ const T = ats(5, 6), P = [["doc", "API"], ["key", "same request<br>twice"], ["lock", "who may<br>see what"], ["db", "database"], ["star", "cache"], ["list", "jobs"], ["shield", "limits"], ["chat", "streaming"], ["box", "shipping"], ["eye", "watching"]], tm = [T[0], T[0] + 1200, T[1], T[2], T[2] + 700, T[3], T[3] + 1200, T[3] + 1900, T[4], T[4] + 1500]; P.forEach(([i, l], k) => { const x = 100 + k % 5 * 350, y = 240 + Math.floor(k / 5) * 320; N(5, x, y, 320, 270, i, l, tm[k], { c: [C1, C1, C2, C3, C3, C1, C1, C1, C2, C2][k], size: 38, icon: 90 }); }); B(5, 420, 890, 480, 90, "Postgres 18", T[5] + 1000, { c: C3, size: 42 }); B(5, 1020, 890, 480, 90, "Redis 8", T[5] + 1600, { c: C3, size: 42 }); }
+// ---- more movement: each part starts with the sentence it belongs to ----
+{ const T = ats(0, 5); [[1210, 0], [1555, 500], [1665, 900]].forEach(([x, d]) => go(0, "$49", hx.g, [[640, 800, T[3] + 700 + d], [x, 497, T[3] + 1700 + d]], { z: 30 })); }
+// the click goes through the plan
+{ const T = ats(5, 6), tm = [T[0], T[0] + 1200, T[1], T[2], T[2] + 700, T[3], T[3] + 1200, T[3] + 1900, T[4], T[4] + 1500], P = k => [260 + k % 5 * 350, 240 + Math.floor(k / 5) * 320]; travel(5, dot(hx.q, 40), tm.flatMap((t, k) => [[...P(k), t + 350], [...P(k), Math.max(t + 360, (tm[k + 1] ?? t + 400) - 150)]]), { from: T[0] }); tm.forEach((t, k) => flash(5, 94 + k % 5 * 350, 234 + Math.floor(k / 5) * 320, 332, 282, t + 300)); }
+</script>
+<script src="../../build/player.js"></script>

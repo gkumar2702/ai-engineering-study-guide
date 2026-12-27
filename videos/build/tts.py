@@ -98,6 +98,17 @@ SAY = {
     r"\bGRPO\b": "G R P O",
     r"\bMETR\b": "meter",
     r"\bA1234\b": "A one two three four",
+    r"\bJWT\b": "J W T",
+    r"\bscrypt\b": "ess crypt",
+    r"\bSHA-256\b": "shah two fifty-six",
+    r"\bRedis\b": "Reddiss",
+    r"\bWebSockets\b": "web sockets",
+    r"\bp99\b": "P ninety-nine",
+    r"\b20([12])(?=: s|: a|, a)": lambda m: "two oh " + {"1": "one", "2": "two"}[m[1]],
+    r"\b40([13])\b": lambda m: "four oh " + {"1": "one", "3": "three"}[m[1]],
+    r"\b412\b": "four twelve",
+    r"\border 1001\b": "order one thousand and one",
+    r"\bto 1002\b": "to one thousand and two",
 }
 _model = None
 
