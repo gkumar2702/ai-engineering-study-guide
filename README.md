@@ -22,8 +22,8 @@ The topics come from a list of 160+ concepts across 8 areas (20 per area, each a
 | 8 | [Deployment](08-deployment.md) | API vs self-hosting, vLLM, continuous batching, model pinning | 27 concepts, 33 Q&A, 10 code samples | 6 (1.8 h) | [35 min](https://youtu.be/AeRX1yhlo7w) |
 | 9 | [Fine-tuning](09-fine-tuning.md) | Fine-tune vs RAG vs prompt, LoRA, DPO, AI feedback, RL environments | 26 concepts, 43 Q&A, 16 code samples | 13 (6.4 h) | [34 min](https://youtu.be/dJKAY3pOVkw) |
 | 10 | [Backend](10-backend.md) | APIs, auth, Postgres, Redis, queues, rate limits, streaming | 25 concepts, 27 Q&A, 6 code samples | 12 (4.3 h) | [34 min](https://youtu.be/3jfcZvQYEvE) |
-| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 29 Q&A, 7 code samples | 9 (11.8 h) | not uploaded yet |
-| 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 30 Q&A, 9 code samples | 11 (8.2 h) | not uploaded yet |
+| 11 | [Frameworks](11-frameworks.md) | LangGraph, LlamaIndex, agent SDKs, DSPy, choosing one | 25 concepts, 29 Q&A, 7 code samples | 9 (11.8 h) | [33 min](https://youtu.be/xHJjDcJO0Eo) |
+| 12 | [Interpretability](12-interpretability.md) | SHAP, probes and steering, circuits, sparse autoencoders, CoT faithfulness | 27 concepts, 30 Q&A, 9 code samples | 11 (8.2 h) | [34 min](https://youtu.be/ZNeUSmJ6Vyo) |
 
 **[Weekly study guides](study-guides/README.md):** one page per topic with tick boxes for each session, every interview question, and the week's case study.
 

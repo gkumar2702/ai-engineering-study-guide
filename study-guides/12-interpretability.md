@@ -31,6 +31,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../12-interpretability.md#common-misconceptions) and answer each one
 - [ ] Read [12.1 What interpretability is for](../12-interpretability.md#121-what-interpretability-is-for)
 - [ ] Read [12.2 Key concepts](../12-interpretability.md#122-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [Interpretability, Tested: SHAP, Logit Lens, Probes, Steering, Patching, Sparse Autoencoders](https://youtu.be/ZNeUSmJ6Vyo) (34 min)
 
 ## 2. Depth and videos
 

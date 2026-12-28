@@ -31,6 +31,7 @@ The time left in each morning is for catching up and for questions you marked âœ
 - [ ] Cover the "What is true" column of [Common misconceptions](../11-frameworks.md#common-misconceptions) and answer each one
 - [ ] Read [11.1 Do you need a framework?](../11-frameworks.md#111-do-you-need-a-framework)
 - [ ] Read [11.3 Key concepts](../11-frameworks.md#113-key-concepts). Write down each term you can't explain in one sentence
+- [ ] Watch the lesson video: [AI Agent Frameworks, Tested: LangGraph, LlamaIndex, DBOS, Temporal, Agents SDK, DSPy](https://youtu.be/xHJjDcJO0Eo) (33 min)
 
 ## 2. Depth and videos
 
