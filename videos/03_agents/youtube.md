@@ -8,6 +8,9 @@ An agent says "your refund is on its way", but no refund was made. For another c
 
 You need two ideas from the earlier lessons: tool calling (lesson 1) and embeddings (lesson 2).
 
+Lesson 3 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What an agent is
 2:43 The agent loop

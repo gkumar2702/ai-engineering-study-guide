@@ -8,6 +8,9 @@ What does a framework do for you, and what does it hide? This lesson builds a re
 
 It helps to know lesson 3 (agents) and lesson 10 (backend).
 
+Lesson 11 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What is a framework?
 1:54 First, without one

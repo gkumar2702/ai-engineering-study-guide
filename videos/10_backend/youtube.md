@@ -8,6 +8,9 @@ What happens between a click on "Pay" and the answer? This lesson follows one re
 
 It helps to know lesson 1 (how a language model works). Lesson 8 (deployment) continues with running models in production.
 
+Lesson 10 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 From click to answer
 1:50 A clear API

@@ -8,6 +8,9 @@ When should you train a language model yourself, and when is a better prompt eno
 
 It helps to know lesson 1 (how a language model works) and lesson 2 (RAG). Lessons 4 (evals) and 8 (deployment) are mentioned too.
 
+Lesson 9 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What fine-tuning changes
 1:36 Is it the right tool?

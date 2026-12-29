@@ -10,6 +10,8 @@ The topics come from a list of 160+ concepts across 8 areas (20 per area, each a
 
 ## Contents
 
+The lesson videos are in a [YouTube playlist](https://www.youtube.com/playlist?list=PLIggSWRWr4Yc), in the order to watch them.
+
 | # | Topic | Start with | Contents | Videos | Lesson video |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [LLM basics](01-llm-basics.md) | Tokenization, transformers, self-attention | 26 concepts, 24 Q&A, 6 code samples | 12 (16.5 h) | [33 min](https://youtu.be/rd89_vralvo) |

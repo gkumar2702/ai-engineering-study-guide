@@ -8,6 +8,9 @@ Why can an output token cost five times as much as an input token? And why can t
 
 For people who know some Python and basic statistics. No LLM background needed.
 
+Lesson 1 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What an LLM does
 2:22 Tokens

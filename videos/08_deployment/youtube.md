@@ -8,6 +8,9 @@ A model that works on your laptop isn't a service yet. This lesson follows an on
 
 It helps to know lesson 1 (how a language model works). Lessons 4 (evals) and 6 (system design) are mentioned too.
 
+Lesson 8 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What deployment means
 1:31 API or your own GPUs?

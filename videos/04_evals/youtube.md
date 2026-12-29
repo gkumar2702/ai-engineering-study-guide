@@ -8,6 +8,9 @@ You changed one sentence in your prompt, and the answers look better. Are they? 
 
 It helps to know the earlier lessons on language models, retrieval (RAG) and agents.
 
+Lesson 4 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What an eval is
 2:05 Start by reading

@@ -8,6 +8,9 @@ Why did the model say that? This lesson explains the most important methods of i
 
 This is the last of 12 lessons. It helps to know lesson 1 (LLM basics).
 
+Lesson 12 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 Why did it say that?
 1:59 Explaining one decision

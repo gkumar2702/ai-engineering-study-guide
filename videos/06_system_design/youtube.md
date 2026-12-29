@@ -8,6 +8,9 @@ Design a support assistant for an online shop with two million questions a day. 
 
 It helps to know the earlier lessons on language models, retrieval (RAG), agents, evals and design patterns.
 
+Lesson 6 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What system design is
 1:29 Ask before you design

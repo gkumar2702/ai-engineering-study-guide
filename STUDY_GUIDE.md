@@ -407,7 +407,7 @@ The small-scale result in the middle is code [9.12.8](09-fine-tuning.md#9128-a-m
 Set up once, before week 1:
 
 ```bash
-git clone git@github.com:gkumar2702/ai-engineering-study-guide.git && cd ai-engineering-study-guide
+git clone https://github.com/gkumar2702/ai-engineering-study-guide.git && cd ai-engineering-study-guide
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 export ANTHROPIC_API_KEY=...   # only for the samples and projects that call a model

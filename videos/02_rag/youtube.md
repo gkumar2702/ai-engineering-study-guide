@@ -8,6 +8,9 @@ The right article was in the database, and the assistant still gave a wrong answ
 
 You need the basics from lesson 1: tokens, embeddings and the context window.
 
+Lesson 2 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What RAG does
 2:39 Parsing and chunking

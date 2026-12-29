@@ -8,6 +8,9 @@ An AI assistant reads an email from a stranger, and sends the customer list to a
 
 It helps to know the earlier lessons on retrieval (RAG), agents, evals and design patterns.
 
+Lesson 7 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What can go wrong?
 1:46 Why the model can be tricked

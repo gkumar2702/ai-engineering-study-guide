@@ -8,6 +8,9 @@ An AI assistant works in the demo. Then real customers arrive, the bill grows, a
 
 It helps to know the earlier lessons on language models, retrieval (RAG), agents and evals.
 
+Lesson 5 of 12. All lessons in order: https://www.youtube.com/playlist?list=PLIggSWRWr4Yc
+Study guide with notes, code and tests: https://github.com/gkumar2702/ai-engineering-study-guide
+
 Chapters:
 0:00 What the patterns are
 1:51 Which pattern first
